@@ -1,0 +1,305 @@
+const express = require('express');
+const http = require('http');
+const path = require('path');
+const crypto = require('crypto');
+const os = require('os');
+const { Server } = require('socket.io');
+const QRCode = require('qrcode');
+
+const app = express();
+const server = http.createServer(app);
+const io = new Server(server, { cors: { origin: '*' } });
+const rooms = new Map();
+const DEFAULT_QUESTIONS = [
+ 'Qui est le plus susceptible de se perdre avec un GPS ?',
+ 'Qui est le plus susceptible de participer à une émission de survie et de demander le code Wi-Fi dès son arrivée ?',
+ 'Qui est le plus susceptible de rire pendant un moment sérieux ?',
+ 'Qui est le plus susceptible de se retrouver dans une vidéo virale ?',
+ 'Qui est le plus susceptible de tout quitter pour élever des chèvres ?',
+ 'Qui est le plus susceptible de se présenter comme quelqu’un de très intelligent et de pousser une porte où il est écrit « TIREZ » ?',
+ 'Qui est le plus susceptible de révéler un secret sans faire exprès ?',
+ 'Qui est le/la plus gros drama queen/king ?',
+ 'Qui  est le plus susceptible de faire la pire crise de la quarantaine ?',
+ 'Qui est le plus susceptible de mentir sur son âge ?',
+ 'Qui est le plus susceptible de croire qu’il est la voix de la sagesse alors qu’il est à l’origine de toutes les bêtises ?',
+ 'Qui est le plus susceptible de dire « j’arrive » alors qu’il n’est même pas parti ?',
+ 'Qui est le plus susceptible de rejoindre une secte sans s’en rendre compte ?',
+ 'Qui est le plus susceptible de lancer un karaoké alors que personne n’a rien demandé ?',
+ 'Qui est le plus susceptible de se faire arnaquer par un faux compte Instagram ?',
+ 'Qui est le plus susceptible de gagner un concours de mauvaise foi ?',
+ 'Qui est le plus susceptible d’annuler une soirée entre amis parce qu’il vient d’acheter un nouveau jeu vidéo ?',
+ 'Qui est le plus susceptible de parler pendant 20 minutes alors qu’il voulait juste dire bonjour ?',
+ 'Qui est le plus susceptible de finir dans « Un dîner presque parfait » et de critiquer tous les plats ?',
+ 'Qui est le plus susceptible de participer à une compétition de silence et de se faire éliminer avant même le début ?',
+ 'Qui est le plus susceptible de participer à Koh-Lanta et de se disputer pour le partage du riz ?',
+ 'Qui est le plus susceptible de se prendre pour le meilleur élément de l’équipe alors qu’il est le maillon faible ?',
+ 'Qui est le plus susceptible de finir dans « Un dîner presque parfait » et de critiquer tous les plats ?',
+ 'Qui est le plus susceptible de participer à Koh-Lanta et de se disputer pour le partage du riz ?',
+ 'Qui est le plus susceptible de transformer une simple discussion en débat de trois heures parce que « ça n’a aucun sens » ?',
+ 'Qui est le plus susceptible de perdre à un jeu et d’accuser les règles ?',
+ 'Qui est le plus susceptible de vouloir diriger une équipe à Koh-Lanta et de se faire éliminer au premier conseil ?',
+ 'Qui est le plus susceptible de se prendre pour un génie après avoir résolu un problème qu’il a lui-même créé ?',
+ 'Qui est le plus susceptible de penser pouvoir battre un sportif professionnel parce qu’il a « un bon mental » ?',
+ 'Qui est le plus susceptible de mourrir le premier lors d’une apocalypse zoombie ?',
+ 'Qui est le plus susceptible d’être en retard à son propre anniversaire ?',
+ 'Qui est le plus susceptible de se prendre pour un génie après avoir résolu un problème qu’il a lui-même créé ?',
+ 'Qui est le plus susceptible de se faire kidnapper et de finir par énerver ses ravisseurs au point qu’ils le relâchent ?'
+];
+
+const QUESTION_PACKS = {
+  classiques: DEFAULT_QUESTIONS,
+  droles: [
+  'Qui est le plus susceptible de vouloir diriger le groupe alors qu’il n’a rien compris aux consignes ?',
+  'Qui est le plus susceptible de ne pas tirer la chasse d’eau ?',
+  'Qui est le plus susceptible de se faire éliminer de Koh-Lanta pour avoir mangé les provisions de toute l’équipe pendant la nuit ?',
+  'Qui est le plus susceptible d’organiser le pire date de l’histoire ?',
+  'Qui est le plus susceptible de survivre à une apocalypse uniquement grâce à son culot ?',
+  'Qui est le plus susceptible de révéler un secret sans faire exprès ?',
+  'Qui est le plus susceptible de se vexer après avoir demandé un avis honnête ?',
+  'Qui est le plus susceptible de corriger les fautes d’orthographe sur une lettre de menace ?',
+  'Qui est le plus susceptible de mentir pour annuler une sortie ?',
+  'Qui est le plus susceptible de se faire exclure d’un cours de yoga pour esprit de compétition ?',
+  'Qui est le plus susceptible de dire « Je ne suis pas raciste » avant de sortir une énorme dinguerie ?',
+  'Qui est le plus susceptible de faire un fichier Excel pour organiser ses vacances ?',
+  'Qui est le plus susceptible de créer une alliance secrète pendant un team building ?',
+  'Qui est le plus susceptible de parler pendant 30 minutes alors que plus personne ne l’écoute ?',
+  'Qui est le plus susceptible de demander à un pompier d’enlever ses chaussures avant d’entrer chez lui ?',
+  'Qui est le plus susceptible de tricher à un test de personnalité ?',
+  'Qui est le plus susceptible de raconter une anecdote de deux minutes en vingt minutes ?',
+  'Qui est le plus susceptible de se disputer avec le Père Fouras sur la formulation d’une énigme ?',
+  'Qui est le plus susceptible de négocier avec un braqueur pour garder ses tickets-resto ?',
+  'Qui est le plus susceptible de demander un remboursement à une voyante parce que ses prédictions étaient fausses ?',
+  'Qui est le plus susceptible de se faire arnaquer par un enfant de huit ans ?',
+  'Qui est le plus susceptible de dénoncer ses collègues pour gagner une immunité à Koh-Lanta ?',
+  'Qui est le plus susceptible de remplir un tableau Excel pour finalement prendre une décision au hasard ?',
+  'Qui est le plus susceptible de gagner un concours de mauvaise foi ?',
+  'Qui est le plus susceptible d’aller au Paradis dans "Single’s Inferno" uniquement pour prendre un petit-déjeuner gratuit ?',
+  'Qui est le plus susceptible de passer neuf jours sur l’île sans comprendre que c’est une émission de dating ?',
+  'ui est le plus susceptible de repartir de "Single’s Inferno" avec uniquement un coup de soleil ?',
+  'Qui est le plus susceptible d’offrir le pire cadeau lors d’un Secret Santa ?',
+  'Qui est le plus susceptible de demander à son ange gardien de faire des heures supplémentaires ?',
+  'Qui est le plus susceptible de transformer un simple désaccord en procès d’assises ?',
+  'Qui est le plus susceptible de ramener une brique au travail et de faire croire à ses collègues que c’est un banana bread ?',
+  'Qui est le plus susceptible de demander à son psy s’il a déjà eu des patients plus intéressants que lui ?',
+  'Qui est le plus susceptible de transformer son appartement en maison connectée et de rester bloqué devant sa propre porte ?',
+  'Qui est le plus susceptible de perdre à un jeu et d’accuser les règles ?',
+  'Qui est le plus susceptible de courir à côté du bus plutôt que de payer son ticket ?',
+  'Qui est le plus susceptible de mettre « entrepreneur » dans sa bio après avoir vendu trois articles sur Vinted ?',
+  'Qui est le plus susceptible de vouloir diriger une équipe à Koh-Lanta et de se faire éliminer au premier conseil ?',
+  'Qui est le plus susceptible de sortir de cette activité avec trois nouveaux ennemis ?',
+  'Qui est le plus susceptible de quitter cette activité en disant que c’était nul alors qu’il était simplement le plus visé ?'
+  ],
+  pimentees: [
+    'Qui est le plus susceptible de tomber amoureux en une soirée ?',
+    'Qui est le plus susceptible de flirter sans s’en rendre compte ?',
+    'Qui est le plus susceptible d’avoir un crush secret dans ce groupe ?',
+    'Qui est le plus susceptible d’utiliser une phrase de drague nulle...et de réussir à choper ?',
+    'Qui est le plus susceptible de disparaître d’une soirée sans prévenir ?',
+    'Qui est le plus susceptible de raconter un date catastrophique ?',
+    'Qui est le plus susceptible de stalker son date en ligne avant le rendez-vous ?',
+    'Qui est le plus susceptible de faire le premier pas ?',
+    'Qui est le plus susceptible d’avoir un compte only fan secret ?',
+    'Qui est le plus susceptible de draguer quelqu’un en couple ?',
+    'Qui est le plus susceptible de coucher sans connaître le prénom de la personne ?',
+    'Qui est le plus susceptible d’avoir le plus haut body count ?',
+    'Qui est le plus susceptible d’inventer une histoire pour passer pour la victime ?',
+    'Qui est le plus susceptible de se remettre avec son ex ?',
+    'Qui est le plus susceptible d’avoir un piercing ou un tatouage caché ?',
+    'Qui est le plus susceptible de stalker son ex avec un faux compte ?',
+    'Qui est le plus susceptible d’être le meilleur coup du groupe ?',
+    'Qui est le plus susceptible d’être le pire coup du groupe ?',
+    'Qui est le plus susceptible d’avoir un sex-friend en secret ?',
+    'Qui est le plus susceptible d’avoir le pire historique de recherches ?',
+    'Qui est le plus susceptible d’avoir déjà menti sur son body count ?',
+    'Qui est le plus susceptible d’avoir plusieurs conversations amoureuses en même temps ?',
+    'Qui est le plus susceptible de raconter un énorme mensonge pour éviter un date ?',
+    'Qui est le plus susceptible de coucher avec son ex ?',
+    'Qui est le plus susceptible d’embrasser un inconnu en soirée ?',
+    'Qui est le plus susceptible de faire un plan à trois ?',
+    'Qui est le plus susceptible de draguer quelqu’un uniquement pour coucher avec ?'
+  ],
+};
+const GAMES = { most: QUESTION_PACKS, ten: require('./games').ten, guess: require('./games').guess };
+const allQuestions = () => Object.values(QUESTION_PACKS).flat();
+app.get('/api/questions', (_req,res) => res.json(GAMES[_req.query.game] || QUESTION_PACKS));
+app.get('/api/network', (_req,res) => {
+  const addresses=[];
+  for (const entries of Object.values(os.networkInterfaces())) {
+    for (const item of entries || []) {
+      if (item.family === 'IPv4' && !item.internal && !addresses.includes(item.address)) addresses.push(item.address);
+    }
+  }
+  res.json({addresses,port:Number(process.env.PORT)||3000});
+});
+const randomToken = () => crypto.randomBytes(24).toString('hex');
+const clean = (v, max = 80) => String(v ?? '').trim().replace(/[<>]/g, '').slice(0, max);
+const codeGen = () => { let c; do { c = String(Math.floor(1000 + Math.random() * 9000)); } while (rooms.has(c)); return c; };
+function tally(room) {
+  const scores = new Map(room.players.map(p => [p.id, 0]));
+  for (const target of room.votes.values()) if (scores.has(target)) scores.set(target, scores.get(target) + 1);
+  return room.players.map(p => ({ id: p.id, name: p.name, votes: scores.get(p.id) || 0 }))
+    .sort((a, b) => b.votes - a.votes || a.name.localeCompare(b.name, 'fr'));
+}
+function publicState(room, host = false) {
+  const q = room.questions[room.index] || null;
+  return {
+    game: room.game, stage: room.stage, eligible: room.eligible.length, code: room.code, phase: room.phase, players: room.players.map(p => ({id:p.id, name:p.name, connected:p.sockets.size>0})),
+    question: q, index: room.index, total: room.questions.length, duration:room.duration,
+    deadline: room.deadline, voted: room.stage === 'estimate' ? room.guesses.size : room.votes.size, results: room.phase === 'reveal' && room.game === 'most' ? tally(room) : [], summary: room.phase === 'reveal' ? room.summary : null,
+    ...(host ? { questions:room.questions, allTime:room.allTime } : {})
+  };
+}
+function emit(room) {
+  io.to('room:' + room.code).emit('room:state', publicState(room));
+  if (room.hostSocket) io.to(room.hostSocket).emit('host:state', publicState(room, true));
+  for(const p of room.players) for(const sid of p.sockets) io.to(sid).emit('player:private',{index:room.index,stage:room.stage,choice:(room.stage==='estimate'?room.guesses:room.votes).get(p.id)??null,points:room.allTime[p.id]||0});
+}
+function respond(ack, result) { if (typeof ack === 'function') ack(result); }
+function validateHost(socket) {
+  const room = rooms.get(socket.data.room);
+  return room && room.hostSocket === socket.id ? room : null;
+}
+function clearClock(room) { if (room.timer) clearTimeout(room.timer); room.timer=null; }
+function reveal(room) {
+  if (room.phase !== 'voting') return;
+  clearClock(room);
+  if (room.game === 'guess' && room.stage === 'answer') {
+    room.stage='estimate'; room.deadline=Date.now()+room.duration*1000;
+    room.timer=setTimeout(()=>reveal(room),room.duration*1000); emit(room); return;
+  }
+  room.phase='reveal'; room.deadline=null;
+  if(room.game==='most') for(const row of tally(room)) room.allTime[row.id]=(room.allTime[row.id]||0)+row.votes;
+  if(room.game==='ten') {
+    const values=[...room.votes.values()].filter(v=>typeof v==='number');
+    const counts=Array(11).fill(0); values.forEach(v=>counts[v]++);
+    room.summary={count:values.length, average:values.length?values.reduce((a,b)=>a+b,0)/values.length:null, counts};
+  }
+  if(room.game==='guess') {
+    const yes=[...room.votes.values()].filter(v=>v==='yes').length;
+    const no=[...room.votes.values()].filter(v=>v==='no').length;
+    for(const [id,g] of room.guesses) {const points=Math.max(0,1000-250*Math.abs(g-yes)); room.allTime[id]=(room.allTime[id]||0)+points;}
+    room.summary={yes,no,skipped:room.eligible.length-yes-no};
+  }
+  emit(room);
+}
+function launchQuestion(room,index) {
+  clearClock(room); room.index=index; room.votes.clear(); room.guesses.clear(); room.summary=null;
+  room.eligible=room.players.filter(p=>p.sockets.size>0).map(p=>p.id);
+  room.stage=room.game==='guess'?'answer':'vote'; room.phase='voting'; room.deadline=Date.now()+room.duration*1000;
+  room.timer=setTimeout(()=>reveal(room),room.duration*1000); emit(room);
+}
+
+app.use(express.static(path.join(__dirname,'public')));
+app.get('/host', (_req,res)=>res.sendFile(path.join(__dirname,'public','host.html')));
+app.get('/play', (_req,res)=>res.sendFile(path.join(__dirname,'public','play.html')));
+app.get('/qr/:code.svg', async (req,res) => {
+  const code=clean(req.params.code,4);
+  if (!/^\d{4}$/.test(code)) return res.sendStatus(400);
+  let base = `${req.protocol}://${req.get('host')}`;
+  if (typeof req.query.origin === 'string' && req.query.origin.length < 250) {
+    try { const parsed = new URL(req.query.origin); if (['http:', 'https:'].includes(parsed.protocol) && parsed.username === '' && parsed.password === '') base = parsed.origin; } catch {}
+  }
+  const url = `${base}/play?code=${code}`;
+  res.set('Content-Type','image/svg+xml');
+  res.send(await QRCode.toString(url,{type:'svg',margin:1,color:{dark:'#141329',light:'#ffffffff'}}));
+});
+
+io.on('connection', socket => {
+  socket.on('host:create', (data={}, ack) => {
+    const previous=validateHost(socket);
+    if(previous){clearClock(previous);io.to('room:'+previous.code).emit('room:closed',{message:'Cette soirée est terminée. Scanne le nouveau QR code pour rejoindre la prochaine.'});for(const id of io.sockets.adapter.rooms.get('room:'+previous.code)||[]) {const peer=io.sockets.sockets.get(id);if(peer){peer.leave('room:'+previous.code);if(peer.id!==socket.id){peer.data.room=null;peer.data.role=null;peer.data.playerId=null}}}rooms.delete(previous.code)}
+    const code=codeGen(); const token=randomToken();
+    const room={code,token,hostSocket:socket.id,players:[],phase:'lobby',game:'most',stage:'vote',eligible:[],guesses:new Map(),summary:null,questions:[...DEFAULT_QUESTIONS],index:-1,duration:20,deadline:null,votes:new Map(),allTime:{},timer:null};
+    rooms.set(code,room); socket.data.room=code; socket.data.role='host'; socket.join('room:'+code);
+    respond(ack,{ok:true,code,token}); emit(room);
+  });
+  socket.on('host:resume',(data={},ack)=>{
+    const room=rooms.get(clean(data.code,4));
+    if (!room || data.token!==room.token) return respond(ack,{ok:false,error:'Salle introuvable ou accès expiré.'});
+    room.hostSocket=socket.id; socket.data.room=room.code;socket.data.role='host';socket.join('room:'+room.code);
+    respond(ack,{ok:true,code:room.code});emit(room);
+  });
+  socket.on('player:join',(data={},ack)=>{
+    const room=rooms.get(clean(data.code,4));
+    if (!room) return respond(ack,{ok:false,error:'Code de salle introuvable.'});
+    const name=clean(data.name,22);
+    if (!name) return respond(ack,{ok:false,error:'Entre ton prénom ou pseudo.'});
+    let player=room.players.find(p=>p.id===data.playerId);
+    if (!player) {
+      if (room.phase!=='lobby') return respond(ack,{ok:false,error:'La partie a déjà commencé. Demande à l’animateur de relancer.'});
+      if (room.players.length>=30) return respond(ack,{ok:false,error:'La salle est pleine (30 joueurs max).'});
+      if (room.players.some(p=>p.name.toLowerCase()===name.toLowerCase())) return respond(ack,{ok:false,error:'Ce pseudo est déjà pris.'});
+      player={id:randomToken().slice(0,16),name,sockets:new Set()};room.players.push(player);
+    }
+    player.sockets.add(socket.id); socket.data.room=room.code; socket.data.role='player';socket.data.playerId=player.id;
+    socket.join('room:'+room.code);respond(ack,{ok:true,playerId:player.id,code:room.code,name:player.name});emit(room);
+  });
+  socket.on('player:vote',(data={},ack)=>{
+    const room=rooms.get(socket.data.room);
+    if (!room || socket.data.role!=='player' || room.phase!=='voting' || Date.now()>=room.deadline) return respond(ack,{ok:false,error:'Le vote est fermé.'});
+    if (!room.players.some(p=>p.id===socket.data.playerId)) return respond(ack,{ok:false,error:'Joueur inconnu.'});
+    if(data.stage!==room.stage||data.index!==room.index) return respond(ack,{ok:false,error:'Cette phase est terminée.'});
+    const id=socket.data.playerId;
+    if(!room.eligible.includes(id)) return respond(ack,{ok:false,error:'Attends la prochaine manche.'});
+    let value=data.targetId, store=room.votes;
+    if(room.game==='most' && !room.players.some(p=>p.id===value)) return respond(ack,{ok:false,error:'Choix invalide.'});
+    if(room.game==='ten' && !(value==='skip'||Number.isInteger(value)&&value>=0&&value<=10)) return respond(ack,{ok:false,error:'Note invalide.'});
+    if(room.game==='guess') {
+      if(room.stage==='answer' && !['yes','no','skip'].includes(value)) return respond(ack,{ok:false,error:'Réponse invalide.'});
+      if(room.stage==='estimate') {store=room.guesses;if(!Number.isInteger(value)||value<0||value>room.eligible.length) return respond(ack,{ok:false,error:'Estimation invalide.'});}
+    }
+    store.set(id,value);respond(ack,{ok:true});
+    if(room.eligible.every(id=>store.has(id))) reveal(room); else emit(room);
+  });
+  socket.on('host:game',(data={},ack)=>{
+    const room=validateHost(socket);
+    if(!room||room.phase!=='lobby'||!Object.hasOwn(GAMES,data.game)) return respond(ack,{ok:false,error:'Jeu indisponible.'});
+    room.game=data.game;room.questions=[...GAMES[room.game].classiques];room.allTime={};respond(ack,{ok:true});emit(room);
+  });
+  socket.on('host:settings',(data={},ack)=>{
+    const room=validateHost(socket);
+    if (!room || room.phase!=='lobby') return respond(ack,{ok:false,error:'Réglages indisponibles.'});
+    if (data.questions!==undefined) {
+      const questions=String(data.questions).split('\n').map(x=>clean(x,180)).filter(Boolean).slice(0,100);
+      if (!questions.length) return respond(ack,{ok:false,error:'Ajoute au moins une question.'});
+      room.questions=questions;
+    }
+    if (data.duration!==undefined) room.duration=Math.max(5,Math.min(90,Number(data.duration)||20));
+    respond(ack,{ok:true});emit(room);
+  });
+  socket.on('host:start',(_data,ack)=>{
+    const room=validateHost(socket);
+    if (!room || room.phase!=='lobby') return respond(ack,{ok:false,error:'Impossible de démarrer.'});
+    if (room.players.filter(p=>p.sockets.size>0).length<2) return respond(ack,{ok:false,error:'Il faut au moins 2 joueurs.'});
+    respond(ack,{ok:true});launchQuestion(room,0);
+  });
+  socket.on('host:reveal',(_data,ack)=>{
+    const room=validateHost(socket);
+    if (!room || room.phase!=='voting') return respond(ack,{ok:false,error:'Aucun vote en cours.'});
+    respond(ack,{ok:true});reveal(room);
+  });
+  socket.on('host:next',(_data,ack)=>{
+    const room=validateHost(socket);
+    if (!room || room.phase!=='reveal') return respond(ack,{ok:false,error:'Révèle d’abord les résultats.'});
+    respond(ack,{ok:true});
+    if (room.index+1 >= room.questions.length) {room.phase='finished';emit(room);}
+    else launchQuestion(room,room.index+1);
+  });
+  socket.on('host:reset',(_data,ack)=>{
+    const room=validateHost(socket);
+    if (!room) return respond(ack,{ok:false,error:'Salle introuvable.'});
+    clearClock(room);room.phase='lobby';room.index=-1;room.votes.clear();room.guesses.clear();room.summary=null;room.eligible=[];room.deadline=null;room.allTime={};
+    respond(ack,{ok:true});emit(room);
+  });
+  socket.on('disconnect',()=>{
+    const room=rooms.get(socket.data.room);if (!room) return;
+    if (socket.data.role==='player') {
+      const player=room.players.find(p=>p.id===socket.data.playerId);
+      if (player) player.sockets.delete(socket.id);
+    }
+    if (room.hostSocket===socket.id)room.hostSocket=null;
+    emit(room);
+  });
+});
+const PORT=Number(process.env.PORT)||3000;
+server.listen(PORT,'0.0.0.0',()=>console.log(`\nQUI EST LE PLUS ? -> http://localhost:${PORT}/host\n`));

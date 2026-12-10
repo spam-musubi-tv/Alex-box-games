@@ -1,0 +1,37 @@
+const socket=io();const $=id=>document.getElementById(id);
+const sections=['join','waiting','vote','results','finished'];
+let room=null,playerId=null,state=null,choiceId=null,questionIndex=-1;
+function show(id){for(const section of sections)$(section).classList.toggle('hidden',section!==id);window.fitGame(id,['vote','results','finished','waiting'].includes(id))}
+function error(message){$('error').textContent=message;$('error').classList.remove('hidden');setTimeout(()=>$('error').classList.add('hidden'),5000)}
+function action(event,data,done=()=>{}){socket.emit(event,data,reply=>{if(!reply?.ok)error(reply?.error||'Erreur de connexion.');else done(reply)})}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+$('roomCode').value=new URLSearchParams(location.search).get('code')||'';
+$('playerName').value=localStorage.getItem('qelp-last-name')||'';
+function join(){const code=$('roomCode').value.trim(),name=$('playerName').value.trim();const saved=JSON.parse(localStorage.getItem('qelp-player')||'null');action('player:join',{code,name,playerId:saved?.code===code?saved.playerId:null},data=>{room=data.code;playerId=data.playerId;localStorage.setItem('qelp-player',JSON.stringify({code:room,playerId,name:data.name}));localStorage.setItem('qelp-last-name',data.name);history.replaceState(null,'',`/play?code=${room}`)})}
+$('joinBtn').onclick=join;
+$('playerName').addEventListener('keydown',e=>{if(e.key==='Enter')join()});
+socket.on('connect',()=>{const saved=JSON.parse(localStorage.getItem('qelp-player')||'null');const code=new URLSearchParams(location.search).get('code');if(saved&&(!code||code===saved.code)){action('player:join',saved,data=>{room=data.code;playerId=data.playerId})}});
+function tick(){if(state?.phase==='voting')$('mobileTimer').textContent=Math.max(0,Math.ceil((state.deadline-Date.now())/1000))}setInterval(tick,250);
+socket.on('room:state',s=>{
+ if(!room||s.code!==room)return;state=s;document.body.dataset.game=s.game;
+ if(s.phase==='lobby'){choiceId=null;questionIndex=-1;
+  show('waiting');$('waitingCode').textContent=s.code;$('waitingPlayers').textContent=`${s.players.length} joueur${s.players.length>1?'s':''} dans la salle`;
+ }else if(s.phase==='voting'){
+  show('vote');$('mobileIndex').textContent=`QUESTION ${s.index+1} / ${s.total}`;$('mobileQuestion').textContent=s.question;
+  const key=s.game+':'+s.index+':'+s.stage;
+  if(questionIndex!==key){choiceId=null;questionIndex=key;}
+  $('mobileQuestion').textContent=(s.game==='ten'?'C’est un 10 mais… ':'')+s.question;
+  $('choicePrompt').textContent=s.game==='most'?'Choisis une personne 👇':s.game==='ten'?'C’est combien maintenant ?':s.stage==='answer'?'Est-ce ton cas ? (réponse privée)':'Combien ont répondu OUI, toi compris ?';
+  const options=s.game==='most'?s.players.map(p=>[p.id,p.name]):s.game==='ten'?[...Array.from({length:11},(_,i)=>[i,String(i)]),['skip','Passer']]:s.stage==='answer'?[['yes','Oui'],['no','Non'],['skip','Passer']]:Array.from({length:s.eligible+1},(_,i)=>[i,String(i)]);
+  $('choices').innerHTML='';
+  for(const [id,label] of options){const btn=document.createElement('button');btn.className='choice'+(choiceId===id?' selected':'');btn.textContent=label;btn.onclick=()=>{action('player:vote',{targetId:id,stage:s.stage,index:s.index},()=>{if(questionIndex!==key)return;choiceId=id;for(const b of $('choices').children)b.classList.toggle('selected',b.dataset.id===String(id));$('votedMessage').textContent='✓ Choix enregistré !'})};btn.dataset.id=String(id);$('choices').append(btn)}
+  $('votedMessage').textContent=choiceId!==null?'✓ Choix enregistré !':'';tick();
+ }else if(s.phase==='reveal'){
+  show('results');if(s.game==='ten'){$('mobileWinner').textContent=s.summary.average===null?'Aucune note':s.summary.average.toFixed(1).replace('.',',')+' / 10';}else if(s.game==='guess'){$('mobileWinner').textContent=s.summary.yes+' OUI sur '+(s.summary.yes+s.summary.no)+' réponses';}else{const max=Math.max(0,...s.results.map(r=>r.votes));$('mobileWinner').textContent=s.results.filter(r=>r.votes===max&&max>0).map(r=>r.name).join(' & ')||'Personne !';}
+ }else if(s.phase==='finished')show('finished');
+ window.scheduleGameFit();
+});
+
+socket.on('room:closed',data=>{room=null;playerId=null;state=null;choiceId=null;questionIndex=-1;localStorage.removeItem('qelp-player');show('join');error(data?.message||'Cette soirée est terminée. Rejoins une nouvelle salle.');});
+
+socket.on('player:private',p=>{if(!state||p.index!==state.index||p.stage!==state.stage)return;if(state.phase==='voting'){choiceId=p.choice;for(const b of $('choices').children)b.classList.toggle('selected',p.choice!==null&&b.dataset.id===String(p.choice));$('votedMessage').textContent=p.choice!==null?'✓ Choix enregistré !':'';}if(state.game==='guess'&&state.phase==='reveal')$('mobileWinner').textContent=state.summary.yes+' OUI — '+p.points+' pts cumulés';});
