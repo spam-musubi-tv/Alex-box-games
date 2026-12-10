@@ -132,18 +132,20 @@ app.get('/api/network', (_req,res) => {
   res.json({addresses,port:Number(process.env.PORT)||3000});
 });
 const randomToken = () => crypto.randomBytes(24).toString('hex');
+const AVATARS = ["😎", "👻", "😈", "🤠", "🦊", "🐸", "🐱", "🐼", "🐙", "🦄", "🤖", "👽", "💀", "🐥", "🦋", "🍒", "🍋", "🍄", "🪩", "🔥"];
+const safeAvatar = v => AVATARS.includes(v) ? v : AVATARS[0];
 const clean = (v, max = 80) => String(v ?? '').trim().replace(/[<>]/g, '').slice(0, max);
 const codeGen = () => { let c; do { c = String(Math.floor(1000 + Math.random() * 9000)); } while (rooms.has(c)); return c; };
 function tally(room) {
   const scores = new Map(room.players.map(p => [p.id, 0]));
   for (const target of room.votes.values()) if (scores.has(target)) scores.set(target, scores.get(target) + 1);
-  return room.players.map(p => ({ id: p.id, name: p.name, votes: scores.get(p.id) || 0 }))
+  return room.players.map(p => ({ id: p.id, name: p.name, avatar:safeAvatar(p.avatar), votes: scores.get(p.id) || 0 }))
     .sort((a, b) => b.votes - a.votes || a.name.localeCompare(b.name, 'fr'));
 }
 function publicState(room, host = false) {
   const q = room.questions[room.index] || null;
   return {
-    game: room.game, stage: room.stage, eligible: room.eligible.length, code: room.code, phase: room.phase, players: room.players.map(p => ({id:p.id, name:p.name, connected:p.sockets.size>0})),
+    game: room.game, stage: room.stage, eligible: room.eligible.length, code: room.code, phase: room.phase, players: room.players.map(p => ({id:p.id, name:p.name, avatar:safeAvatar(p.avatar), connected:p.sockets.size>0})),
     question: q, index: room.index, total: room.questions.length, duration:room.duration,
     deadline: room.deadline, voted: room.stage === 'estimate' ? room.guesses.size : room.votes.size, results: room.phase === 'reveal' && room.game === 'most' ? tally(room) : [], summary: room.phase === 'reveal' ? room.summary : null,
     ...(host ? { questions:room.questions, allTime:room.allTime } : {})
@@ -229,10 +231,10 @@ io.on('connection', socket => {
       if (room.phase!=='lobby') return respond(ack,{ok:false,error:'La partie a déjà commencé. Demande à l’animateur de relancer.'});
       if (room.players.length>=30) return respond(ack,{ok:false,error:'La salle est pleine (30 joueurs max).'});
       if (room.players.some(p=>p.name.toLowerCase()===name.toLowerCase())) return respond(ack,{ok:false,error:'Ce pseudo est déjà pris.'});
-      player={id:randomToken().slice(0,16),name,sockets:new Set()};room.players.push(player);
+      player={id:randomToken().slice(0,16),name,avatar:safeAvatar(data.avatar),sockets:new Set()};room.players.push(player);
     }
     player.sockets.add(socket.id); socket.data.room=room.code; socket.data.role='player';socket.data.playerId=player.id;
-    socket.join('room:'+room.code);respond(ack,{ok:true,playerId:player.id,code:room.code,name:player.name});emit(room);
+    socket.join('room:'+room.code);respond(ack,{ok:true,playerId:player.id,code:room.code,name:player.name,avatar:safeAvatar(player.avatar)});emit(room);
   });
   socket.on('player:vote',(data={},ack)=>{
     const room=rooms.get(socket.data.room);

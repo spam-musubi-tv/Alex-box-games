@@ -7,7 +7,11 @@ function action(event,data,done=()=>{}){socket.emit(event,data,reply=>{if(!reply
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 $('roomCode').value=new URLSearchParams(location.search).get('code')||'';
 $('playerName').value=localStorage.getItem('qelp-last-name')||'';
-function join(){const code=$('roomCode').value.trim(),name=$('playerName').value.trim();const saved=JSON.parse(localStorage.getItem('qelp-player')||'null');action('player:join',{code,name,playerId:saved?.code===code?saved.playerId:null},data=>{room=data.code;playerId=data.playerId;localStorage.setItem('qelp-player',JSON.stringify({code:room,playerId,name:data.name}));localStorage.setItem('qelp-last-name',data.name);history.replaceState(null,'',`/play?code=${room}`)})}
+const avatars=["😎", "👻", "😈", "🤠", "🦊", "🐸", "🐱", "🐼", "🐙", "🦄", "🤖", "👽", "💀", "🐥", "🦋", "🍒", "🍋", "🍄", "🪩", "🔥"];
+let avatar=localStorage.getItem('alex-avatar');if(!avatars.includes(avatar))avatar=avatars[0];
+function renderAvatars(){for(const b of $('avatarPicker').children){b.classList.toggle('selected',b.dataset.avatar===avatar);b.setAttribute('aria-pressed',String(b.dataset.avatar===avatar));}}
+for(const icon of avatars){const b=document.createElement('button');b.type='button';b.className='avatar-option';b.dataset.avatar=icon;b.textContent=icon;b.setAttribute('aria-label','Icône '+icon);b.onclick=()=>{avatar=icon;localStorage.setItem('alex-avatar',icon);renderAvatars()};$('avatarPicker').append(b)}renderAvatars();
+function join(){const code=$('roomCode').value.trim(),name=$('playerName').value.trim();const saved=JSON.parse(localStorage.getItem('qelp-player')||'null');action('player:join',{code,name,avatar,playerId:saved?.code===code?saved.playerId:null},data=>{room=data.code;playerId=data.playerId;localStorage.setItem('qelp-player',JSON.stringify({code:room,playerId,name:data.name,avatar:data.avatar}));localStorage.setItem('qelp-last-name',data.name);history.replaceState(null,'',`/play?code=${room}`)})}
 $('joinBtn').onclick=join;
 $('playerName').addEventListener('keydown',e=>{if(e.key==='Enter')join()});
 socket.on('connect',()=>{const saved=JSON.parse(localStorage.getItem('qelp-player')||'null');const code=new URLSearchParams(location.search).get('code');if(saved&&(!code||code===saved.code)){action('player:join',saved,data=>{room=data.code;playerId=data.playerId})}});
@@ -15,14 +19,14 @@ function tick(){if(state?.phase==='voting')$('mobileTimer').textContent=Math.max
 socket.on('room:state',s=>{
  if(!room||s.code!==room)return;state=s;document.body.dataset.game=s.game;
  if(s.phase==='lobby'){choiceId=null;questionIndex=-1;
-  show('waiting');$('waitingCode').textContent=s.code;$('waitingPlayers').textContent=`${s.players.length} joueur${s.players.length>1?'s':''} dans la salle`;
+  show('waiting');$('waitingAvatar').textContent=s.players.find(p=>p.id===playerId)?.avatar||avatar;$('waitingCode').textContent=s.code;$('waitingPlayers').textContent=`${s.players.length} joueur${s.players.length>1?'s':''} dans la salle`;
  }else if(s.phase==='voting'){
   show('vote');$('mobileIndex').textContent=`QUESTION ${s.index+1} / ${s.total}`;$('mobileQuestion').textContent=s.question;
   const key=s.game+':'+s.index+':'+s.stage;
   if(questionIndex!==key){choiceId=null;questionIndex=key;}
   $('mobileQuestion').textContent=(s.game==='ten'?'C’est un 10 mais… ':'')+s.question;
   $('choicePrompt').textContent=s.game==='most'?'Choisis une personne 👇':s.game==='ten'?'C’est combien maintenant ?':s.stage==='answer'?'Est-ce ton cas ? (réponse privée)':'Combien ont répondu OUI, toi compris ?';
-  const options=s.game==='most'?s.players.map(p=>[p.id,p.name]):s.game==='ten'?[...Array.from({length:11},(_,i)=>[i,String(i)]),['skip','Passer']]:s.stage==='answer'?[['yes','Oui'],['no','Non'],['skip','Passer']]:Array.from({length:s.eligible+1},(_,i)=>[i,String(i)]);
+  const options=s.game==='most'?s.players.map(p=>[p.id,(p.avatar||'😎')+' '+p.name]):s.game==='ten'?[...Array.from({length:11},(_,i)=>[i,String(i)]),['skip','Passer']]:s.stage==='answer'?[['yes','Oui'],['no','Non'],['skip','Passer']]:Array.from({length:s.eligible+1},(_,i)=>[i,String(i)]);
   $('choices').innerHTML='';
   for(const [id,label] of options){const btn=document.createElement('button');btn.className='choice'+(choiceId===id?' selected':'');btn.textContent=label;btn.onclick=()=>{action('player:vote',{targetId:id,stage:s.stage,index:s.index},()=>{if(questionIndex!==key)return;choiceId=id;for(const b of $('choices').children)b.classList.toggle('selected',b.dataset.id===String(id));$('votedMessage').textContent='✓ Choix enregistré !'})};btn.dataset.id=String(id);$('choices').append(btn)}
   $('votedMessage').textContent=choiceId!==null?'✓ Choix enregistré !':'';tick();

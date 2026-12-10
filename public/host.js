@@ -126,7 +126,7 @@ socket.on('host:state',s=>{
   show('lobby');$('bigCode').textContent=s.code;
   updateJoin();
   $('playerCount').textContent=s.players.length;
-  $('players').innerHTML=s.players.map(p=>`<span class="chip ${p.connected?'':'offline'}">${p.connected?'🟢':'⚪'} ${escapeHtml(p.name)}</span>`).join('')||'<span class="muted">En attente des premiers joueurs...</span>';
+  $('players').innerHTML=s.players.map(p=>`<span class="chip ${p.connected?'':'offline'}"><span class="chip-avatar">${escapeHtml(p.avatar||"😎")}</span><span>${escapeHtml(p.name)}</span><i class="presence" aria-label="${p.connected?'Connecté':'Déconnecté'}"></i></span>`).join('')||'<span class="muted">La bande n’est pas encore arrivée !</span>';
   $('startBtn').disabled=loading||s.players.filter(p=>p.connected).length<2;
   if(!loading&&(!settingsLoaded||loadedGame!==s.game))loadGame(s.game);
  }else if(phase==='voting'){
@@ -143,13 +143,13 @@ socket.on('host:state',s=>{
   else if(s.game==='guess'){const r=s.summary;$('winner').textContent=`${r.yes} OUI sur ${r.yes+r.no} réponses`;$('results').textContent=`${r.no} NON · ${r.skipped} sans réponse ou joker`; } else {
   const max=Math.max(1,...s.results.map(r=>r.votes));const winners=s.results.filter(r=>r.votes>0&&r.votes===max);
   $('winner').textContent=winners.length?winners.map(r=>r.name).join(' & '):'Personne !';
-  $('results').innerHTML=s.results.map(r=>`<div class="result"><div class="result-top"><span>${escapeHtml(r.name)}</span><span>${r.votes} vote${r.votes>1?'s':''}</span></div><div class="bar-bg"><div class="bar" style="width:${Math.round(r.votes/max*100)}%"></div></div></div>`).join('');
+  $('results').innerHTML=s.results.map(r=>`<div class="result"><div class="result-top"><span>${escapeHtml(r.avatar||"😎")} ${escapeHtml(r.name)}</span><span>${r.votes} vote${r.votes>1?'s':''}</span></div><div class="bar-bg"><div class="bar" style="width:${Math.round(r.votes/max*100)}%"></div></div></div>`).join('');
   }
   $('nextBtn').textContent=s.index+1>=s.total?'🏆 Voir le classement final':'Question suivante →';
  }else if(phase==='finished'){
-  show('finished');const ranking=s.players.map(p=>({name:p.name,score:s.allTime[p.id]||0})).sort((a,b)=>b.score-a.score);
+  show('finished');const ranking=s.players.map(p=>({name:p.name,avatar:p.avatar,score:s.allTime[p.id]||0})).sort((a,b)=>b.score-a.score);
   $('finishText').textContent=s.game==='ten'?'Merci pour vos notes !':s.game==='guess'?'Qui connaît le mieux ses amis ?':'Voici les personnes les plus désignées ce soir.';
-  $('leaderboard').innerHTML=s.game==='ten'?'':ranking.map((r,i)=>`<div class="end-item"><span>${['🥇','🥈','🥉'][i]||`${i+1}.`} ${escapeHtml(r.name)}</span><b>${r.score} ${s.game==='guess'?'pts':'vote'+(r.score>1?'s':'')}</b></div>`).join('');
+  $('leaderboard').innerHTML=s.game==='ten'?'':ranking.map((r,i)=>`<div class="end-item"><span>${['🥇','🥈','🥉'][i]||`${i+1}.`} ${escapeHtml(r.avatar||"😎")} ${escapeHtml(r.name)}</span><b>${r.score} ${s.game==='guess'?'pts':'vote'+(r.score>1?'s':'')}</b></div>`).join('');
  }
  window.scheduleGameFit();previousPhase=phase;
 });
