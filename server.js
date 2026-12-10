@@ -145,7 +145,7 @@ function tally(room) {
 function publicState(room, host = false) {
   const q = room.questions[room.index] || null;
   return {
-    game: room.game, stage: room.stage, eligible: room.eligible.length, code: room.code, phase: room.phase, players: room.players.map(p => ({id:p.id, name:p.name, avatar:safeAvatar(p.avatar), connected:p.sockets.size>0})),
+    teamName: room.teamName, game: room.game, stage: room.stage, eligible: room.eligible.length, code: room.code, phase: room.phase, players: room.players.map(p => ({id:p.id, name:p.name, avatar:safeAvatar(p.avatar), connected:p.sockets.size>0})),
     question: q, index: room.index, total: room.questions.length, duration:room.duration,
     deadline: room.deadline, voted: room.stage === 'estimate' ? room.guesses.size : room.votes.size, results: room.phase === 'reveal' && room.game === 'most' ? tally(room) : [], summary: room.phase === 'reveal' ? room.summary : null,
     ...(host ? { questions:room.questions, allTime:room.allTime } : {})
@@ -211,7 +211,7 @@ io.on('connection', socket => {
     const previous=validateHost(socket);
     if(previous){clearClock(previous);io.to('room:'+previous.code).emit('room:closed',{message:'Cette soirée est terminée. Scanne le nouveau QR code pour rejoindre la prochaine.'});for(const id of io.sockets.adapter.rooms.get('room:'+previous.code)||[]) {const peer=io.sockets.sockets.get(id);if(peer){peer.leave('room:'+previous.code);if(peer.id!==socket.id){peer.data.room=null;peer.data.role=null;peer.data.playerId=null}}}rooms.delete(previous.code)}
     const code=codeGen(); const token=randomToken();
-    const room={code,token,hostSocket:socket.id,players:[],phase:'lobby',game:'most',stage:'vote',eligible:[],guesses:new Map(),summary:null,questions:[...DEFAULT_QUESTIONS],index:-1,duration:20,deadline:null,votes:new Map(),allTime:{},timer:null};
+    const room={code,token,teamName:"La team du soir !",hostSocket:socket.id,players:[],phase:'lobby',game:'most',stage:'vote',eligible:[],guesses:new Map(),summary:null,questions:[...DEFAULT_QUESTIONS],index:-1,duration:20,deadline:null,votes:new Map(),allTime:{},timer:null};
     rooms.set(code,room); socket.data.room=code; socket.data.role='host'; socket.join('room:'+code);
     respond(ack,{ok:true,code,token}); emit(room);
   });
@@ -252,6 +252,12 @@ io.on('connection', socket => {
     }
     store.set(id,value);respond(ack,{ok:true});
     if(room.eligible.every(id=>store.has(id))) reveal(room); else emit(room);
+  });
+  socket.on('host:teamName',(data={},ack)=>{
+    const room=validateHost(socket);
+    if(!room) return respond(ack,{ok:false,error:'Accès réservé à l’hôte.'});
+    room.teamName=clean(data.name,60)||'La team du soir !';
+    respond(ack,{ok:true});emit(room);
   });
   socket.on('host:game',(data={},ack)=>{
     const room=validateHost(socket);
