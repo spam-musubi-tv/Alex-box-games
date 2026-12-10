@@ -7,14 +7,28 @@ function action(event,data,done=()=>{}){socket.emit(event,data,reply=>{if(!reply
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 $('roomCode').value=new URLSearchParams(location.search).get('code')||'';
 $('playerName').value=localStorage.getItem('qelp-last-name')||'';
-const avatars=["😈", "🤠", "🤩", "🤡", "😶‍🌫️", "🐷", "🐼", "🐹", "🦄", "🐯", "🥂", "🍸", "🍺", "🍷", "🍹", "🍙", "🥖", "🍣", "🍕", "🍔", "👑", "💍", "🪩", "💎", "💄", "🀄", "🧧", "🏮", "🪭", "🐉",];
+const avatars=["😈", "🤠", "🤩", "🤡", "😶‍🌫️", "🐷", "🐼", "🐹", "🦄", "🐯", "🥂", "🍸", "🍺", "🍷", "🍹", "🍙", "🥖", "🍣", "🍕", "🍔", "👑", "💍", "🪩", "💎", "💄", "🀄", "🧧", "🏮", "🪭", "🐉"];
 let avatar=localStorage.getItem('alex-avatar');if(!avatars.includes(avatar))avatar=avatars[0];
-function renderAvatars(){for(const b of $('avatarPicker').children){b.classList.toggle('selected',b.dataset.avatar===avatar);b.setAttribute('aria-pressed',String(b.dataset.avatar===avatar));}}
-for(const icon of avatars){const b=document.createElement('button');b.type='button';b.className='avatar-option';b.dataset.avatar=icon;b.textContent=icon;b.setAttribute('aria-label','Icône '+icon);b.onclick=()=>{avatar=icon;localStorage.setItem('alex-avatar',icon);renderAvatars()};$('avatarPicker').append(b)}renderAvatars();
+let taken=new Map();
+function renderAvatars(){
+ if(taken.has(avatar))avatar=avatars.find(a=>!taken.has(a))||null;
+ for(const b of $('avatarPicker').children){
+  const owner=taken.get(b.dataset.avatar);b.disabled=!!owner;
+  b.classList.toggle('selected',!owner&&b.dataset.avatar===avatar);
+  b.setAttribute('aria-pressed',String(!owner&&b.dataset.avatar===avatar));
+  b.setAttribute('aria-label',owner?'Icône '+b.dataset.avatar+' prise par '+owner:'Icône '+b.dataset.avatar);
+  b.lastElementChild.textContent=owner?'🔒 '+owner:'';
+ }
+}
+for(const icon of avatars){const b=document.createElement('button');b.type='button';b.className='avatar-option';b.dataset.avatar=icon;const emoji=document.createElement('span');emoji.textContent=icon;const owner=document.createElement('span');owner.className='avatar-owner';b.append(emoji,owner);b.onclick=()=>{avatar=icon;localStorage.setItem('alex-avatar',icon);renderAvatars()};$('avatarPicker').append(b)}renderAvatars();
+function applyAvailability(data){if(data?.code!==$('roomCode').value.trim())return;taken=new Map(data.taken.map(p=>[p.avatar,p.name]));renderAvatars();}
+function watchAvatars(){taken.clear();renderAvatars();socket.emit('avatars:watch',{code:$('roomCode').value.trim()},applyAvailability);}
+$('roomCode').addEventListener('input',watchAvatars);
+socket.on('avatars:state',applyAvailability);
 function join(){const code=$('roomCode').value.trim(),name=$('playerName').value.trim();const saved=JSON.parse(localStorage.getItem('qelp-player')||'null');action('player:join',{code,name,avatar,playerId:saved?.code===code?saved.playerId:null},data=>{room=data.code;playerId=data.playerId;localStorage.setItem('qelp-player',JSON.stringify({code:room,playerId,name:data.name,avatar:data.avatar}));localStorage.setItem('qelp-last-name',data.name);history.replaceState(null,'',`/play?code=${room}`)})}
 $('joinBtn').onclick=join;
 $('playerName').addEventListener('keydown',e=>{if(e.key==='Enter')join()});
-socket.on('connect',()=>{const saved=JSON.parse(localStorage.getItem('qelp-player')||'null');const code=new URLSearchParams(location.search).get('code');if(saved&&(!code||code===saved.code)){action('player:join',saved,data=>{room=data.code;playerId=data.playerId})}});
+socket.on('connect',()=>{watchAvatars();const saved=JSON.parse(localStorage.getItem('qelp-player')||'null');const code=new URLSearchParams(location.search).get('code');if(saved&&(!code||code===saved.code)){action('player:join',saved,data=>{room=data.code;playerId=data.playerId})}});
 function tick(){if(state?.phase==='voting')$('mobileTimer').textContent=Math.max(0,Math.ceil((state.deadline-Date.now())/1000))}setInterval(tick,250);
 socket.on('room:state',s=>{
  if(!room||s.code!==room)return;state=s;document.body.dataset.game=s.game;$('teamName').textContent=s.teamName||'La team du soir !';$('teamName').classList.remove('hidden');
@@ -36,6 +50,6 @@ socket.on('room:state',s=>{
  window.scheduleGameFit();
 });
 
-socket.on('room:closed',data=>{room=null;playerId=null;state=null;choiceId=null;questionIndex=-1;$('teamName').classList.add('hidden');localStorage.removeItem('qelp-player');show('join');error(data?.message||'Cette soirée est terminée. Rejoins une nouvelle salle.');});
+socket.on('room:closed',data=>{room=null;playerId=null;state=null;choiceId=null;questionIndex=-1;$('teamName').classList.add('hidden');localStorage.removeItem('qelp-player');show('join');watchAvatars();error(data?.message||'Cette soirée est terminée. Rejoins une nouvelle salle.');});
 
 socket.on('player:private',p=>{if(!state||p.index!==state.index||p.stage!==state.stage)return;if(state.phase==='voting'){choiceId=p.choice;for(const b of $('choices').children)b.classList.toggle('selected',p.choice!==null&&b.dataset.id===String(p.choice));$('votedMessage').textContent=p.choice!==null?'✓ Choix enregistré !':'';}if(state.game==='guess'&&state.phase==='reveal')$('mobileWinner').textContent=state.summary.yes+' OUI — '+p.points+' pts cumulés';});

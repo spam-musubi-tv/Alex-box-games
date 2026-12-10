@@ -132,7 +132,7 @@ app.get('/api/network', (_req,res) => {
   res.json({addresses,port:Number(process.env.PORT)||3000});
 });
 const randomToken = () => crypto.randomBytes(24).toString('hex');
-const AVATARS = ["😎", "👻", "😈", "🤠", "🦊", "🐸", "🐱", "🐼", "🐙", "🦄", "🤖", "👽", "💀", "🐥", "🦋", "🍒", "🍋", "🍄", "🪩", "🔥"];
+const AVATARS = ["😈", "🤠", "🤩", "🤡", "😶‍🌫️", "🐷", "🐼", "🐹", "🦄", "🐯", "🥂", "🍸", "🍺", "🍷", "🍹", "🍙", "🥖", "🍣", "🍕", "🍔", "👑", "💍", "🪩", "💎", "💄", "🀄", "🧧", "🏮", "🪭", "🐉"];
 const safeAvatar = v => AVATARS.includes(v) ? v : AVATARS[0];
 const clean = (v, max = 80) => String(v ?? '').trim().replace(/[<>]/g, '').slice(0, max);
 const codeGen = () => { let c; do { c = String(Math.floor(1000 + Math.random() * 9000)); } while (rooms.has(c)); return c; };
@@ -151,7 +151,9 @@ function publicState(room, host = false) {
     ...(host ? { questions:room.questions, allTime:room.allTime } : {})
   };
 }
+function avatarUsage(room) { return room.players.map(p=>({avatar:p.avatar,name:p.name})); }
 function emit(room) {
+  io.to('avatars:'+room.code).emit('avatars:state',{code:room.code,taken:avatarUsage(room)});
   io.to('room:' + room.code).emit('room:state', publicState(room));
   if (room.hostSocket) io.to(room.hostSocket).emit('host:state', publicState(room, true));
   for(const p of room.players) for(const sid of p.sockets) io.to(sid).emit('player:private',{index:room.index,stage:room.stage,choice:(room.stage==='estimate'?room.guesses:room.votes).get(p.id)??null,points:room.allTime[p.id]||0});
@@ -207,9 +209,16 @@ app.get('/qr/:code.svg', async (req,res) => {
 });
 
 io.on('connection', socket => {
+  socket.on('avatars:watch',(data={},ack)=>{
+    if(socket.data.avatarWatch)socket.leave('avatars:'+socket.data.avatarWatch);
+    const code=clean(data.code,4);socket.data.avatarWatch=null;
+    const room=rooms.get(code);
+    if(room){socket.data.avatarWatch=code;socket.join('avatars:'+code);}
+    respond(ack,{code,taken:room?avatarUsage(room):[]});
+  });
   socket.on('host:create', (data={}, ack) => {
     const previous=validateHost(socket);
-    if(previous){clearClock(previous);io.to('room:'+previous.code).emit('room:closed',{message:'Cette soirée est terminée. Scanne le nouveau QR code pour rejoindre la prochaine.'});for(const id of io.sockets.adapter.rooms.get('room:'+previous.code)||[]) {const peer=io.sockets.sockets.get(id);if(peer){peer.leave('room:'+previous.code);if(peer.id!==socket.id){peer.data.room=null;peer.data.role=null;peer.data.playerId=null}}}rooms.delete(previous.code)}
+    if(previous){clearClock(previous);io.to('room:'+previous.code).emit('room:closed',{message:'Cette soirée est terminée. Scanne le nouveau QR code pour rejoindre la prochaine.'});for(const id of io.sockets.adapter.rooms.get('room:'+previous.code)||[]) {const peer=io.sockets.sockets.get(id);if(peer){peer.leave('room:'+previous.code);if(peer.id!==socket.id){peer.data.room=null;peer.data.role=null;peer.data.playerId=null}}}io.to('avatars:'+previous.code).emit('avatars:state',{code:previous.code,taken:[]});rooms.delete(previous.code)}
     const code=codeGen(); const token=randomToken();
     const room={code,token,teamName:"La team du soir !",hostSocket:socket.id,players:[],phase:'lobby',game:'most',stage:'vote',eligible:[],guesses:new Map(),summary:null,questions:[...DEFAULT_QUESTIONS],index:-1,duration:20,deadline:null,votes:new Map(),allTime:{},timer:null};
     rooms.set(code,room); socket.data.room=code; socket.data.role='host'; socket.join('room:'+code);
@@ -231,7 +240,9 @@ io.on('connection', socket => {
       if (room.phase!=='lobby') return respond(ack,{ok:false,error:'La partie a déjà commencé. Demande à l’animateur de relancer.'});
       if (room.players.length>=30) return respond(ack,{ok:false,error:'La salle est pleine (30 joueurs max).'});
       if (room.players.some(p=>p.name.toLowerCase()===name.toLowerCase())) return respond(ack,{ok:false,error:'Ce pseudo est déjà pris.'});
-      player={id:randomToken().slice(0,16),name,avatar:safeAvatar(data.avatar),sockets:new Set()};room.players.push(player);
+      if(!AVATARS.includes(data.avatar))return respond(ack,{ok:false,error:'Choisis une icône.'});
+      if(room.players.some(p=>p.avatar===data.avatar))return respond(ack,{ok:false,error:'Cette icône est déjà prise. Choisis-en une autre.'});
+      player={id:randomToken().slice(0,16),name,avatar:data.avatar,sockets:new Set()};room.players.push(player);
     }
     player.sockets.add(socket.id); socket.data.room=room.code; socket.data.role='player';socket.data.playerId=player.id;
     socket.join('room:'+room.code);respond(ack,{ok:true,playerId:player.id,code:room.code,name:player.name,avatar:safeAvatar(player.avatar)});emit(room);
