@@ -70,7 +70,8 @@ body[data-game=ten]{--game:#f18e7e}body[data-game=guess]{--game:#a8cfa5}
 .ten-skip{border:0;background:transparent;color:#68545d;text-decoration:underline;padding:8px;}
 
 /* Combien parmi nous : silhouettes anonymes, 10 par ligne. */
-.guess-people{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px 3px;width:100%;max-width:340px;margin:0 auto;}
+.guess-people{display:flex;flex-wrap:wrap;justify-content:center;gap:5px 3px;width:100%;max-width:340px;margin:0 auto;}
+.guess-people>.guess-person{flex:0 0 calc((100% - 27px)/10);min-width:0;}
 .guess-person{position:relative;display:block;height:28px;color:#d7ccbc;}
 .guess-person.filled{color:#477f52;}
 .guess-person::before,.guess-person::after{content:"";position:absolute;left:50%;transform:translateX(-50%);background:currentColor;}
