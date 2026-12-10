@@ -1,6 +1,12 @@
 const socket=io();const $=id=>document.getElementById(id);
 const sections=['join','waiting','vote','results','finished'];
 let room=null,playerId=null,state=null,choiceId=null,questionIndex=-1;
+let tenDraft=10,tenEdited=false,tenPending=false;
+function tenLabel(n){return n===10?"Toujours un 10 ! 😍":n>=8?"Ça passe largement 😏":n>=6?"On peut négocier 👀":n>=4?"Ça devient compliqué 😬":n>=2?"Gros red flag 🚩":"C’est mort. 💀"}
+function refreshTen(){const r=$("tenRange");if(!r)return;r.value=tenDraft;$("tenValue").textContent=tenDraft;$("tenMood").textContent=tenLabel(tenDraft);r.style.setProperty("--rating",tenDraft*10+"%");$("tenConfirm").textContent=choiceId===tenDraft?"✓ Note enregistrée":"VALIDER MA NOTE →";$("tenConfirm").disabled=tenPending||choiceId===tenDraft;}
+function renderTen(s,key){const root=$("choices");if(!$("tenRange")){root.innerHTML=`<div class="ten-selector"><div class="ten-score"><output id="tenValue" for="tenRange">10</output><span>/10</span></div><p id="tenMood" class="ten-mood"></p><input id="tenRange" class="ten-range" type="range" min="0" max="10" step="1" value="10" aria-label="Ta note sur 10"><div class="ten-scale"><span>0 · Éliminatoire</span><span>5</span><span>10 · Toujours parfait</span></div><button type="button" class="btn primary full" id="tenConfirm">VALIDER MA NOTE →</button></div>`;$("tenRange").oninput=e=>{tenEdited=true;tenDraft=Number(e.target.value);refreshTen()};}
+ const submit=value=>{if(tenPending)return;tenPending=true;refreshTen();socket.emit("player:vote",{targetId:value,stage:s.stage,index:s.index},reply=>{if(questionIndex!==key)return;tenPending=false;if(reply?.ok){choiceId=value;$("votedMessage").textContent="✓ Choix enregistré !";}else error(reply?.error||"Erreur de connexion.");refreshTen()})};$("tenConfirm").onclick=()=>submit(tenDraft);refreshTen();}
+
 function show(id){for(const section of sections)$(section).classList.toggle('hidden',section!==id);window.fitGame(id,['vote','results','finished','waiting'].includes(id))}
 function error(message){$('error').textContent=message;$('error').classList.remove('hidden');setTimeout(()=>$('error').classList.add('hidden'),5000)}
 function action(event,data,done=()=>{}){socket.emit(event,data,reply=>{if(!reply?.ok)error(reply?.error||'Erreur de connexion.');else done(reply)})}
@@ -37,12 +43,14 @@ socket.on('room:state',s=>{
  }else if(s.phase==='voting'){
   show('vote');$('mobileIndex').textContent=`QUESTION ${s.index+1} / ${s.total}`;$('mobileQuestion').textContent=s.question;
   const key=s.game+':'+s.index+':'+s.stage;
-  if(questionIndex!==key){choiceId=null;questionIndex=key;}
+  if(questionIndex!==key){choiceId=null;questionIndex=key;tenDraft=10;tenEdited=false;tenPending=false;$("choices").innerHTML="";}
   $('mobileQuestion').textContent=(s.game==='ten'?'C’est un 10 mais… ':'')+s.question;
   $('choicePrompt').textContent=s.game==='most'?'Choisis une personne 👇':s.game==='ten'?'C’est combien maintenant ?':s.stage==='answer'?'Est-ce ton cas ? (réponse privée)':'Combien ont répondu OUI, toi compris ?';
-  const options=s.game==='most'?s.players.map(p=>[p.id,(p.avatar||'😎')+' '+p.name]):s.game==='ten'?[...Array.from({length:11},(_,i)=>[i,String(i)]),['skip','Passer']]:s.stage==='answer'?[['yes','Oui'],['no','Non'],['skip','Passer']]:Array.from({length:s.eligible+1},(_,i)=>[i,String(i)]);
+  const options=s.game==='most'?s.players.map(p=>[p.id,(p.avatar||'😎')+' '+p.name]):s.game==='ten'?Array.from({length:11},(_,i)=>[i,String(i)]):s.stage==='answer'?[['yes','Oui'],['no','Non'],['skip','Passer']]:Array.from({length:s.eligible+1},(_,i)=>[i,String(i)]);
+  if(s.game==='ten'){renderTen(s,key);}else{
   $('choices').innerHTML='';
   for(const [id,label] of options){const btn=document.createElement('button');btn.className='choice'+(choiceId===id?' selected':'');btn.textContent=label;btn.onclick=()=>{action('player:vote',{targetId:id,stage:s.stage,index:s.index},()=>{if(questionIndex!==key)return;choiceId=id;for(const b of $('choices').children)b.classList.toggle('selected',b.dataset.id===String(id));$('votedMessage').textContent='✓ Choix enregistré !'})};btn.dataset.id=String(id);$('choices').append(btn)}
+  }
   $('votedMessage').textContent=choiceId!==null?'✓ Choix enregistré !':'';tick();
  }else if(s.phase==='reveal'){
   show('results');if(s.game==='ten'){$('mobileWinner').textContent=s.summary.average===null?'Aucune note':s.summary.average.toFixed(1).replace('.',',')+' / 10';}else if(s.game==='guess'){$('mobileWinner').textContent=s.summary.yes+' OUI sur '+(s.summary.yes+s.summary.no)+' réponses';}else{const max=Math.max(0,...s.results.map(r=>r.votes));$('mobileWinner').textContent=s.results.filter(r=>r.votes===max&&max>0).map(r=>r.name).join(' & ')||'Personne !';}
@@ -52,4 +60,4 @@ socket.on('room:state',s=>{
 
 socket.on('room:closed',data=>{room=null;playerId=null;state=null;choiceId=null;questionIndex=-1;$('teamName').classList.add('hidden');localStorage.removeItem('qelp-player');show('join');watchAvatars();error(data?.message||'Cette soirée est terminée. Rejoins une nouvelle salle.');});
 
-socket.on('player:private',p=>{if(!state||p.index!==state.index||p.stage!==state.stage)return;if(state.phase==='voting'){choiceId=p.choice;for(const b of $('choices').children)b.classList.toggle('selected',p.choice!==null&&b.dataset.id===String(p.choice));$('votedMessage').textContent=p.choice!==null?'✓ Choix enregistré !':'';}if(state.game==='guess'&&state.phase==='reveal')$('mobileWinner').textContent=state.summary.yes+' OUI — '+p.points+' pts cumulés';});
+socket.on('player:private',p=>{if(!state||p.index!==state.index||p.stage!==state.stage)return;if(state.phase==='voting'){choiceId=p.choice;if(state.game==='ten'){if(!tenEdited&&Number.isInteger(p.choice))tenDraft=p.choice;refreshTen();}else for(const b of $('choices').children)b.classList.toggle('selected',p.choice!==null&&b.dataset.id===String(p.choice));$('votedMessage').textContent=p.choice!==null?'✓ Choix enregistré !':'';}if(state.game==='guess'&&state.phase==='reveal')$('mobileWinner').textContent=state.summary.yes+' OUI — '+p.points+' pts cumulés';});
