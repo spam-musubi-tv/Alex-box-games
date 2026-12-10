@@ -17,7 +17,7 @@ $('playerName').addEventListener('keydown',e=>{if(e.key==='Enter')join()});
 socket.on('connect',()=>{const saved=JSON.parse(localStorage.getItem('qelp-player')||'null');const code=new URLSearchParams(location.search).get('code');if(saved&&(!code||code===saved.code)){action('player:join',saved,data=>{room=data.code;playerId=data.playerId})}});
 function tick(){if(state?.phase==='voting')$('mobileTimer').textContent=Math.max(0,Math.ceil((state.deadline-Date.now())/1000))}setInterval(tick,250);
 socket.on('room:state',s=>{
- if(!room||s.code!==room)return;state=s;document.body.dataset.game=s.game;
+ if(!room||s.code!==room)return;state=s;document.body.dataset.game=s.game;$('teamName').textContent=s.teamName||'La team du soir !';$('teamName').classList.remove('hidden');
  if(s.phase==='lobby'){choiceId=null;questionIndex=-1;
   show('waiting');$('waitingAvatar').textContent=s.players.find(p=>p.id===playerId)?.avatar||avatar;$('waitingCode').textContent=s.code;$('waitingPlayers').textContent=`${s.players.length} joueur${s.players.length>1?'s':''} dans la salle`;
  }else if(s.phase==='voting'){
@@ -36,6 +36,6 @@ socket.on('room:state',s=>{
  window.scheduleGameFit();
 });
 
-socket.on('room:closed',data=>{room=null;playerId=null;state=null;choiceId=null;questionIndex=-1;localStorage.removeItem('qelp-player');show('join');error(data?.message||'Cette soirée est terminée. Rejoins une nouvelle salle.');});
+socket.on('room:closed',data=>{room=null;playerId=null;state=null;choiceId=null;questionIndex=-1;$('teamName').classList.add('hidden');localStorage.removeItem('qelp-player');show('join');error(data?.message||'Cette soirée est terminée. Rejoins une nouvelle salle.');});
 
 socket.on('player:private',p=>{if(!state||p.index!==state.index||p.stage!==state.stage)return;if(state.phase==='voting'){choiceId=p.choice;for(const b of $('choices').children)b.classList.toggle('selected',p.choice!==null&&b.dataset.id===String(p.choice));$('votedMessage').textContent=p.choice!==null?'✓ Choix enregistré !':'';}if(state.game==='guess'&&state.phase==='reveal')$('mobileWinner').textContent=state.summary.yes+' OUI — '+p.points+' pts cumulés';});

@@ -119,7 +119,9 @@ function tick(){
  if(remaining>0&&remaining<=5&&key!==lastTick){lastTick=key;playTick(remaining)}
 }
 setInterval(tick,250);
+$('editTeamBtn').onclick=()=>{if(!state)return;const name=prompt('Quel est le nom de ta team ?',state.teamName||'La team du soir !');if(name!==null)action('host:teamName',{name});};
 socket.on('host:state',s=>{
+ $('teamName').textContent=s.teamName||'La team du soir !';
  state=s;document.body.dataset.game=s.game;const phase=s.phase;if(phase!=='voting'){stopTick();lastTick=null;}
  $('sessionControls').classList.remove('hidden');$('backLobbyBtn').classList.toggle('hidden',phase==='lobby');$('codeTag').classList.remove('hidden');$('topCode').textContent=s.code;
  if(phase==='lobby'){
