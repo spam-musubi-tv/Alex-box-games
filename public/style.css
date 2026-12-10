@@ -55,3 +55,26 @@ body[data-game=ten]{--game:#f18e7e}body[data-game=guess]{--game:#a8cfa5}
 .avatar-option:disabled{background:#e2ddd5;opacity:.65;cursor:not-allowed;box-shadow:none;filter:grayscale(1);}
 .avatar-owner{font-size:10px;line-height:1.15;max-width:100%;overflow-wrap:anywhere;color:var(--ink);}
 .avatar-owner:empty{display:none;}
+
+/* C'est un 10 mais : note centrale et curseur */
+.ten-selector{grid-column:1/-1;display:grid;gap:12px;text-align:center;padding:4px 2px;}
+.ten-score{display:flex;align-items:baseline;justify-content:center;gap:5px;width:max-content;min-width:145px;margin:auto;padding:8px 18px;border:2px solid var(--ink);border-radius:24px;background:var(--paper);box-shadow:4px 4px 0 var(--ink);}
+.ten-score output{font-family:Outfit,system-ui,sans-serif;font-size:clamp(64px,18vw,100px);font-weight:900;line-height:1;font-variant-numeric:tabular-nums;}
+.ten-score span{font-size:20px;font-weight:800;color:#68545d;}
+.ten-mood{font-weight:800;margin:0;min-height:1.5em;}
+.ten-range{appearance:none;-webkit-appearance:none;width:100%;height:18px;margin:12px 0;background:linear-gradient(to right,#f18e7e var(--rating,100%),#dfcdb9 var(--rating,100%));border:2px solid var(--ink);border-radius:999px;cursor:pointer;touch-action:pan-y;}
+.ten-range::-webkit-slider-thumb{appearance:none;width:34px;height:34px;border-radius:50%;border:2px solid var(--ink);background:#fff6e8;box-shadow:2px 2px 0 var(--ink);}
+.ten-range::-moz-range-thumb{width:30px;height:30px;border-radius:50%;border:2px solid var(--ink);background:#fff6e8;box-shadow:2px 2px 0 var(--ink);}
+.ten-range:focus-visible{outline:3px solid #69495c;outline-offset:6px;}
+.ten-scale{display:flex;justify-content:space-between;font-size:11px;color:#68545d;gap:4px;}
+.ten-skip{border:0;background:transparent;color:#68545d;text-decoration:underline;padding:8px;}
+
+/* Combien parmi nous : silhouettes anonymes, 10 par ligne. */
+.guess-people{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px 3px;width:100%;max-width:340px;margin:0 auto;}
+.guess-person{position:relative;display:block;height:28px;color:#d7ccbc;}
+.guess-person.filled{color:#477f52;}
+.guess-person::before,.guess-person::after{content:"";position:absolute;left:50%;transform:translateX(-50%);background:currentColor;}
+.guess-person::before{width:9px;height:9px;top:0;border-radius:50%;}
+.guess-person::after{width:16px;height:15px;top:11px;border-radius:6px;max-width:100%;}
+.guess-range{background:linear-gradient(to right,#a8cfa5 var(--rating,0%),#dfcdb9 var(--rating,0%));}
+.guess-selector .btn.primary{background:#291e32;}
