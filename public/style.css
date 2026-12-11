@@ -46,6 +46,23 @@ body.game-fit{min-height:100dvh;}
 .game-fit #mobileWinner{overflow-wrap:anywhere;}
 .game-fit .winner,.game-fit #mobileWinner{ text-wrap:balance; }
 #sessionControls:not(.hidden){display:flex;}
+#sessionControls .session-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 12px;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.session-action-icon {
+  display: grid;
+  flex: 0 0 1em;
+  place-items: center;
+  line-height: 1;
+}
+
 
 /* The Alex Box Games */
 .game-picker{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:18px 0 24px}.game-option{white-space:normal;min-height:80px;text-align:center;border:2px solid transparent;background:#29233e;color:white}.game-option[data-game=ten]{background:#722d50}.game-option[data-game=guess]{background:#15584c}.game-option[data-game=most]{background:#4b3284}.game-option.active{border-color:white;box-shadow:0 0 0 3px #ffffff30}.game-option:disabled{opacity:.65}.game-picker .panel{min-width:0}body[data-game=ten] .question-stage{background:linear-gradient(145deg,#49203c66,#27192e33);border-radius:24px}body[data-game=guess] .question-stage{background:linear-gradient(145deg,#164b4266,#182e3033);border-radius:24px}
