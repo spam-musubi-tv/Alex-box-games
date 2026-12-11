@@ -29,6 +29,7 @@ const ten = {
     'C’est un.e 10 mais iel ne veut pas officialiser votre relation.',
     'C’est un.e 10 mais iel raconte vos disputes à tous ses amis.',
     'C’est un.e 10 mais ta famille le ou la déteste.',
+    'C’est un.e 4 mais iel est millionnaire.',
     'C’est un.e 10 maisiel ne dit jamais je t’aime.',
     'C’est un.e 10 mais tu sais que tu n’es pas son premier choix.',
     'C’est un.e 10 mais iel partage tout sur les réseaux.',
