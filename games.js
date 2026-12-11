@@ -21,7 +21,7 @@ const ten = {
     'Il ou elle refuse de voyager.',
     'Il ou elle arrive toujours une heure en retard.',
     'Il ou elle ne veut jamais sortir.',
-    'C’est un 10 mais il a exactement le même caractère que toi.
+    'C’est un 10 mais il a exactement le même caractère que toi.',
     'Il ou elle déteste tes séries préférées.',
     'Il ou elle ne sait pas cuisiner.',
     'Il ou elle ne veut jamais rencontrer tes amis.',
