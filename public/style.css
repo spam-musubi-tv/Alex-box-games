@@ -46,21 +46,32 @@ body.game-fit{min-height:100dvh;}
 .game-fit #mobileWinner{overflow-wrap:anywhere;}
 .game-fit .winner,.game-fit #mobileWinner{ text-wrap:balance; }
 #sessionControls:not(.hidden){display:flex;}
-#sessionControls .session-action {
+#sessionControls .button-with-icon {
+  padding: 9px 12px;
+}
+
+.btn.button-with-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 9px 12px;
   line-height: 1.25;
   text-align: center;
 }
 
-.session-action-icon {
+.button-icon {
   display: grid;
   flex: 0 0 1em;
   place-items: center;
   line-height: 1;
+}
+
+.button-icon-arrow::before {
+  content: "";
+  width: 0.65em;
+  height: 0.65em;
+  background: currentColor;
+  clip-path: polygon(35% 0, 100% 0, 100% 65%, 78% 65%, 78% 37%, 16% 100%, 0 84%, 63% 22%, 35% 22%);
 }
 
 
