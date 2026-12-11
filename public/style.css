@@ -88,18 +88,27 @@ body[data-game=ten]{--game:#f18e7e}body[data-game=guess]{--game:#a8cfa5}
 .guess-range{background:linear-gradient(to right,#a8cfa5 var(--rating,0%),#dfcdb9 var(--rating,0%));}
 .guess-selector .btn.primary{background:#291e32;}
 
-.home-page,
-.home-page .wrap {
+:is(.home-page, .host-page:has(#create:not(.hidden))),
+:is(.home-page, .host-page:has(#create:not(.hidden))) > .wrap {
   min-height: 100vh;
   min-height: 100svh;
 }
 
-.home-page .wrap {
+:is(.home-page, .host-page:has(#create:not(.hidden))) > .wrap {
   display: flex;
   flex-direction: column;
 }
 
-.home-page .hero {
+.home-page .hero,
+.host-page #create {
   flex: 1 0 auto;
   min-height: 0;
+}
+
+.host-page:has(#create:not(.hidden)) .topbar {
+  justify-content: center;
+}
+
+.host-page:has(#create:not(.hidden)) .footer {
+  padding: 16px 0 0;
 }
