@@ -99,35 +99,13 @@ body[data-game=ten]{--game:#f18e7e}body[data-game=guess]{--game:#a8cfa5}
   flex-direction: column;
 }
 
-.home-page .hero {
+.home-page .hero,
+.host-page #create {
   flex: 1 0 auto;
   min-height: 0;
 }
 
-.host-page:has(#create:not(.hidden)) .topbar {
-  justify-content: center;
-  margin-top: auto;
-  margin-bottom: clamp(24px, 5svh, 48px);
-}
-
-.host-page #create {
-  min-height: 0;
-  gap: clamp(16px, 2.5svh, 24px);
-}
-
-.host-page #create h1 {
-  margin: 0;
-  font-size: clamp(3rem, min(5.5vw, 10svh), 5.75rem);
-  line-height: 1.02;
-}
-
-.host-page #create p {
-  max-width: 46ch;
-  margin: 0;
-}
-
 .host-page:has(#create:not(.hidden)) .footer {
-  margin-top: auto;
-  padding: 24px 0 0;
+  padding: 16px 0 0;
   font-size: 13px;
 }
