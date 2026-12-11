@@ -87,3 +87,19 @@ body[data-game=ten]{--game:#f18e7e}body[data-game=guess]{--game:#a8cfa5}
 .guess-person::after{width:16px;height:15px;top:11px;border-radius:6px;max-width:100%;}
 .guess-range{background:linear-gradient(to right,#a8cfa5 var(--rating,0%),#dfcdb9 var(--rating,0%));}
 .guess-selector .btn.primary{background:#291e32;}
+
+.home-page,
+.home-page .wrap {
+  min-height: 100vh;
+  min-height: 100svh;
+}
+
+.home-page .wrap {
+  display: flex;
+  flex-direction: column;
+}
+
+.home-page .hero {
+  flex: 1 0 auto;
+  min-height: 0;
+}
