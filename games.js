@@ -132,7 +132,7 @@ const guess = {
   // ------------------------------------------------
 
   pimentees: [
-    'Je suis encore vierge"
+    'Je suis encore vierge',
     'J’ai déjà accepté un plan à trois.',
     'J’ai déjà simulé un orgasme.',
     'J’ai déjà envoyé des nudes.',
