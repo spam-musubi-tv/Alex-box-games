@@ -146,7 +146,7 @@ const guess = {
     'J’ai déjà pris de la drogue.',
     'J’ai déjà menti sur mon nombre de partenaires.',
     'J’ai déjà regretté une aventure d’un soir.',
-    'J’ai déjà fais un black-out",
+    'J’ai déjà fais un black-out',
   ],
 
 };
