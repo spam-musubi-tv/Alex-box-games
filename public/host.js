@@ -5,7 +5,31 @@ let state=null, settingsLoaded=false, clock=null, previousPhase=null;
 let packs={},lanOrigin=location.origin;
 let game='most', loadedGame=null, loadVersion=0, loading=false;
 const names={most:'Qui est le plus...',ten:'C’est un 10 mais...',guess:'Combien parmi nous ?'};
-const descriptions={most:'Vote pour tes amis.',ten:'Note la personne de 0 à 10. Les notes restent anonymes.',guess:'Réponds oui ou non, puis estime combien ont répondu oui. Les réponses restent privées.'};
+const rules={
+ most:{icon:'👀',text:'Lis la question et vote sur ton téléphone pour la personne qui correspond le mieux. Les votes reçus s’accumulent au fil des manches.',example:'Qui est le plus susceptible d’arriver en retard ?'},
+ ten:{icon:'💘',text:'Une personne est un 10/10, mais un détail change tout. Donne ta note de 0 à 10 ou passe ton tour. Les notes sont anonymes : découvre la moyenne de la bande !',example:'C’est un 10 mais… cette personne refuse de partager ses frites.'},
+ guess:{icon:'🤫',text:'Réponds en privé : oui, non ou joker. Puis devine combien de joueurs ont répondu oui, toi compris. Plus ton estimation est proche, plus tu gagnes de points.',example:'J’ai déjà envoyé un message à la mauvaise personne.'}
+};
+function renderRules(){
+ const r=rules[game];$('gameDescription').textContent=r.text;$('gameExample').textContent='Exemple : '+r.example;
+}
+function introAvailable(){return socket.connected&&state?.phase==='lobby'&&state.game===game&&!loading&&loadedGame===game&&state.players.filter(p=>p.connected).length>=2;}
+let introBusy=false;
+function syncIntro(){
+ const available=introAvailable();$('introStart').disabled=introBusy||!available;
+ $('introStatus').textContent=available?'': 'Il faut au moins deux joueurs connectés pour commencer.';
+}
+function closeIntro(){if($('gameIntro').open)$('gameIntro').close();}
+$('introCancel').onclick=closeIntro;
+$('gameIntro').addEventListener('cancel',e=>{if(introBusy)e.preventDefault()});
+$('introStart').onclick=()=>{
+ if(introBusy||!introAvailable())return;
+ introBusy=true;syncIntro();$('introCancel').disabled=true;
+ socket.emit('host:start',{},response=>{
+  introBusy=false;$('introCancel').disabled=false;syncIntro();
+  if(response?.ok)closeIntro();else $('introStatus').textContent=response?.error||'Impossible de démarrer. Réessaie.';
+ });
+};
 const libraryKey=()=> 'qelp-custom-questions-v2'+(game==='most'?'':'-'+game);
 const configKey=()=> 'qelp-question-config-v2'+(game==='most'?'':'-'+game);
 const getCustom=()=>$('customQuestions').value.split('\n').map(q=>q.trim()).filter(Boolean).slice(0,100);
@@ -40,8 +64,8 @@ function updateJoin(){
 async function loadGame(next){
  const version=++loadVersion; loading=true; $('startBtn').disabled=true; $('saveBtn').disabled=true;
  game=next; document.body.dataset.game=game;
- for(const btn of $('gamePicker').children){btn.classList.toggle('active',btn.dataset.game===game);btn.disabled=true;}
- $('gameDescription').textContent=descriptions[game];
+ for(const btn of $('gamePicker').children){btn.classList.toggle('active',btn.dataset.game===game);btn.setAttribute('aria-pressed',String(btn.dataset.game===game));btn.disabled=true;}
+ renderRules();$('gameRules').open=true;
  try{const response=await fetch('/api/questions?game='+encodeURIComponent(game));if(!response.ok)throw Error();const data=await response.json();if(version!==loadVersion)return;packs=data;}catch{if(version!==loadVersion)return;packs={classiques:[]};error('Impossible de charger les questions.');}
  $('customQuestions').value='';$('pack').value='classiques';$('includeCustom').checked=true;$('duration').value='20';$('roundLimit').value='0';
  try{const saved=JSON.parse(localStorage.getItem(libraryKey())||'[]');if(Array.isArray(saved))$('customQuestions').value=saved.join('\n')}catch{}
@@ -99,7 +123,14 @@ socket.on('connect',resume);
 $('createBtn').onclick=()=>action('host:create',{},rememberRoom);
 $('saveBtn').onclick=()=>saveSettings(()=>{ $('saveBtn').textContent='✓ Réglages enregistrés';setTimeout(()=>$('saveBtn').textContent='💾 Enregistrer les réglages',1600)});
 function saveSettings(done,limit=false){if(loading)return;saveLibrary();let questions=$('questions').value.split('\n').filter(q=>q.trim());const n=Number($('roundLimit').value);if(limit&&n>0)questions=questions.slice(0,n);action('host:settings',{questions:questions.join('\n'),duration:Number($('duration').value)},done)}
-$('startBtn').onclick=()=>saveSettings(()=>action('host:start'),true);
+$('startBtn').onclick=()=>{
+ if(!introAvailable())return;
+ saveSettings(()=>{
+  if(!introAvailable()||$('gameIntro').open)return;
+  const r=rules[game];$('introIcon').textContent=r.icon;$('introTitle').textContent=names[game];$('introRules').textContent=r.text;$('introExample').textContent='Exemple : '+r.example;
+  $('gameIntro').dataset.game=game;syncIntro();$('gameIntro').showModal();
+ },true);
+};
 $('revealBtn').onclick=()=>action('host:reveal');
 $('nextBtn').onclick=()=>action('host:next');
 $('againBtn').onclick=()=>action('host:reset');
@@ -138,7 +169,7 @@ $('editTeamBtn').onclick=()=>{if(!state)return;const name=prompt('Quel est le no
 socket.on('host:state',s=>{
  if(!roomOpened)return;
  $('teamName').textContent=s.teamName||'La team du soir !';
- state=s;document.body.dataset.game=s.game;const phase=s.phase;if(phase!=='voting'){stopTick();lastTick=null;}
+ state=s;if(s.phase!=='lobby'||($('gameIntro').open&&$('gameIntro').dataset.game!==s.game))closeIntro();syncIntro();document.body.dataset.game=s.game;const phase=s.phase;if(phase!=='voting'){stopTick();lastTick=null;}
  $('sessionControls').classList.remove('hidden');$('backLobbyBtn').classList.toggle('hidden',phase==='lobby');$('codeTag').classList.remove('hidden');$('topCode').textContent=s.code;
  if(phase==='lobby'){
   show('lobby');$('bigCode').textContent=s.code;
@@ -172,4 +203,4 @@ socket.on('host:state',s=>{
  window.scheduleGameFit();previousPhase=phase;
 });
 
-socket.on('disconnect',()=>{stopTick();state=null;});
+socket.on('disconnect',()=>{stopTick();state=null;introBusy=false;$('introCancel').disabled=false;closeIntro();});
