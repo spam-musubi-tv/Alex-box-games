@@ -127,6 +127,21 @@ body[data-game=ten]{--game:#f18e7e}body[data-game=guess]{--game:#a8cfa5}
   flex-direction: column;
 }
 
+.home-page .hero .button-with-icon {
+  gap: 8px;
+  text-decoration: none;
+}
+
+.home-action-icon {
+  flex: none;
+  width: 1.1em;
+  height: 1.1em;
+}
+
+.home-page .btn.primary .home-action-icon {
+  color: var(--paper);
+}
+
 .home-page .hero,
 .host-page #create {
   flex: 1 0 auto;
