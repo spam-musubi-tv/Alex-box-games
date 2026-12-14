@@ -151,9 +151,9 @@ body[data-game=ten]{--game:#f18e7e}body[data-game=guess]{--game:#a8cfa5}
 .game-fit .live-badge{width:52px}
 @media(max-width:600px){.live-badge{width:64px}.host-page .live-badge{width:58px}.game-fit .live-badge{width:46px}}
 
-/* Lobby: lighter header and more breathing room, without affecting live rounds. */
-.host-page:has(#lobby:not(.hidden)) > .wrap{padding-top:44px}
-.host-page:has(#lobby:not(.hidden)) .topbar{margin-bottom:28px}
+/* Lobby: compact header, without affecting live rounds. */
+.host-page:has(#lobby:not(.hidden)) > .wrap{padding-top:20px}
+.host-page:has(#lobby:not(.hidden)) .topbar{margin-bottom:16px}
 .host-page:has(#lobby:not(.hidden)) .live-badge{width:64px}
-@media(max-width:850px){.host-page:has(#lobby:not(.hidden)) > .wrap{padding-top:32px}.host-page:has(#lobby:not(.hidden)) .topbar{margin-bottom:24px}}
+@media(max-width:850px){.host-page:has(#lobby:not(.hidden)) > .wrap{padding-top:16px}.host-page:has(#lobby:not(.hidden)) .topbar{margin-bottom:12px}}
 @media(max-width:600px){.host-page:has(#lobby:not(.hidden)) .live-badge{width:52px}}
