@@ -7,8 +7,8 @@ let game='most', loadedGame=null, loadVersion=0, loading=false;
 const names={most:'Qui est le plus...',ten:'C’est un 10 mais...',guess:'Combien parmi nous ?'};
 const rules={
  most:{icon:'👀',text:'Lis la question et vote sur ton téléphone pour la personne qui correspond le mieux. Les votes reçus s’accumulent au fil des manches.',example:'Qui est le plus susceptible d’arriver en retard ?'},
- ten:{icon:'💘',text:'Une personne est un 10/10, mais un détail change tout. Donne ta note de 0 à 10 ou passe ton tour. Les notes sont anonymes : découvre la moyenne de la bande !',example:'C’est un 10 mais… cette personne refuse de partager ses frites.'},
- guess:{icon:'🤫',text:'Réponds en privé : oui, non ou joker. Puis devine combien de joueurs ont répondu oui, toi compris. Plus ton estimation est proche, plus tu gagnes de points.',example:'J’ai déjà envoyé un message à la mauvaise personne.'}
+ ten:{icon:'💘',text:'Une personne a une note de départ, mais un détail peut tout changer. Donne ta note de 0 à 10 ou passe ton tour. Les notes sont anonymes : découvre la moyenne de la bande !',example:'C’est un 10 mais… cette personne refuse de partager ses frites.'},
+ guess:{icon:'🤫',text:'Réponds en privé : oui ou non. Puis devine combien de joueurs ont répondu oui, toi compris. Plus ton estimation est proche, plus tu gagnes de points.',example:'J’ai déjà envoyé un message à la mauvaise personne.'}
 };
 function renderRules(){
  const r=rules[game];$('gameDescription').textContent=r.text;$('gameExample').textContent='Exemple : '+r.example;
@@ -189,7 +189,7 @@ socket.on('host:state',s=>{
   show('reveal');$('revealIndex').textContent=`QUESTION ${s.index+1} / ${s.total}`;
   $('revealQuestion').textContent=(s.game==='ten'?'C’est un 10 mais… ':'')+s.question;
   if(s.game==='ten'){const r=s.summary;$('winner').textContent=r.average===null?'Aucune note':r.average.toFixed(1).replace('.',',')+' / 10';$('results').innerHTML=r.counts.map((n,i)=>n?`<div class="result"><div class="result-top"><span>${i}/10</span><span>${n}</span></div><div class="bar-bg"><div class="bar" style="width:${100*n/(r.count||1)}%"></div></div></div>`:'').join('');}
-  else if(s.game==='guess'){const r=s.summary;$('winner').textContent=`${r.yes} OUI sur ${r.yes+r.no} réponses`;$('results').textContent=`${r.no} NON · ${r.skipped} sans réponse ou joker`; } else {
+  else if(s.game==='guess'){const r=s.summary;$('winner').textContent=`${r.yes} OUI sur ${r.yes+r.no} réponses`;$('results').textContent=`${r.no} NON · ${r.skipped} sans réponse`; } else {
   const max=Math.max(1,...s.results.map(r=>r.votes));const winners=s.results.filter(r=>r.votes>0&&r.votes===max);
   $('winner').textContent=winners.length?winners.map(r=>r.name).join(' & '):'Personne !';
   $('results').innerHTML=s.results.map(r=>`<div class="result"><div class="result-top"><span>${escapeHtml(r.avatar||"😎")} ${escapeHtml(r.name)}</span><span>${r.votes} vote${r.votes>1?'s':''}</span></div><div class="bar-bg"><div class="bar" style="width:${Math.round(r.votes/max*100)}%"></div></div></div>`).join('');
