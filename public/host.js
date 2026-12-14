@@ -129,7 +129,6 @@ function createRoom(remote){if(creating||!socket.connected)return;creating=true;
 $('createBtn').onclick=()=>createRoom(false);$('createRemoteBtn').onclick=()=>createRoom(true);
 $('refreshPair').onclick=issuePair;
 $('skipPair').onclick=()=>{leavePair();action('remote:cancel',{},()=>{});$('sessionControls').classList.remove('hidden');show('lobby');};
-$('remoteManage').onclick=()=>{if(!state||state.phase!=='lobby')return;if(state.remotePaired&&!confirm('Déconnecter l’ancienne télécommande et en connecter une nouvelle ?'))return;const begin=()=>{pairing=true;pairRequested=false;show('pairing');issuePair();};if(state.remotePaired)action('remote:revoke',{},begin);else begin();};
 $('saveBtn').onclick=()=>saveSettings(()=>{ $('saveBtn').textContent='✓ Réglages enregistrés';setTimeout(()=>$('saveBtn').textContent='💾 Enregistrer les réglages',1600)});
 function saveSettings(done,limit=false){if(loading)return;saveLibrary();let questions=$('questions').value.split('\n').filter(q=>q.trim());const n=Number($('roundLimit').value);if(limit&&n>0)questions=questions.slice(0,n);action('host:settings',{questions:questions.join('\n'),duration:Number($('duration').value)},done)}
 $('startBtn').onclick=()=>{
@@ -182,7 +181,6 @@ socket.on('host:state',s=>{
  $('teamName').textContent=s.teamName||'La team du soir !';
  state=s;if(s.phase!=='lobby'||($('gameIntro').open&&$('gameIntro').dataset.game!==s.game))closeIntro();syncIntro();document.body.dataset.game=s.game;const phase=s.phase;if(phase!=='voting'){stopTick();lastTick=null;}
  $('sessionControls').classList.remove('hidden');$('backLobbyBtn').classList.toggle('hidden',phase==='lobby');$('codeTag').classList.remove('hidden');$('topCode').textContent=s.code;
- $('remoteManage').classList.toggle('hidden',phase!=='lobby');$('remoteManage').textContent=s.remoteConnected?'✓ 📱 Télécommande connectée':s.remotePaired?'📱 Reconnecter la télécommande':'📱 Connecter une télécommande';
  if(phase==='lobby'){
   if(pairing&&s.remoteConnected)leavePair();
   show(pairing?'pairing':'lobby');$('sessionControls').classList.toggle('hidden',pairing);$('bigCode').textContent=s.code;
