@@ -143,9 +143,10 @@ body[data-game=ten]{--game:#f18e7e}body[data-game=guess]{--game:#a8cfa5}
 .game-fit .phone .brand-logo{width:38px;height:38px}
 
 /* Official LIVE badge */
-.live-badge{display:block;flex:none;width:100px;height:auto;object-fit:contain;background:transparent;border:0;box-shadow:none;transition:transform .2s ease}
+.live-badge{display:block;flex:none;width:82px;height:auto;object-fit:contain;background:transparent;border:0;box-shadow:none;transition:transform .2s ease}
 .home-page .topbar{justify-content:flex-start;align-items:flex-start}
 .home-page .brand,.host-page .brand{padding:0;background:transparent;border:0;box-shadow:none}
+.host-page .live-badge{width:72px}
 .live-badge:hover{transform:scale(1.05)}
-.game-fit .live-badge{width:60px}
-@media(max-width:600px){.live-badge{width:75px}.game-fit .live-badge{width:52px}}
+.game-fit .live-badge{width:52px}
+@media(max-width:600px){.live-badge{width:64px}.host-page .live-badge{width:58px}.game-fit .live-badge{width:46px}}
