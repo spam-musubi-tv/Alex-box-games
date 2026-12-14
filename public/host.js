@@ -28,7 +28,7 @@ function prepare(){
 function updateCount(){const n=$('questions').value.split('\n').filter(x=>x.trim()).length;$('questionCount').textContent=`${n} question${n>1?'s':''} dans cette partie (100 max)`}
 function newParty(){
   if(!confirm('Créer une nouvelle salle ? La partie actuelle et son classement seront effacés. Tes questions personnelles seront conservées.'))return;
-  saveLibrary();settingsLoaded=false; previousPhase=null;localStorage.removeItem('qelp-host');action('host:create',{},({code,token})=>localStorage.setItem('qelp-host',JSON.stringify({code,token})));
+  saveLibrary();settingsLoaded=false; previousPhase=null;localStorage.removeItem('qelp-host');action('host:create',{},rememberRoom);
 }
 function updateJoin(){
   if(!state)return;
@@ -79,9 +79,24 @@ function show(section){for(const id of sections)$(id).classList.toggle('hidden',
 function error(message){$('error').textContent=message;$('error').classList.remove('hidden');setTimeout(()=>$('error').classList.add('hidden'),5000)}
 function action(event,data={},callback=()=>{}) {socket.emit(event,data,response=>{if(!response?.ok)error(response?.error||'Une erreur est survenue.');else callback(response)})}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function resume(){const saved=JSON.parse(localStorage.getItem('qelp-host')||'null');if(saved)socket.emit('host:resume',saved,r=>{if(!r?.ok){localStorage.removeItem('qelp-host');show('create')}});else show('create')}
+// A new visit must stay on the creation screen until the host clicks.
+// Only reconnect a room explicitly opened in this page (or reloaded in this tab).
+const activeRoomKey='qelp-host-active-room';
+const isReload=performance.getEntriesByType('navigation')[0]?.type==='reload';
+let roomOpened=isReload&&sessionStorage.getItem(activeRoomKey)==='yes';
+if(!roomOpened)sessionStorage.removeItem(activeRoomKey);
+function rememberRoom({code,token}){
+ localStorage.setItem('qelp-host',JSON.stringify({code,token}));
+ sessionStorage.setItem(activeRoomKey,'yes');roomOpened=true;
+}
+function resume(){
+ if(!roomOpened){show('create');return;}
+ let saved=null;try{saved=JSON.parse(localStorage.getItem('qelp-host')||'null')}catch{}
+ if(saved)socket.emit('host:resume',saved,r=>{if(!r?.ok){localStorage.removeItem('qelp-host');sessionStorage.removeItem(activeRoomKey);roomOpened=false;$('sessionControls').classList.add('hidden');show('create')}});
+ else{roomOpened=false;sessionStorage.removeItem(activeRoomKey);$('sessionControls').classList.add('hidden');show('create');}
+}
 socket.on('connect',resume);
-$('createBtn').onclick=()=>action('host:create',{},({code,token})=>{localStorage.setItem('qelp-host',JSON.stringify({code,token}))});
+$('createBtn').onclick=()=>action('host:create',{},rememberRoom);
 $('saveBtn').onclick=()=>saveSettings(()=>{ $('saveBtn').textContent='✓ Réglages enregistrés';setTimeout(()=>$('saveBtn').textContent='💾 Enregistrer les réglages',1600)});
 function saveSettings(done,limit=false){if(loading)return;saveLibrary();let questions=$('questions').value.split('\n').filter(q=>q.trim());const n=Number($('roundLimit').value);if(limit&&n>0)questions=questions.slice(0,n);action('host:settings',{questions:questions.join('\n'),duration:Number($('duration').value)},done)}
 $('startBtn').onclick=()=>saveSettings(()=>action('host:start'),true);
@@ -121,6 +136,7 @@ function tick(){
 setInterval(tick,250);
 $('editTeamBtn').onclick=()=>{if(!state)return;const name=prompt('Quel est le nom de ta team ?',state.teamName||'La team du soir !');if(name!==null)action('host:teamName',{name});};
 socket.on('host:state',s=>{
+ if(!roomOpened)return;
  $('teamName').textContent=s.teamName||'La team du soir !';
  state=s;document.body.dataset.game=s.game;const phase=s.phase;if(phase!=='voting'){stopTick();lastTick=null;}
  $('sessionControls').classList.remove('hidden');$('backLobbyBtn').classList.toggle('hidden',phase==='lobby');$('codeTag').classList.remove('hidden');$('topCode').textContent=s.code;
