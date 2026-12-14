@@ -127,19 +127,61 @@ body[data-game=ten]{--game:#f18e7e}body[data-game=guess]{--game:#a8cfa5}
   flex-direction: column;
 }
 
-.home-page .hero .button-with-icon {
-  gap: 8px;
+.home-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  width: min(100%, 560px);
+  margin: 12px 0;
+}
+
+.home-action {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  line-height: 1.25;
   text-decoration: none;
 }
 
-.home-action-icon {
-  flex: none;
-  width: 1.1em;
-  height: 1.1em;
+.home-action-visual {
+  display: grid;
+  place-items: center;
+  height: 34px;
 }
 
-.home-page .btn.primary .home-action-icon {
-  color: var(--paper);
+.on-air-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 5px;
+  background: #ffe1ab;
+  color: #84291e;
+  font-size: 13px;
+  letter-spacing: .04em;
+  white-space: nowrap;
+}
+
+.on-air-badge::after {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border: 1px solid #a9501d;
+  border-radius: 50%;
+  background: #f2a82f;
+}
+
+.home-ticket {
+  transform: rotate(-15deg);
+}
+
+@media (max-width: 520px) {
+  .home-actions {
+    grid-template-columns: 1fr;
+    max-width: 340px;
+  }
 }
 
 .home-page .hero,
