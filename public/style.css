@@ -166,3 +166,12 @@ body[data-game=ten]{--game:#f18e7e}body[data-game=guess]{--game:#a8cfa5}
 .host-page #create p{
   margin-top:0;
 }
+
+/* Lobby only: compact top spacing, preserving hero title spacing. */
+.host-page:has(#lobby:not(.hidden)) > .wrap { padding-top: 8px; }
+.host-page:has(#lobby:not(.hidden)) .topbar { margin-bottom: 8px; }
+.host-page:has(#lobby:not(.hidden)) .live-badge { width: 64px; }
+@media (max-width: 600px) {
+  .host-page:has(#lobby:not(.hidden)) > .wrap { padding-top: 8px; }
+  .host-page:has(#lobby:not(.hidden)) .live-badge { width: 52px; }
+}
