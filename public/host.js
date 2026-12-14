@@ -7,7 +7,7 @@ let game='most', loadedGame=null, loadVersion=0, loading=false;
 const names={most:'Qui est le plus...',ten:'C’est un 10 mais...',guess:'Combien parmi nous ?'};
 const rules={
  most:{icon:'👀',text:'Lis la question et vote sur ton téléphone pour la personne qui correspond le mieux. Les votes reçus s’accumulent au fil des manches.',example:'Qui est le plus susceptible d’arriver en retard ?'},
- ten:{icon:'💘',text:'Une personne a une note de départ, mais un détail peut tout changer. Donne ta note de 0 à 10 ou passe ton tour. Les notes sont anonymes : découvre la moyenne de la bande !',example:'C’est un 10 mais… cette personne refuse de partager ses frites.'},
+ ten:{icon:'💘',text:'Une personne a une note de départ, mais un détail peut tout changer. Donne ta note de 0 à 10. Les notes sont anonymes : découvre la moyenne de la bande !',example:'C’est un 10 mais… cette personne refuse de partager ses frites.'},
  guess:{icon:'🤫',text:'Réponds en privé : oui ou non. Puis devine combien de joueurs ont répondu oui, toi compris. Plus ton estimation est proche, plus tu gagnes de points.',example:'J’ai déjà envoyé un message à la mauvaise personne.'}
 };
 function renderRules(){
