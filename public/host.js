@@ -6,9 +6,9 @@ let packs={},lanOrigin=location.origin;
 let game='most', loadedGame=null, loadVersion=0, loading=false;
 const names={most:'Qui est le plus...',ten:'C’est un 10 mais...',guess:'Combien parmi nous ?'};
 const rules={
- most:{icon:'👀',text:'Lis la question et vote sur ton téléphone pour la personne qui correspond le mieux. Les votes reçus s’accumulent au fil des manches.',example:'Qui est le plus susceptible d’arriver en retard ?'},
- ten:{icon:'💘',text:'Une personne a une note de départ, mais un détail peut tout changer. Donne ta note de 0 à 10. Les notes sont anonymes : découvre la moyenne de la bande !',example:'C’est un 10 mais… cette personne refuse de partager ses frites.'},
- guess:{icon:'🤫',text:'Réponds en privé : oui ou non. Puis devine combien de joueurs ont répondu oui, toi compris. Plus ton estimation est proche, plus tu gagnes de points.',example:'J’ai déjà envoyé un message à la mauvaise personne.'}
+ most:{text:'Lis la question et vote sur ton téléphone pour la personne qui correspond le mieux. Les votes reçus s’accumulent au fil des manches.',example:'Qui est le plus susceptible d’arriver en retard ?'},
+ ten:{text:'Une personne a une note de départ, mais un détail peut tout changer. Donne ta note de 0 à 10. Les notes sont anonymes : découvre la moyenne de la bande !',example:'C’est un 10 mais… cette personne refuse de partager ses frites.'},
+ guess:{text:'Réponds en privé : oui ou non. Puis devine combien de joueurs ont répondu oui, toi compris. Plus ton estimation est proche, plus tu gagnes de points.',example:'J’ai déjà envoyé un message à la mauvaise personne.'}
 };
 function renderRules(){
  const r=rules[game];$('gameDescription').textContent=r.text;$('gameExample').textContent='Exemple : '+r.example;
@@ -137,7 +137,8 @@ $('startBtn').onclick=()=>{
  saveSettings(()=>{
   startPending=false;
   if(!introAvailable()||$('gameIntro').open){publishRemote();return;}
-  const r=rules[game];$('introIcon').textContent=r.icon;$('introTitle').textContent=names[game];$('introRules').textContent=r.text;$('introExample').textContent='Exemple : '+r.example;
+  $('introIcon').setAttribute('href', '#game-icon-' + game);
+  const r=rules[game];$('introTitle').textContent=names[game];$('introRules').textContent=r.text;$('introExample').textContent='Exemple : '+r.example;
   $('gameIntro').dataset.game=game;syncIntro();$('gameIntro').showModal();publishRemote();
  },true);
 };
@@ -155,7 +156,9 @@ function unlockAudio(){
  try{audioContext ||= new Audio();if(audioContext.state==='suspended')audioContext.resume().catch(()=>{});}catch{}
 }
 function stopTick(){if(activeOscillator){try{activeOscillator.stop()}catch{}activeOscillator=null;}}
-function updateSound(){ $('soundBtn').textContent=soundEnabled?'🔊 Son':'🔇 Son';$('soundBtn').setAttribute('aria-pressed',String(soundEnabled)); }
+function updateSound() {
+ $('soundBtn').setAttribute('aria-pressed', String(soundEnabled));
+}
 updateSound();
 document.addEventListener('pointerdown',unlockAudio);
 document.addEventListener('keydown',unlockAudio);
