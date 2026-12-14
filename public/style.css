@@ -227,3 +227,15 @@ body[data-game=ten]{--game:#f18e7e}body[data-game=guess]{--game:#a8cfa5}
 .game-intro #introStatus{font-size:13px;margin:12px 0 0;}
 .game-intro #introStatus:empty{display:none;}
 @media(max-width:850px){#gamePicker .game-option{min-height:110px;}}
+
+/* Optional phone remote: setup before the lobby, private QR and mobile controls. */
+.host-mode-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;width:min(720px,100%);}
+.btn.host-mode{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:180px;padding:20px;text-align:center;background:var(--paper);color:var(--ink);}
+.btn.host-mode:first-child{background:#f6d66e;}.host-mode strong{font-family:Outfit,sans-serif;font-size:clamp(18px,2.4vw,25px);}.host-mode small{font-weight:500;line-height:1.4;}.mode-icon{font-size:35px;}.mode-label{font-size:10px;letter-spacing:.08em;background:var(--ink);color:var(--paper);border-radius:20px;padding:5px 10px;}
+#pairing{flex:1 0 auto;min-height:0;padding:12px 0 24px;}#pairing h1{font-size:clamp(2.6rem,6vw,5rem);line-height:1.08;letter-spacing:-.03em;margin:12px 0 18px;}
+.host-page:has(#pairing:not(.hidden))>.wrap{min-height:100svh;display:flex;flex-direction:column;}.host-page:has(#pairing:not(.hidden)) #sessionControls{display:none!important;}
+.pair-card{display:flex;flex-direction:column;align-items:center;gap:12px;background:var(--ink);color:var(--paper);border-radius:16px;padding:20px;}.pair-card img{width:192px;height:192px;max-width:100%;background:white;border-radius:8px;}.pair-card img[hidden]{display:none;}.pair-card small{font-size:13px;}#pairStatus{margin:14px 0 0;font-size:14px;}
+.remote-panel{border:2px solid var(--ink);border-radius:14px;background:#b8a0eb;padding:12px;margin:0 0 16px;box-shadow:3px 3px 0 var(--ink);}.remote-heading{font-size:12px;font-weight:900;letter-spacing:.08em;}.remote-panel p{font-size:13px;margin:6px 0 10px;}.remote-buttons{display:flex;flex-wrap:wrap;gap:8px;}.remote-buttons .btn{flex:1 1 auto;padding:10px 12px;font-size:14px;}.remote-buttons .primary{flex-basis:100%;}
+@media(max-width:600px){.host-mode-grid{grid-template-columns:1fr;gap:12px;}.btn.host-mode{min-height:128px;padding:14px;gap:6px;}#pairing .control-row{flex-direction:column;}.pair-card img{width:168px;height:168px;}}
+
+.host-page #create .control-row{width:min(720px,100%);}

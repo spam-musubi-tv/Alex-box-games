@@ -148,7 +148,7 @@ function publicState(room, host = false) {
     teamName: room.teamName, game: room.game, stage: room.stage, eligible: room.eligible.length, code: room.code, phase: room.phase, players: room.players.map(p => ({id:p.id, name:p.name, avatar:safeAvatar(p.avatar), connected:p.sockets.size>0})),
     question: q, index: room.index, total: room.questions.length, duration:room.duration,
     deadline: room.deadline, voted: room.stage === 'estimate' ? room.guesses.size : room.votes.size, results: room.phase === 'reveal' && room.game === 'most' ? tally(room) : [], summary: room.phase === 'reveal' ? room.summary : null,
-    ...(host ? { questions:room.questions, allTime:room.allTime } : {})
+    ...(host ? { questions:room.questions, allTime:room.allTime, remoteConnected:!!room.remoteSocket, remotePaired:!!room.remoteToken } : {})
   };
 }
 function avatarUsage(room) { return room.players.map(p=>({avatar:p.avatar,name:p.name})); }
@@ -156,6 +156,7 @@ function emit(room) {
   io.to('avatars:'+room.code).emit('avatars:state',{code:room.code,taken:avatarUsage(room)});
   io.to('room:' + room.code).emit('room:state', publicState(room));
   if (room.hostSocket) io.to(room.hostSocket).emit('host:state', publicState(room, true));
+  if(room.remoteSocket) io.to(room.remoteSocket).emit('remote:ui',{...room.remoteUI, desktopConnected:!!room.hostSocket});
   for(const p of room.players) for(const sid of p.sockets) io.to(sid).emit('player:private',{index:room.index,stage:room.stage,choice:(room.stage==='estimate'?room.guesses:room.votes).get(p.id)??null,points:room.allTime[p.id]||0});
 }
 function respond(ack, result) { if (typeof ack === 'function') ack(result); }
@@ -217,22 +218,75 @@ io.on('connection', socket => {
     respond(ack,{code,taken:room?avatarUsage(room):[]});
   });
   socket.on('host:create', (data={}, ack) => {
+    if(socket.data.remoteRoom||socket.data.role==='player')return respond(ack,{ok:false,error:'Ouvre une nouvelle page animateur.'});
     const previous=validateHost(socket);
-    if(previous){clearClock(previous);io.to('room:'+previous.code).emit('room:closed',{message:'Cette soirée est terminée. Scanne le nouveau QR code pour rejoindre la prochaine.'});for(const id of io.sockets.adapter.rooms.get('room:'+previous.code)||[]) {const peer=io.sockets.sockets.get(id);if(peer){peer.leave('room:'+previous.code);if(peer.id!==socket.id){peer.data.room=null;peer.data.role=null;peer.data.playerId=null}}}io.to('avatars:'+previous.code).emit('avatars:state',{code:previous.code,taken:[]});rooms.delete(previous.code)}
+    if(previous){clearClock(previous);io.to('room:'+previous.code).emit('room:closed',{message:'Cette soirée est terminée. Scanne le nouveau QR code pour rejoindre la prochaine.'});for(const id of io.sockets.adapter.rooms.get('room:'+previous.code)||[]) {const peer=io.sockets.sockets.get(id);if(peer){peer.leave('room:'+previous.code);if(peer.id!==socket.id){peer.data.room=null;peer.data.role=null;peer.data.playerId=null;peer.data.remoteRoom=null}}}io.to('avatars:'+previous.code).emit('avatars:state',{code:previous.code,taken:[]});rooms.delete(previous.code)}
     const code=codeGen(); const token=randomToken();
-    const room={code,token,teamName:"La team du soir !",hostSocket:socket.id,players:[],phase:'lobby',game:'most',stage:'vote',eligible:[],guesses:new Map(),summary:null,questions:[...DEFAULT_QUESTIONS],index:-1,duration:20,deadline:null,votes:new Map(),allTime:{},timer:null};
+    const room={code,token,teamName:"La team du soir !",hostSocket:socket.id,remoteSocket:null,remoteToken:null,pairKey:null,pairExpires:0,remoteUI:{},players:[],phase:'lobby',game:'most',stage:'vote',eligible:[],guesses:new Map(),summary:null,questions:[...DEFAULT_QUESTIONS],index:-1,duration:20,deadline:null,votes:new Map(),allTime:{},timer:null};
     rooms.set(code,room); socket.data.room=code; socket.data.role='host'; socket.join('room:'+code);
     respond(ack,{ok:true,code,token}); emit(room);
   });
   socket.on('host:resume',(data={},ack)=>{
     const room=rooms.get(clean(data.code,4));
     if (!room || data.token!==room.token) return respond(ack,{ok:false,error:'Salle introuvable ou accès expiré.'});
+    if(socket.data.remoteRoom||socket.data.role==='player')return respond(ack,{ok:false,error:'Accès indisponible sur ce téléphone.'});
     room.hostSocket=socket.id; socket.data.room=room.code;socket.data.role='host';socket.join('room:'+room.code);
     respond(ack,{ok:true,code:room.code});emit(room);
+  });
+  // Pairing grants a separate, revocable credential; never share the desktop host token.
+  socket.on('remote:issue',(data={},ack)=>{
+    const room=validateHost(socket);
+    if(!room)return respond(ack,{ok:false,error:'Accès réservé à l’animateur.'});
+    let origin;try{const u=new URL(data.origin);if(!['http:','https:'].includes(u.protocol)||u.username||u.password)throw Error();origin=u.origin;}catch{return respond(ack,{ok:false,error:'Adresse invalide.'});}
+    room.pairKey=randomToken();room.pairExpires=Date.now()+5*60*1000;
+    const url=`${origin}/play?code=${room.code}#remote=${room.pairKey}`;
+    // Build the QR locally on the server. No secret in an image request or query string.
+    const qr=QRCode.create(url,{errorCorrectionLevel:'M'}).modules;const n=qr.size;let d='';
+    for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(qr.get(y,x))d+=`M${x+4} ${y+4}h1v1h-1z`;
+    const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n+8} ${n+8}" shape-rendering="crispEdges"><path fill="white" d="M0 0h${n+8}v${n+8}H0z"/><path fill="#291e32" d="${d}"/></svg>`;
+    respond(ack,{ok:true,qr:'data:image/svg+xml;base64,'+Buffer.from(svg).toString('base64')});
+  });
+  socket.on('remote:cancel',(_data,ack)=>{
+    const room=validateHost(socket);if(!room)return respond(ack,{ok:false});
+    room.pairKey=null;room.pairExpires=0;respond(ack,{ok:true});
+  });
+  socket.on('remote:revoke',(_data,ack)=>{
+    const room=validateHost(socket);if(!room)return respond(ack,{ok:false});
+    if(room.remoteSocket){const peer=io.sockets.sockets.get(room.remoteSocket);if(peer){peer.data.remoteRoom=null;if(peer.data.role!=='player')peer.leave('room:'+room.code);}io.to(room.remoteSocket).emit('remote:revoked');}
+    room.remoteSocket=null;room.remoteToken=null;room.pairKey=null;room.pairExpires=0;respond(ack,{ok:true});emit(room);
+  });
+  function attachRemote(room,ack){
+    if(socket.data.role==='host'||(socket.data.room&&socket.data.room!==room.code)||(socket.data.remoteRoom&&socket.data.remoteRoom!==room.code))return respond(ack,{ok:false,error:'Ouvre le lien dans un nouvel onglet.'});
+    if(room.remoteSocket&&room.remoteSocket!==socket.id){const old=io.sockets.sockets.get(room.remoteSocket);if(old){old.data.remoteRoom=null;if(old.data.role!=='player')old.leave('room:'+room.code);}io.to(room.remoteSocket).emit('remote:revoked');}
+    room.remoteSocket=socket.id;socket.data.remoteRoom=room.code;socket.join('room:'+room.code);
+    respond(ack,{ok:true,code:room.code,token:room.remoteToken});emit(room);
+  }
+  socket.on('remote:pair',(data={},ack)=>{
+    const room=rooms.get(clean(data.code,4));
+    if(!room||!room.pairKey||data.key!==room.pairKey||Date.now()>room.pairExpires)return respond(ack,{ok:false,error:'Code animateur expiré. Demande un nouveau QR code.'});
+    if(socket.data.role==='host'||(socket.data.room&&socket.data.room!==room.code)||(socket.data.remoteRoom&&socket.data.remoteRoom!==room.code))return respond(ack,{ok:false,error:'Ouvre le lien dans un nouvel onglet.'});
+    room.pairKey=null;room.pairExpires=0;room.remoteToken=randomToken();attachRemote(room,ack);
+  });
+  socket.on('remote:resume',(data={},ack)=>{
+    const room=rooms.get(clean(data.code,4));if(!room||!room.remoteToken||data.token!==room.remoteToken)return respond(ack,{ok:false,error:'Télécommande expirée.'});attachRemote(room,ack);
+  });
+  socket.on('remote:ui',(data={},ack)=>{
+    const room=validateHost(socket);if(!room)return respond(ack,{ok:false});
+    room.remoteUI={intro:!!data.intro,canStart:!!data.canStart,sound:!!data.sound};
+    if(room.remoteSocket)io.to(room.remoteSocket).emit('remote:ui',{...room.remoteUI,desktopConnected:true});respond(ack,{ok:true});
+  });
+  socket.on('remote:command',(data={},ack)=>{
+    const room=rooms.get(socket.data.remoteRoom);
+    if(!room||room.remoteSocket!==socket.id||!room.remoteToken||!room.hostSocket)return respond(ack,{ok:false,error:'Télécommande non connectée au grand écran.'});
+    if(!['intro','confirm','cancel','reveal','next','reset','sound'].includes(data.command))return respond(ack,{ok:false,error:'Commande inconnue.'});
+    if(data.phase!==room.phase||data.index!==room.index||data.stage!==room.stage)return respond(ack,{ok:false,error:'La partie a changé, réessaie.'});
+    if((['intro','confirm','cancel'].includes(data.command)&&room.phase!=='lobby')||(data.command==='reveal'&&room.phase!=='voting')||(data.command==='next'&&room.phase!=='reveal'))return respond(ack,{ok:false,error:'Commande indisponible.'});
+    io.to(room.hostSocket).emit('remote:command',{command:data.command,phase:room.phase,index:room.index,stage:room.stage,code:room.code});respond(ack,{ok:true});
   });
   socket.on('player:join',(data={},ack)=>{
     const room=rooms.get(clean(data.code,4));
     if (!room) return respond(ack,{ok:false,error:'Code de salle introuvable.'});
+    if(socket.data.role==='host'||(socket.data.remoteRoom&&socket.data.remoteRoom!==room.code))return respond(ack,{ok:false,error:'Utilise la salle de ta télécommande.'});
     const name=clean(data.name,22);
     if (!name) return respond(ack,{ok:false,error:'Entre ton prénom ou pseudo.'});
     let player=room.players.find(p=>p.id===data.playerId);
@@ -292,14 +346,14 @@ io.on('connection', socket => {
     if (room.players.filter(p=>p.sockets.size>0).length<2) return respond(ack,{ok:false,error:'Il faut au moins 2 joueurs.'});
     respond(ack,{ok:true});launchQuestion(room,0);
   });
-  socket.on('host:reveal',(_data,ack)=>{
+  socket.on('host:reveal',(data={},ack)=>{
     const room=validateHost(socket);
-    if (!room || room.phase!=='voting') return respond(ack,{ok:false,error:'Aucun vote en cours.'});
+    if (!room || room.phase!=='voting' || (data.index!==undefined&&(data.index!==room.index||data.stage!==room.stage))) return respond(ack,{ok:false,error:'Aucun vote en cours.'});
     respond(ack,{ok:true});reveal(room);
   });
-  socket.on('host:next',(_data,ack)=>{
+  socket.on('host:next',(data={},ack)=>{
     const room=validateHost(socket);
-    if (!room || room.phase!=='reveal') return respond(ack,{ok:false,error:'Révèle d’abord les résultats.'});
+    if (!room || room.phase!=='reveal' || (data.index!==undefined&&data.index!==room.index)) return respond(ack,{ok:false,error:'Révèle d’abord les résultats.'});
     respond(ack,{ok:true});
     if (room.index+1 >= room.questions.length) {room.phase='finished';emit(room);}
     else launchQuestion(room,room.index+1);
@@ -311,12 +365,13 @@ io.on('connection', socket => {
     respond(ack,{ok:true});emit(room);
   });
   socket.on('disconnect',()=>{
+    const remote=rooms.get(socket.data.remoteRoom);if(remote&&remote.remoteSocket===socket.id){remote.remoteSocket=null;emit(remote);}
     const room=rooms.get(socket.data.room);if (!room) return;
     if (socket.data.role==='player') {
       const player=room.players.find(p=>p.id===socket.data.playerId);
       if (player) player.sockets.delete(socket.id);
     }
-    if (room.hostSocket===socket.id)room.hostSocket=null;
+    if (room.hostSocket===socket.id){room.hostSocket=null;room.remoteUI={};}
     emit(room);
   });
 });

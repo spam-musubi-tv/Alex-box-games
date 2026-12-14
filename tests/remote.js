@@ -1,0 +1,33 @@
+// In-memory transport: tests actual server handlers without npm dependencies.
+const assert=require('node:assert/strict');const vm=require('node:vm');const fs=require('node:fs');const path=require('node:path');const {createRequire}=require('node:module');
+const realRequire=createRequire(path.resolve(__dirname,'../server.js'));let connect, qrUrl;const peers=new Map(),groups=new Map(),events=[];
+const io={on:(e,f)=>{connect=f},to:id=>({emit:(e,s)=>events.push({id,e,s})}),sockets:{adapter:{rooms:groups},sockets:peers}};
+const app={get(){},use(){}};const express=()=>app;express.static=()=>{};
+const sandbox={require:n=>n==='express'?express:n==='socket.io'?{Server:function(){return io}}:n==='http'?{createServer:()=>({listen(){}})}:n==='qrcode'?{create:url=>{qrUrl=url;return {modules:{size:2,get:(y,x)=>y===x}}}}:realRequire(n),__dirname:path.resolve(__dirname,'..'),URL,Buffer,process,console,setTimeout:()=>1,clearTimeout(){}};
+vm.runInNewContext(fs.readFileSync(path.resolve(__dirname,'../server.js'),'utf8'),sandbox);
+function peer(id){const handlers={};const p={id,data:{},on:(e,f)=>handlers[e]=f,join:g=>{if(!groups.has(g))groups.set(g,new Set());groups.get(g).add(id)},leave:g=>groups.get(g)?.delete(id),send(e,d={}){let result;handlers[e](d,r=>result=r);return result}};peers.set(id,p);connect(p);return p;}
+const h=peer('host'),h2=peer('otherHost'),phone=peer('phone'),guest=peer('guest'),attacker=peer('attacker');
+const {code,token}=h.send('host:create');const other=h2.send('host:create');
+const ok=(p,e,d={})=>{const r=p.send(e,d);assert.equal(r.ok,true,e);return r;};
+assert.equal(attacker.send('remote:issue',{origin:'https://example.com'}).ok,false);
+assert.equal(attacker.send('remote:pair',{code,key:'fake'}).ok,false);
+const qr=ok(h,'remote:issue',{origin:'https://example.com'});assert.match(qr.qr,/^data:image\/svg\+xml;base64,/);const key=new URL(qrUrl).hash.split('=')[1];assert.equal(qrUrl.includes(token),false);
+assert.equal(attacker.send('remote:pair',{code:other.code,key}).ok,false);
+const paired=ok(phone,'remote:pair',{code,key});assert.notEqual(paired.token,token);
+assert.equal(attacker.send('remote:pair',{code,key}).ok,false);
+assert.equal(phone.send('host:start').ok,false);assert.equal(phone.send('host:resume',{code,token:paired.token}).ok,false);
+assert.equal(phone.send('player:join',{code:other.code,name:'P',avatar:'🐯'}).ok,false);
+ok(phone,'player:join',{code,name:'P',avatar:'🐯'});ok(guest,'player:join',{code,name:'G',avatar:'🤠'});
+ok(h,'remote:ui',{intro:false,canStart:true,sound:true});
+const lobby={phase:'lobby',index:-1,stage:'vote'};
+assert.equal(guest.send('remote:command',{...lobby,command:'intro'}).ok,false);
+ok(phone,'remote:command',{...lobby,command:'intro'});assert.equal(events.at(-1).e,'remote:command');assert.equal(events.at(-1).id,h.id);
+ok(h,'remote:ui',{intro:true,canStart:true,sound:true});ok(phone,'remote:command',{...lobby,command:'confirm'});ok(h,'host:settings',{questions:'Test\nTest 2'});ok(h,'host:start');
+assert.equal(phone.send('remote:command',{...lobby,command:'confirm'}).ok,false);
+const voting={phase:'voting',index:0,stage:'vote'};ok(phone,'remote:command',{...voting,command:'reveal'});ok(h,'host:reveal',{index:0,stage:'vote'});
+const reveal={phase:'reveal',index:0,stage:'vote'};ok(phone,'remote:command',{...reveal,command:'next'});ok(h,'host:next',{index:0});assert.equal(phone.send('remote:command',{...reveal,command:'next'}).ok,false);
+phone.send('disconnect');assert.equal(phone.send('remote:command',{phase:'voting',index:1,stage:'vote',command:'reveal'}).ok,false);
+const phone2=peer('phone2');ok(phone2,'remote:resume',{code,token:paired.token});ok(phone2,'remote:command',{phase:'voting',index:1,stage:'vote',command:'reveal'});
+ok(h,'remote:revoke');assert.equal(phone2.send('remote:resume',{code,token:paired.token}).ok,false);
+ok(h,'remote:issue',{origin:'https://example.com'});const key2=new URL(qrUrl).hash.split('=')[1];ok(h,'remote:cancel');assert.equal(attacker.send('remote:pair',{code,key:key2}).ok,false);
+console.log('PASS: private single-use pairing, cross-room isolation, player + remote, guarded commands, reconnect and revoke');
