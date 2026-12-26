@@ -1148,3 +1148,100 @@ body[data-game="guess"] #reveal:not(.hidden) .verdict-mark,body[data-game="guess
   font-size:clamp(30px,8vh,44px);border-width:4px;
  }
 }
+
+/* Reveal: a clear rhythm from the question to the verdict, then the results. */
+.host-page.game-fit #reveal{
+ --reveal-index-space:clamp(20px,3.8vh,38px);
+ --reveal-question-space:clamp(24px,4.4vh,44px);
+ --reveal-label-space:clamp(16px,2.7vh,27px);
+ --reveal-winner-space:clamp(18px,3.1vh,31px);
+ --reveal-detail-space:clamp(15px,2.7vh,27px);
+ --reveal-action-space:clamp(20px,3.8vh,38px);
+ --reveal-result-gap:clamp(10px,1.7vh,17px);
+}
+.host-page.game-fit #reveal > .question-stage{
+ display:grid;
+ grid-template-columns:minmax(0,1fr);
+ justify-items:center;
+ gap:var(--reveal-index-space);
+ margin:0 auto var(--reveal-question-space);
+}
+.host-page.game-fit #reveal > .question-stage > .question-index{margin:0}
+.host-page.game-fit #reveal > .question-stage > .question-title{
+ margin:0;
+ width:100%;
+ line-height:1.04;
+ text-wrap:balance;
+}
+.host-page.game-fit #reveal > .reveal-outcome:not([hidden]){
+ display:grid;
+ grid-template-columns:minmax(0,1fr);
+ justify-items:center;
+ width:100%;
+}
+.host-page.game-fit #reveal .verdict-heading{margin:0 0 var(--reveal-label-space)}
+.host-page.game-fit #reveal #winner{
+ max-width:min(calc(100% - 24px),1100px);
+ margin:0 0 var(--reveal-winner-space);
+}
+.host-page.game-fit #reveal .reveal-detail{margin:0 0 var(--reveal-detail-space)}
+.host-page.game-fit #reveal #results{
+ width:min(100%,1050px);
+ margin:0 0 var(--reveal-action-space);
+ row-gap:var(--reveal-result-gap);
+ column-gap:clamp(14px,2vw,28px);
+}
+.host-page.game-fit #reveal #results:empty{display:none!important}
+.host-page.game-fit #reveal .guess-result-track{margin-bottom:var(--reveal-result-gap)}
+.host-page.game-fit #reveal .guess-result-values{gap:var(--reveal-result-gap)}
+.host-page.game-fit #reveal .reveal-outcome > .control-row{width:100%;margin:0}
+.host-page.game-fit #reveal .reveal-outcome > .control-row > .btn{margin-bottom:0}
+
+/* More votes can mean more rows: preserve type size rather than forcing big gaps. */
+.host-page.game-fit #reveal:has(#results > .result:nth-child(7)){
+ --reveal-index-space:clamp(14px,2.5vh,24px);
+ --reveal-question-space:clamp(17px,3vh,29px);
+ --reveal-label-space:clamp(12px,1.8vh,18px);
+ --reveal-winner-space:clamp(13px,2vh,20px);
+ --reveal-detail-space:clamp(12px,2vh,20px);
+ --reveal-action-space:clamp(16px,2.8vh,28px);
+ --reveal-result-gap:8px;
+}
+@media(max-width:600px){
+ .host-page.game-fit #reveal{
+  --reveal-index-space:clamp(14px,2.7vh,23px);
+  --reveal-question-space:clamp(18px,3.4vh,29px);
+  --reveal-label-space:clamp(13px,2.3vh,20px);
+  --reveal-winner-space:clamp(16px,2.7vh,23px);
+  --reveal-detail-space:clamp(13px,2.4vh,20px);
+  --reveal-action-space:clamp(17px,3vh,26px);
+  --reveal-result-gap:10px;
+ }
+ .host-page.game-fit #reveal > .question-stage > .question-title{line-height:1.08}
+ .host-page.game-fit #reveal #winner{max-width:calc(100% - 16px)}
+}
+@media(max-height:650px){
+ .host-page.game-fit #reveal,
+ .host-page.game-fit #reveal:has(#results > .result:nth-child(7)){
+  --reveal-index-space:clamp(11px,2.8vh,19px);
+  --reveal-question-space:clamp(13px,3.1vh,21px);
+  --reveal-label-space:clamp(10px,2vh,14px);
+  --reveal-winner-space:clamp(13px,2.5vh,17px);
+  --reveal-detail-space:clamp(10px,2vh,14px);
+  --reveal-action-space:clamp(13px,2.8vh,19px);
+  --reveal-result-gap:7px;
+ }
+}
+/* Avoid shrinking all the type when a compact host screen has many results. */
+@media(max-width:600px){
+ .host-page.game-fit #reveal #results:has(> .result:nth-child(7)){
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));
+  column-gap:12px;
+ }
+}
+@media(min-width:601px) and (max-height:480px){
+ .host-page.game-fit #reveal #results:has(> .result:nth-child(7)){
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));
+  column-gap:12px;
+ }
+}
