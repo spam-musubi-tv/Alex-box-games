@@ -584,3 +584,10 @@ body[data-game="guess"] #reveal:not(.hidden) .verdict-mark,body[data-game="guess
  .home-page .home-actions .btn.home-action,.home-page .home-actions .home-action::after{transition:none}
  .home-page .home-actions .home-action:active{transform:none}
 }
+
+/* Match the editorial home CTAs on the two host setup titles only. */
+.host-page #create .host-mode strong{
+ font-family:var(--display);font-style:italic;font-weight:700;
+ font-size:clamp(24px,3.2vw,34px);line-height:1;letter-spacing:-.015em;
+ text-transform:uppercase;max-width:100%;
+}
