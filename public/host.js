@@ -189,13 +189,13 @@ function renderVerdict(s){
  const value=$('winnerValue'),unit=$('winnerUnit'),label=$('revealLabel'),detail=$('revealDetail'),results=$('results');
  unit.hidden=true;unit.textContent='';results.classList.remove('guess-results');
  if(s.game==='guess'){
-   const r=s.summary,total=r.yes+r.no,eligible=total+r.skipped;
+   const r=s.summary,total=r.yes+r.no;
    label.textContent='RÉSULTAT DU SONDAGE';value.textContent=r.yes;unit.textContent='OUI';unit.hidden=false;
    detail.textContent=total===0?'Aucune réponse enregistrée':`Sur ${total} réponse${total>1?'s':''}`;
-   const parts=[['oui',r.yes,'OUI'],['non',r.no,'NON'],['missing',r.skipped,'SANS RÉPONSE']];
-   const bars=parts.map(([kind,n])=>n?`<span class="guess-segment guess-${kind}" style="width:${100*n/(eligible||1)}%"></span>`:'').join('');
+   const parts=[['oui',r.yes,'OUI'],['non',r.no,'NON']];
+   const bars=parts.map(([kind,n])=>n?`<span class="guess-segment guess-${kind}" style="width:${100*n/(total||1)}%"></span>`:'').join('');
    results.classList.add('guess-results');
-   results.innerHTML=`<div class="guess-result-track" aria-hidden="true">${bars}</div><div class="guess-result-values">${parts.map(([kind,n,name])=>`<div class="guess-result-card guess-${kind}"><strong>${n}</strong><span>${name}</span></div>`).join('')}</div>`;
+   results.innerHTML=`${total?`<div class="guess-result-track" aria-hidden="true">${bars}</div>`:''}<div class="guess-result-values">${parts.map(([kind,n,name])=>`<div class="guess-result-card guess-${kind}"><strong>${n}</strong><span>${name}</span></div>`).join('')}</div>`;
  }else if(s.game==='ten'){
    const r=s.summary;label.textContent='LA NOTE FINALE';
    value.textContent=r.average===null?'Aucune note':r.average.toFixed(1).replace('.',',');
