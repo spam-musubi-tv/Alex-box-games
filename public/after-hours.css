@@ -627,3 +627,15 @@ body[data-game="guess"] #reveal:not(.hidden) .verdict-mark,body[data-game="guess
 .team-name-dialog .team-name-actions .btn.secondary:hover:not(:disabled){background:var(--cream);color:var(--ink);transform:none}
 @media (max-width:380px){.team-name-actions{grid-template-columns:1fr;gap:8px}.team-name-actions .primary{grid-row:1}}
 @media(prefers-reduced-motion:reduce){.team-name-dialog .btn{transition:none;transform:none}}
+
+
+/* Distinct visual hierarchy: the room identity is an outlined cream stamp,
+   while the three game posters retain their filled signature colours. */
+#lobby .lobby-team .lobby-title{
+ color:var(--cream);background:transparent;
+ border:2px solid var(--cream);box-shadow:none;
+ padding:.13em .16em .08em;
+}
+.host-page #lobby>.two-col>.lobby-team::before{
+ background:repeating-linear-gradient(125deg,var(--cream) 0 8px,var(--ink) 8px 11px);
+}
