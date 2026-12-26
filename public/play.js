@@ -16,7 +16,7 @@ function renderRemote(){
  if(remoteState.phase==='voting')add(remoteState.game==='guess'&&remoteState.stage==='answer'?'Passer aux estimations →':'Révéler les résultats','reveal');
  if(remoteState.phase==='reveal')add(remoteState.index+1>=remoteState.total?'Voir le classement final →':'Question suivante →','next');
  if(remoteState.phase!=='lobby')add('Retour au lobby','reset',false,true);
- add(remoteUI.sound?'🔊 Son':'🔇 Son','sound',false,true);
+ add(remoteUI.sound?'Son activé':'Son coupé','sound',false,true);
  window.scheduleGameFit();
 }
 function sendRemote(command){if(!remoteState||remotePending||!socket.connected)return;if(command==='reset'&&!confirm('Revenir au lobby et remettre le classement à zéro ?'))return;remotePending=true;renderRemote();const {phase,index,stage}=remoteState;socket.timeout(4000).emit('remote:command',{command,phase,index,stage},(err,r)=>{setTimeout(()=>{remotePending=false;renderRemote();if(err||!r?.ok)remoteError(r?.error||'Commande non transmise. Réessaie.');},350);});}
@@ -26,14 +26,14 @@ $('remoteSpectate').onclick=()=>{remoteOnly=true;show('remoteOnly');};$('remoteJ
 socket.on('remote:ui',s=>{remoteUI=s;renderRemote();});socket.on('remote:revoked',()=>clearRemote('Télécommande déconnectée.'));
 socket.on('disconnect',()=>{remoteUI.desktopConnected=false;renderRemote();});
 let tenDraft=10,tenEdited=false,tenPending=false;
-function tenLabel(n){return n===10?"Toujours un 10 ! 😍":n>=8?"Ça passe largement 😏":n>=6?"On peut négocier 👀":n>=4?"Ça devient compliqué 😬":n>=2?"Gros red flag 🚩":"C’est mort. 💀"}
+function tenLabel(n){return n===10?"Toujours un 10 !":n>=8?"Ça passe largement":n>=6?"On peut négocier":n>=4?"Ça devient compliqué":n>=2?"Gros red flag":"C’est mort."}
 function refreshTen(){const r=$("tenRange");if(!r)return;r.value=tenDraft;$("tenValue").textContent=tenDraft;$("tenMood").textContent=tenLabel(tenDraft);r.style.setProperty("--rating",tenDraft*10+"%");$("tenConfirm").textContent=choiceId===tenDraft?"✓ Note enregistrée":"VALIDER MA NOTE →";$("tenConfirm").disabled=tenPending||choiceId===tenDraft;}
 function renderTen(s,key){const root=$("choices");if(!$("tenRange")){root.innerHTML=`<div class="ten-selector"><div class="ten-score"><output id="tenValue" for="tenRange">10</output><span>/10</span></div><p id="tenMood" class="ten-mood"></p><input id="tenRange" class="ten-range" type="range" min="0" max="10" step="1" value="10" aria-label="Ta note sur 10"><div class="ten-scale"><span>0 · Éliminatoire</span><span>5</span><span>10 · Toujours parfait</span></div><button type="button" class="btn primary full" id="tenConfirm">VALIDER MA NOTE →</button></div>`;$("tenRange").oninput=e=>{tenEdited=true;tenDraft=Number(e.target.value);refreshTen()};}
  const submit=value=>{if(tenPending)return;tenPending=true;refreshTen();socket.emit("player:vote",{targetId:value,stage:s.stage,index:s.index},reply=>{if(questionIndex!==key)return;tenPending=false;if(reply?.ok){choiceId=value;$("votedMessage").textContent="✓ Choix enregistré !";}else error(reply?.error||"Erreur de connexion.");refreshTen()})};$("tenConfirm").onclick=()=>submit(tenDraft);refreshTen();}
 
 // Combien parmi nous : estimation anonyme, sans avatars individuels.
 let guessDraft=0,guessEdited=false,guessPending=false;
-function guessLabel(n,max){return n===0?'Personne ? Vraiment ? 👀':n===max?'Toute la team est impliquée ! 😭':n===1?'Un seul coupable ?':n*2===max?'La moitié de la team !':n+' suspects…'}
+function guessLabel(n,max){return n===0?'Personne ? Vraiment ?':n===max?'Toute la team est impliquée !':n===1?'Un seul coupable ?':n*2===max?'La moitié de la team !':n+' suspects…'}
 function refreshGuess(){const r=$('guessRange');if(!r)return;const max=Number(r.max);guessDraft=Math.min(max,Math.max(0,guessDraft));r.value=guessDraft;$('guessValue').textContent=guessDraft;$('guessMood').textContent=guessLabel(guessDraft,max);r.style.setProperty('--rating',(max?guessDraft/max*100:0)+'%');for(const [i,p] of Array.from($('guessPeople').children).entries())p.classList.toggle('filled',i<guessDraft);$('guessConfirm').textContent=choiceId===guessDraft?'✓ Estimation enregistrée':'VALIDER MON ESTIMATION →';$('guessConfirm').disabled=guessPending||choiceId===guessDraft;}
 function renderGuess(s,key){const max=s.eligible;const root=$('choices');if(!$('guessRange')||Number($('guessRange').max)!==max){root.innerHTML=`<div class="ten-selector guess-selector"><div class="ten-score"><output id="guessValue" for="guessRange"></output><span>/${max}</span></div><div class="guess-people" id="guessPeople" aria-hidden="true">${Array.from({length:max},()=>'<span class="guess-person"></span>').join('')}</div><p id="guessMood" class="ten-mood"></p><input id="guessRange" class="ten-range guess-range" type="range" min="0" max="${max}" step="1" aria-label="Nombre de personnes ayant répondu oui"><div class="ten-scale"><span>0 · Personne</span><span>${max} · Tout le monde</span></div><button type="button" class="btn primary full" id="guessConfirm">VALIDER MON ESTIMATION →</button></div>`;$('guessRange').oninput=e=>{guessEdited=true;guessDraft=Number(e.target.value);refreshGuess()};}
 $('guessConfirm').onclick=()=>{if(guessPending)return;const value=guessDraft;guessPending=true;refreshGuess();socket.emit('player:vote',{targetId:value,stage:s.stage,index:s.index},reply=>{if(questionIndex!==key)return;guessPending=false;if(reply?.ok){choiceId=value;$('votedMessage').textContent='✓ Choix enregistré !';}else error(reply?.error||'Erreur de connexion.');refreshGuess()})};refreshGuess();}
@@ -76,7 +76,7 @@ socket.on('room:state',s=>{
   const key=s.game+':'+s.index+':'+s.stage;
   if(questionIndex!==key){choiceId=null;questionIndex=key;tenDraft=10;tenEdited=false;tenPending=false;guessDraft=Math.floor(s.eligible/2);guessEdited=false;guessPending=false;$("choices").innerHTML="";}
   $('mobileQuestion').textContent=(s.game==='ten'?'C’est un 10 mais… ':'')+s.question;
-  $('choicePrompt').textContent=s.game==='most'?'Choisis une personne 👇':s.game==='ten'?'C’est combien maintenant ?':s.stage==='answer'?'Est-ce ton cas ? (réponse privée)':'Combien ont répondu OUI, toi compris ?';
+  $('choicePrompt').textContent=s.game==='most'?'Choisis une personne':s.game==='ten'?'C’est combien maintenant ?':s.stage==='answer'?'Est-ce ton cas ? (réponse privée)':'Combien ont répondu OUI, toi compris ?';
   const options=s.game==='most'?s.players.map(p=>[p.id,(p.avatar||'😎')+' '+p.name]):s.game==='ten'?Array.from({length:11},(_,i)=>[i,String(i)]):s.stage==='answer'?[['yes','Oui'],['no','Non']]:Array.from({length:s.eligible+1},(_,i)=>[i,String(i)]);
   if(s.game==='ten'){renderTen(s,key);}else if(s.game==='guess'&&s.stage==='estimate'){renderGuess(s,key);}else{
   $('choices').innerHTML='';

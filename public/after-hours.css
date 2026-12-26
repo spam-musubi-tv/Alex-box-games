@@ -260,3 +260,66 @@ h2,h3{font-family:var(--display)}
 }
 @media(max-width:360px){.home-page .wrap{padding-left:12px;padding-right:12px}.home-page .hero h1{font-size:17vw}.home-action{font-size:13px}.home-page .brand.afterhours-brand{font-size:26px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* After Hours — shared game illustration family. Fixed palette and one source. */
+.home-page .program-icon{
+ width:clamp(54px,7vw,100px);height:clamp(48px,6.1vw,86px);
+ flex:none;padding:3px;background:var(--red);border-radius:3px;transform:none;
+}
+.home-page .program-ten .program-icon{background:var(--cream)}
+.home-page .program-guess .program-icon{background:var(--lime);transform:none}
+#gamePicker .game-option{
+ min-height:174px;gap:4px;padding-top:26px;padding-bottom:15px;
+}
+#gamePicker .game-option svg{
+ width:104px;height:86px;padding:0;transform:none;display:block;
+ background:transparent;border:0;flex:none;
+}
+#gamePicker .game-option:hover:not(:disabled) svg{transform:translateY(-2px);transition:transform .15s ease-out}
+.game-intro .intro-icon{
+ width:132px;height:110px;margin:10px auto 14px;padding:5px;
+ background:var(--game);border:1.5px solid var(--ink);border-radius:3px;
+ box-shadow:3px 3px 0 var(--ink)
+}
+.game-mark{
+ display:inline-grid;place-items:center;vertical-align:middle;flex:none;
+ width:40px;height:34px;background:var(--game);padding:2px;
+ border:1px solid var(--ink);border-radius:2px;
+}
+.game-mark svg{display:none;width:100%;height:100%;overflow:visible}
+.game-mark .mark-most{display:block}
+body[data-game="ten"] .game-mark .mark-most,body[data-game="guess"] .game-mark .mark-most{display:none}
+body[data-game="ten"] .game-mark .mark-ten,body[data-game="guess"] .game-mark .mark-guess{display:block}
+.round-heading{display:flex;justify-content:center;align-items:center;gap:7px;min-height:34px}
+.host-page.game-fit .round-heading .question-index{margin:0;transform:none;padding:7px 12px}
+.phone .round-heading .eyebrow{margin:0;text-align:left;color:var(--cream);line-height:1.25}
+.phone .round-heading .round-mark{width:34px;height:28px}
+.verdict-heading{display:flex;align-items:center;justify-content:center;gap:10px}
+.host-page.game-fit #reveal .verdict-heading .eyebrow{margin:0;text-align:left}
+.verdict-mark{width:50px;height:42px}
+.mobile-verdict-mark{display:grid;width:80px;height:66px;margin:0 auto 12px;padding:3px;box-shadow:3px 3px 0 var(--cream)}
+#reveal:not(.hidden) .verdict-mark,#results:not(.hidden) .mobile-verdict-mark{animation:mark-shout .32s ease-out both}
+body[data-game="ten"] #reveal:not(.hidden) .verdict-mark,body[data-game="ten"] #results:not(.hidden) .mobile-verdict-mark{animation-name:mark-stamp}
+body[data-game="guess"] #reveal:not(.hidden) .verdict-mark,body[data-game="guess"] #results:not(.hidden) .mobile-verdict-mark{animation-name:mark-rise}
+@keyframes mark-shout{from{opacity:0;transform:scale(.8) rotate(-8deg)}to{opacity:1;transform:none}}
+@keyframes mark-stamp{from{opacity:0;transform:scale(1.16) rotate(5deg)}to{opacity:1;transform:none}}
+@keyframes mark-rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.end-rank{display:inline-grid;place-items:center;min-width:1.6em;height:1.6em;margin-right:.45em;padding:0 .25em;background:var(--game);color:var(--game-fg);font-family:var(--poster);line-height:1;font-size:1.15em;border-radius:1px;font-variant-numeric:tabular-nums}
+@media(max-width:850px){
+ #gamePicker .game-option{min-height:142px}
+ #gamePicker .game-option svg{width:86px;height:71px}
+}
+@media(max-width:600px){
+ .home-page .program-icon{width:54px;height:45px}
+ .game-intro .intro-icon{width:108px;height:90px}
+ #gamePicker .game-option{min-height:132px}
+ #gamePicker .game-option svg{width:80px;height:67px}
+ .round-heading{gap:6px;min-height:29px}
+ .game-mark{width:35px;height:29px}
+ .verdict-mark{width:40px;height:34px}
+ .mobile-verdict-mark{width:68px;height:57px;margin-bottom:8px}
+}
+@media(prefers-reduced-motion:reduce){
+ #reveal:not(.hidden) .verdict-mark,#results:not(.hidden) .mobile-verdict-mark{animation:none!important}
+ #gamePicker .game-option:hover:not(:disabled) svg{transition:none!important}
+}

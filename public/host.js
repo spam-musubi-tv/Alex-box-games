@@ -43,7 +43,7 @@ function saveLibrary(){
   localStorage.setItem(configKey(),JSON.stringify({pack:$('pack').value,include:$('includeCustom').checked,duration:$('duration').value,roundLimit:$('roundLimit').value}));
 }
 function updatePackCounts(){
-  const labels={classiques:'🎈 Classiques',droles:'😂 Drôles',pimentees:'🌶️ Pimentées',toutes:'🎲 Toutes les questions de base',aucune:'✨ Seulement les miennes'};
+  const labels={classiques:'Classiques',droles:'Drôles',pimentees:'Pimentées',toutes:'Toutes les questions de base',aucune:'Seulement les miennes'};
   const counts=Object.fromEntries(Object.entries(packs).map(([key,questions])=>[key,new Set(questions.map(q=>q.trim()).filter(Boolean)).size]));
   counts.toutes=new Set(Object.values(packs).flat().map(q=>q.trim()).filter(Boolean)).size;
   counts.aucune=new Set(getCustom()).size;
@@ -97,7 +97,7 @@ $('customQuestions').addEventListener('input',()=>{saveLibrary();updatePackCount
 $('questions').addEventListener('input',updateCount);
 $('prepareBtn').onclick=prepare;
 $('shuffleBtn').onclick=()=>{$('questions').value=$('questions').value.split('\n').filter(Boolean).sort(()=>Math.random()-.5).join('\n');updateCount()};
-$('saveLibrary').onclick=()=>{saveLibrary();$('saveLibrary').textContent='✓ Sauvegardé';setTimeout(()=>$('saveLibrary').textContent='💾 Sauvegarder mes questions',1400)};
+$('saveLibrary').onclick=()=>{saveLibrary();$('saveLibrary').textContent='✓ Sauvegardé';setTimeout(()=>$('saveLibrary').textContent='Sauvegarder mes questions',1400)};
 $('exportLibrary').onclick=()=>{saveLibrary();const data=JSON.stringify({version:1,questions:getCustom()},null,2);const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download='mes-questions-'+game+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
 $('importLibrary').onclick=()=>$('importFile').click();
 $('importFile').onchange=async e=>{try{const data=JSON.parse(await e.target.files[0].text());if(!Array.isArray(data.questions))throw Error('Fichier invalide');$('customQuestions').value=data.questions.filter(x=>typeof x==='string').slice(0,100).join('\n');prepare()}catch{error('Impossible de lire ce fichier de questions.')}e.target.value=''};
@@ -129,7 +129,7 @@ function createRoom(remote){if(creating||!socket.connected)return;creating=true;
 $('createBtn').onclick=()=>createRoom(false);$('createRemoteBtn').onclick=()=>createRoom(true);
 $('refreshPair').onclick=issuePair;
 $('skipPair').onclick=()=>{leavePair();action('remote:cancel',{},()=>{});$('sessionControls').classList.remove('hidden');show('lobby');};
-$('saveBtn').onclick=()=>saveSettings(()=>{ $('saveBtn').textContent='✓ Réglages enregistrés';setTimeout(()=>$('saveBtn').textContent='💾 Enregistrer les réglages',1600)});
+$('saveBtn').onclick=()=>saveSettings(()=>{ $('saveBtn').textContent='✓ Réglages enregistrés';setTimeout(()=>$('saveBtn').textContent='Enregistrer les réglages',1600)});
 function saveSettings(done,limit=false){if(loading)return;saveLibrary();let questions=$('questions').value.split('\n').filter(q=>q.trim());const n=Number($('roundLimit').value);if(limit&&n>0)questions=questions.slice(0,n);action('host:settings',{questions:questions.join('\n'),duration:Number($('duration').value)},done)}
 $('startBtn').onclick=()=>{
  if(!introAvailable()||startPending)return;
@@ -137,7 +137,7 @@ $('startBtn').onclick=()=>{
  saveSettings(()=>{
   startPending=false;
   if(!introAvailable()||$('gameIntro').open){publishRemote();return;}
-  $('introIcon').setAttribute('href', '#game-icon-' + game);
+  $('introIcon').setAttribute('href', '/art/game-icons.svg#game-icon-' + game);
   const r=rules[game];$('introTitle').textContent=names[game];$('introRules').textContent=r.text;$('introExample').textContent='Exemple : '+r.example;
   $('gameIntro').dataset.game=game;syncIntro();$('gameIntro').showModal();publishRemote();
  },true);
@@ -195,7 +195,7 @@ socket.on('host:state',s=>{
  }else if(phase==='voting'){
   show('voting');$('votingIndex').textContent=`QUESTION ${s.index+1} / ${s.total}`;
   $('votingQuestion').textContent=(s.game==='ten'?'C’est un 10 mais… ': '')+s.question;
-  $('revealBtn').textContent=s.game==='guess'&&s.stage==='answer'?'Passer aux estimations →':'✨ Révéler les résultats';
+  $('revealBtn').textContent=s.game==='guess'&&s.stage==='answer'?'Passer aux estimations →':'Révéler les résultats';
   if(s.game==='guess')$('votingIndex').textContent+=' • '+(s.stage==='answer'?'CONFESSION':'ESTIMATION');
   $('votedCount').textContent=s.voted;$('voteTotal').textContent=s.eligible;
   $('votingFill').style.width=(100*s.voted/(s.eligible||1))+'%';tick();
@@ -208,11 +208,11 @@ socket.on('host:state',s=>{
   $('winner').textContent=winners.length?winners.map(r=>r.name).join(' & '):'Personne !';
   $('results').innerHTML=s.results.map(r=>`<div class="result"><div class="result-top"><span>${escapeHtml(r.avatar||"😎")} ${escapeHtml(r.name)}</span><span>${r.votes} vote${r.votes>1?'s':''}</span></div><div class="bar-bg"><div class="bar" style="width:${Math.round(r.votes/max*100)}%"></div></div></div>`).join('');
   }
-  $('nextBtn').textContent=s.index+1>=s.total?'🏆 Voir le classement final':'Question suivante →';
+  $('nextBtn').textContent=s.index+1>=s.total?'Voir le classement final':'Question suivante →';
  }else if(phase==='finished'){
   show('finished');const ranking=s.players.map(p=>({name:p.name,avatar:p.avatar,score:s.allTime[p.id]||0})).sort((a,b)=>b.score-a.score);
   $('finishText').textContent=s.game==='ten'?'Merci pour vos notes !':s.game==='guess'?'Qui connaît le mieux ses amis ?':'Voici les personnes les plus désignées ce soir.';
-  $('leaderboard').innerHTML=s.game==='ten'?'':ranking.map((r,i)=>`<div class="end-item"><span>${['🥇','🥈','🥉'][i]||`${i+1}.`} ${escapeHtml(r.avatar||"😎")} ${escapeHtml(r.name)}</span><b>${r.score} ${s.game==='guess'?'pts':'vote'+(r.score>1?'s':'')}</b></div>`).join('');
+  $('leaderboard').innerHTML=s.game==='ten'?'':ranking.map((r,i)=>`<div class="end-item"><span><span class="end-rank">${i+1}</span> ${escapeHtml(r.avatar||"😎")} ${escapeHtml(r.name)}</span><b>${r.score} ${s.game==='guess'?'pts':'vote'+(r.score>1?'s':'')}</b></div>`).join('');
  }
  window.scheduleGameFit();previousPhase=phase;publishRemote();
 });
