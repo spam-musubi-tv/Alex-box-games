@@ -268,14 +268,14 @@ socket.on('host:state',s=>{
   if(!loading&&(!settingsLoaded||loadedGame!==s.game))loadGame(s.game);
  }else if(phase==='voting'){
   show('voting');$('votingIndex').textContent=`QUESTION ${s.index+1} / ${s.total}`;
-  $('votingQuestion').textContent=(s.game==='ten'?'C’est un 10 mais… ': '')+s.question;
+  $('votingQuestion').textContent=s.question;
   $('revealBtn').textContent=s.game==='guess'&&s.stage==='answer'?'Passer aux estimations →':'Révéler les résultats';
   if(s.game==='guess')$('votingIndex').textContent+=' • '+(s.stage==='answer'?'CONFESSION':'ESTIMATION');
   $('votedCount').textContent=s.voted;$('voteTotal').textContent=s.eligible;
   $('votingFill').style.width=(100*s.voted/(s.eligible||1))+'%';tick();
  }else if(phase==='reveal'){
   $('revealIndex').textContent=`QUESTION ${s.index+1} / ${s.total}`;
-  $('revealQuestion').textContent=(s.game==='ten'?'C’est un 10 mais… ':'')+s.question;
+  $('revealQuestion').textContent=s.question;
   $('nextBtn').textContent=s.index+1>=s.total?'Voir le classement final':'Question suivante →';
   revealGate.update(s,()=>{
     verdictSignature=null;$('revealOutcome').hidden=true;$('revealSuspense').hidden=false;$('nextBtn').disabled=true;
