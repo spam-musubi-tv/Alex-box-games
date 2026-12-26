@@ -76,10 +76,26 @@ function renderMobileVerdict(s){
  else if(s.game==='guess')$('mobileWinner').textContent=s.summary.yes+' OUI';
  else{const max=Math.max(0,...s.results.map(r=>r.votes));$('mobileWinner').textContent=s.results.filter(r=>r.votes===max&&max>0).map(r=>r.name).join(' & ')||'Personne !';}
 }
+function renderWaitingPass(s){
+ const player=s.players.find(p=>p.id===playerId);
+ const name=player?.name||localStorage.getItem('qelp-last-name')||$('playerName').value.trim();
+ $('waitingTeamName').textContent=s.teamName||'La team du soir !';
+ $('waitingName').textContent=name;
+ $('waitingName').classList.toggle('is-long',name.length>8);
+ const icon=player?.avatar||avatar;
+ if($('waitingAvatar').dataset.avatar!==icon||!$('waitingAvatar').firstElementChild){
+  $('waitingAvatar').replaceChildren(playerAvatarNode(icon));
+  $('waitingAvatar').dataset.avatar=icon||'';
+ }
+ $('waitingCode').textContent=s.code;
+ const count=s.players.length;
+ const countText=`${count} joueur${count===1?'':'s'} dans la salle`;
+ if($('waitingPlayers').textContent!==countText)$('waitingPlayers').textContent=countText;
+}
 socket.on('room:state',s=>{
- if(remoteActive&&s.code===remoteCode){remoteState=s;remoteRevealGate.update(s,null,renderRemote,200);renderRemote();}if(!room||s.code!==room||!playerId)return;state=s;if(s.phase!=='reveal'){mobileRevealGate.reset();revealPoints=null;}document.body.dataset.game=s.game;$('teamName').textContent=s.teamName||'La team du soir !';$('teamName').classList.remove('hidden');
+ if(remoteActive&&s.code===remoteCode){remoteState=s;remoteRevealGate.update(s,null,renderRemote,200);renderRemote();}if(!room||s.code!==room||!playerId)return;state=s;if(s.phase!=='reveal'){mobileRevealGate.reset();revealPoints=null;}document.body.dataset.game=s.game;$('teamName').textContent=s.teamName||'La team du soir !';$('teamName').classList.toggle('hidden',s.phase==='lobby');
  if(s.phase==='lobby'){choiceId=null;questionIndex=-1;
-  show('waiting');$('waitingAvatar').replaceChildren(playerAvatarNode(s.players.find(p=>p.id===playerId)?.avatar||avatar));$('waitingCode').textContent=s.code;$('waitingPlayers').textContent=`${s.players.length} joueur${s.players.length>1?'s':''} dans la salle`;
+  renderWaitingPass(s);show('waiting');
  }else if(s.phase==='voting'){
   show('vote');$('mobileIndex').textContent=`QUESTION ${s.index+1} / ${s.total}`;$('mobileQuestion').textContent=s.question;
   const key=s.game+':'+s.index+':'+s.stage;
