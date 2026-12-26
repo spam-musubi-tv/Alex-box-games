@@ -689,3 +689,7 @@ body[data-game="guess"] #reveal:not(.hidden) .verdict-mark,body[data-game="guess
 
 /* Suppress any legacy arrow still present in the start button markup. */
 #lobby #startBtn .button-icon-arrow{display:none!important}
+
+/* Live game header: keep only return, sound and the room code. */
+.host-page.game-fit #sessionControls #editTeamBtn,
+.host-page.game-fit #sessionControls #globalNewPartyBtn{display:none!important}
