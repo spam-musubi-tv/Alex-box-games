@@ -867,3 +867,67 @@ body[data-game="guess"] #reveal:not(.hidden) .verdict-mark,body[data-game="guess
 #finished .final-podium-avatar .player-avatar{width:clamp(28px,3vw,44px);height:clamp(28px,3vw,44px);background-color:var(--cream);border-radius:2px}
 .game-fit .choice-grid:has(> :nth-child(9)) .player-choice{gap:4px}
 .game-fit .choice-grid:has(> :nth-child(9)) .player-choice .player-avatar{width:24px;height:24px}
+
+/* Join screen — inputs and avatar stickers are two separate sections. */
+.player-page #join .join-fields{
+ display:grid;grid-template-columns:minmax(108px,.75fr) minmax(0,1.5fr);
+ gap:12px;align-items:end;margin:0 0 25px
+}
+.player-page #join .join-fields .field{
+ min-width:0;margin:0;gap:7px;color:var(--cream);
+ font-family:var(--display);font-weight:700;font-style:italic;
+ font-size:clamp(17px,4.7vw,21px);line-height:1;text-transform:uppercase
+}
+.player-page #join .join-fields input{
+ width:100%;min-width:0;height:54px;padding:12px;
+ background:var(--cream);color:var(--ink);border:1px solid var(--cream);
+ border-radius:0;box-shadow:none;font-family:inherit;font-style:normal;
+ font-size:17px;font-weight:700;line-height:1;text-transform:none
+}
+.player-page #join .join-fields #roomCode{
+ font-family:var(--poster);font-size:30px;font-weight:400;
+ line-height:1;letter-spacing:.075em;font-variant-numeric:tabular-nums
+}
+.player-page #join .join-fields #playerName{
+ font-family:"DM Sans",system-ui,sans-serif
+}
+.player-page #join .join-fields input::placeholder{color:#746a5d;opacity:1}
+.player-page #join .join-fields input:focus{
+ border-color:var(--red);outline:2px solid var(--red);outline-offset:2px
+}
+.player-page #join .join-avatars{min-width:0;border:0;padding:0;margin:0}
+.player-page #join .join-avatars legend{
+ display:block;width:100%;padding:13px 0 12px;margin:0;
+ border-top:1px solid var(--dark-line);color:var(--cream);
+ font-family:var(--display);font-size:clamp(23px,6.4vw,30px);
+ font-weight:700;font-style:italic;text-transform:uppercase;line-height:1
+}
+.player-page #join .avatar-picker{gap:7px}
+.player-page #join .avatar-option{
+ background:var(--cream);border:1px solid var(--cream);border-radius:0;
+ box-shadow:none;aspect-ratio:1;min-width:0;min-height:44px;padding:4px
+}
+.player-page #join .avatar-option .player-avatar{max-width:54px}
+.player-page #join .avatar-option.selected{
+ background:var(--lime);border-color:var(--ink);outline:2px solid var(--lime);
+ outline-offset:1px;box-shadow:none
+}
+.player-page #join .avatar-option:disabled{
+ background:#c7baaa;border-color:#c7baaa;color:var(--ink);opacity:.65
+}
+.player-page #join .avatar-option:disabled .player-avatar{max-width:29px}
+.player-page #join .avatar-owner{
+ max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+}
+.player-page #join .avatar-option:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.player-page #join .join-actions{margin-top:22px}
+.player-page #join .join-actions .btn.primary{
+ background:var(--lime);color:var(--ink);border-color:var(--ink);box-shadow:3px 3px 0 var(--ink)
+}
+.player-page #join .join-actions .btn.primary:hover:not(:disabled){background:#c9e527}
+.player-page #join .join-actions .btn.secondary{border-color:var(--cream);color:var(--cream)}
+.player-page #join .join-actions .btn.secondary:hover:not(:disabled){color:var(--ink)}
+@media(max-width:350px){
+ .player-page #join .join-fields{grid-template-columns:minmax(0,1fr);gap:13px;margin-bottom:20px}
+ .player-page #join .avatar-picker{gap:6px}
+}
