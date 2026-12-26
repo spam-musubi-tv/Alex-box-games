@@ -140,6 +140,7 @@ $('startBtn').onclick=()=>{
   if(!introAvailable()||$('gameIntro').open){publishRemote();return;}
   $('introIcon').setAttribute('href', '/art/game-icons.svg#game-icon-' + game);
   const r=rules[game];$('introTitle').textContent=names[game];$('introRules').textContent=r.text;$('introExample').textContent='Exemple : '+r.example;
+  if(teamDialog.open)closeTeamDialog();
   $('gameIntro').dataset.game=game;syncIntro();$('gameIntro').showModal();publishRemote();
  },true);
 };
@@ -218,9 +219,40 @@ function tick(){
  if(remaining>0&&remaining<=5&&key!==lastTick){lastTick=key;playTick(remaining)}
 }
 setInterval(tick,250);
-$('editTeamBtn').onclick=()=>{if(!state)return;const name=prompt('Quel est le nom de ta team ?',state.teamName||'La team du soir !');if(name!==null)action('host:teamName',{name});};
+// Team name dialog: keep edits in the game UI and wait for server confirmation.
+const teamDialog=$('teamNameDialog'),teamInput=$('teamNameInput'),teamSave=$('teamNameSave'),teamCancel=$('teamNameCancel'),teamStatus=$('teamNameStatus');
+let teamEditCode=null,teamEditGeneration=0,teamEditBusy=false;
+function setTeamEditBusy(busy){
+ teamEditBusy=busy;teamInput.readOnly=busy;teamSave.disabled=busy;teamCancel.disabled=busy;
+ teamSave.textContent=busy?'Enregistrement…':'Enregistrer';
+ $('teamNameForm').setAttribute('aria-busy',String(busy));
+}
+function closeTeamDialog(){
+ teamEditGeneration++;teamEditCode=null;setTeamEditBusy(false);teamStatus.textContent='';
+ if(teamDialog.open)teamDialog.close();
+}
+$('editTeamBtn').onclick=()=>{
+ if(!socket.connected||!state||teamDialog.open)return;
+ teamEditGeneration++;teamEditCode=state.code;setTeamEditBusy(false);teamStatus.textContent='';
+ teamInput.value=state.teamName||'La team du soir !';teamDialog.showModal();teamInput.focus();teamInput.select();
+};
+teamCancel.onclick=()=>{if(!teamEditBusy)closeTeamDialog();};
+teamDialog.addEventListener('cancel',e=>{e.preventDefault();if(!teamEditBusy)closeTeamDialog();});
+$('teamNameForm').addEventListener('submit',e=>{
+ e.preventDefault();if(!teamDialog.open||teamEditBusy)return;
+ if(!socket.connected||!state||state.code!==teamEditCode){teamStatus.textContent='Connexion indisponible. Réessaie.';return;}
+ const name=teamInput.value.trim();
+ if((name||'La team du soir !')===(state.teamName||'La team du soir !')){closeTeamDialog();return;}
+ const generation=teamEditGeneration;setTeamEditBusy(true);teamStatus.textContent='';
+ socket.timeout(6000).emit('host:teamName',{name},(err,response)=>{
+  if(generation!==teamEditGeneration||!teamDialog.open)return;
+  if(!err&&response?.ok){closeTeamDialog();return;}
+  setTeamEditBusy(false);teamStatus.textContent=response?.error||'Enregistrement non confirmé. Réessaie.';teamInput.focus();
+ });
+});
 socket.on('host:state',s=>{
  if(!roomOpened)return;
+ if(teamDialog.open&&teamEditCode!==s.code)closeTeamDialog();
  $('teamName').textContent=s.teamName||'La team du soir !';
  state=s;if(s.phase!=='lobby'||($('gameIntro').open&&$('gameIntro').dataset.game!==s.game))closeIntro();syncIntro();document.body.dataset.game=s.game;const phase=s.phase;if(phase!=='reveal'){revealGate.reset();verdictSignature=null;}if(phase!=='voting'){stopTick();lastTick=null;}
  $('sessionControls').classList.remove('hidden');$('backLobbyBtn').classList.toggle('hidden',phase==='lobby');$('codeTag').classList.remove('hidden');$('topCode').textContent=s.code;
@@ -261,4 +293,4 @@ socket.on('host:state',s=>{
 });
 
 socket.on('remote:command',d=>{if(!state||d.code!==state.code||d.phase!==state.phase||d.index!==state.index||d.stage!==state.stage||pairing)return;switch(d.command){case 'intro':$('startBtn').click();break;case 'confirm':if($('gameIntro').open)$('introStart').click();break;case 'cancel':if($('gameIntro').open)closeIntro();break;case 'reveal':$('revealBtn').click();break;case 'next':$('nextBtn').click();break;case 'reset':closeIntro();action('host:reset');break;case 'sound':$('soundBtn').click();break;}publishRemote();});
-socket.on('disconnect',()=>{stopTick();revealGate.reset();state=null;introBusy=false;startPending=false;$('introCancel').disabled=false;closeIntro();});
+socket.on('disconnect',()=>{closeTeamDialog();stopTick();revealGate.reset();state=null;introBusy=false;startPending=false;$('introCancel').disabled=false;closeIntro();});
