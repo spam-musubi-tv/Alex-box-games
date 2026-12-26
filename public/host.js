@@ -158,7 +158,7 @@ function loadCue(name){
  if(cueLoads.has(name))return cueLoads.get(name);
  if(!audioContext)return Promise.resolve(null);
  const context=audioContext;
- const version=name==='arrival'||name==='tick'?4:5;
+ const version=name==='round'?6:name==='arrival'||name==='tick'?4:5;
  const pending=fetch('/sounds/'+cueFiles[name]+'.mp3?v='+version).then(response=>{
   if(!response.ok)throw Error('Sound unavailable');
   return response.arrayBuffer();
