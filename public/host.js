@@ -231,11 +231,13 @@ function closeTeamDialog(){
  teamEditGeneration++;teamEditCode=null;setTeamEditBusy(false);teamStatus.textContent='';
  if(teamDialog.open)teamDialog.close();
 }
-$('editTeamBtn').onclick=()=>{
+function openTeamDialog(){
  if(!socket.connected||!state||teamDialog.open)return;
  teamEditGeneration++;teamEditCode=state.code;setTeamEditBusy(false);teamStatus.textContent='';
  teamInput.value=state.teamName||'La team du soir !';teamDialog.showModal();teamInput.focus();teamInput.select();
-};
+}
+$('editTeamBtn').onclick=openTeamDialog;
+$('editTeamLobbyBtn').onclick=openTeamDialog;
 teamCancel.onclick=()=>{if(!teamEditBusy)closeTeamDialog();};
 teamDialog.addEventListener('cancel',e=>{e.preventDefault();if(!teamEditBusy)closeTeamDialog();});
 $('teamNameForm').addEventListener('submit',e=>{
@@ -255,7 +257,7 @@ socket.on('host:state',s=>{
  if(teamDialog.open&&teamEditCode!==s.code)closeTeamDialog();
  $('teamName').textContent=s.teamName||'La team du soir !';
  state=s;if(s.phase!=='lobby'||($('gameIntro').open&&$('gameIntro').dataset.game!==s.game))closeIntro();syncIntro();document.body.dataset.game=s.game;const phase=s.phase;if(phase!=='reveal'){revealGate.reset();verdictSignature=null;}if(phase!=='voting'){stopTick();lastTick=null;}
- $('sessionControls').classList.remove('hidden');$('backLobbyBtn').classList.toggle('hidden',phase==='lobby');$('codeTag').classList.remove('hidden');$('topCode').textContent=s.code;
+ $('sessionControls').classList.remove('hidden');$('backLobbyBtn').classList.toggle('hidden',phase==='lobby');$('editTeamBtn').classList.toggle('hidden',phase==='lobby');$('codeTag').classList.remove('hidden');$('topCode').textContent=s.code;
  if(phase==='lobby'){
   if(pairing&&s.remoteConnected)leavePair();
   show(pairing?'pairing':'lobby');$('sessionControls').classList.toggle('hidden',pairing);$('bigCode').textContent=s.code;
