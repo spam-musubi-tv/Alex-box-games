@@ -323,3 +323,123 @@ body[data-game="guess"] #reveal:not(.hidden) .verdict-mark,body[data-game="guess
  #reveal:not(.hidden) .verdict-mark,#results:not(.hidden) .mobile-verdict-mark{animation:none!important}
  #gamePicker .game-option:hover:not(:disabled) svg{transition:none!important}
 }
+
+/* Lobby / After Hours poster treatment. Only affects the waiting room. */
+.host-page #lobby>.two-col{
+ grid-template-columns:minmax(0,1.35fr) minmax(340px,.9fr);
+ align-items:stretch;gap:18px;
+}
+.host-page #lobby>.two-col>.lobby-team{
+ display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start;
+ min-width:0;padding:clamp(20px,2.4vw,36px);
+ background:transparent;color:var(--cream);border:1px solid var(--dark-line);
+ box-shadow:none;border-radius:3px;overflow:visible;
+}
+.host-page #lobby>.two-col>.lobby-team::before{
+ width:74px;height:7px;top:-1px;right:9px;
+ background:repeating-linear-gradient(125deg,var(--red) 0 8px,var(--ink) 8px 11px);
+}
+#lobby .lobby-team>.eyebrow{color:var(--cream);font-size:12px;letter-spacing:.13em;margin:0 0 14px}
+#lobby .lobby-team .lobby-title{
+ display:table;max-width:100%;margin:0 0 20px;
+ font-size:clamp(2.9rem,5.8vw,5.8rem);line-height:.9;letter-spacing:-.01em;
+ color:var(--ink);background:var(--red);padding:.11em .14em .04em;
+ transform:rotate(-1.6deg);box-shadow:4px 4px 0 var(--cream);
+ overflow-wrap:anywhere;white-space:normal;
+}
+#lobby .lobby-roster{width:100%;border-top:1px solid var(--dark-line);padding:11px 0 0;margin-top:3px}
+#lobby .lobby-roster .head-label{display:flex;align-items:center;gap:5px;color:var(--lime);font-size:12px}
+#lobby .lobby-roster #playerCount{font-variant-numeric:tabular-nums}
+#lobby .lobby-team .player-chips{min-height:44px;margin:12px 0 8px;align-items:center;gap:10px}
+#lobby .lobby-team .player-chips>.muted{color:var(--dark-muted);font-size:14px}
+#lobby .lobby-team .chip{
+ min-width:76px;background:var(--cream);border:1px solid var(--cream);
+ border-radius:3px;box-shadow:3px 3px 0 var(--red);padding:7px 8px;
+}
+#lobby .lobby-team .chip:nth-child(3n+2){box-shadow:3px 3px 0 var(--lime)}
+#lobby .lobby-team .chip:nth-child(3n){box-shadow:3px 3px 0 var(--dark-line)}
+#lobby .lobby-launch{margin-top:auto!important;padding-top:12px}
+#lobby .lobby-team .btn.primary{
+ border:1px solid var(--lime);background:var(--lime);color:var(--ink);box-shadow:none;border-radius:3px;
+ padding:13px 22px;
+}
+#lobby .lobby-team .btn.primary:hover:not(:disabled){background:var(--cream);border-color:var(--cream)}
+#lobby .lobby-team .btn.primary:disabled{background:transparent;color:var(--dark-muted);border-color:var(--dark-line);opacity:1}
+.host-page #lobby>.two-col>.lobby-access{
+ min-width:0;padding:clamp(17px,2vw,27px);text-align:left;
+ background:var(--lime);border:1px solid var(--lime);box-shadow:none;color:var(--ink);
+ display:flex;flex-direction:column;justify-content:center;
+}
+#lobby .lobby-access-top{
+ display:grid;grid-template-columns:minmax(0,1fr) clamp(106px,12vw,155px);align-items:center;gap:12px;
+}
+#lobby .lobby-code{min-width:0;align-self:center}
+#lobby .lobby-code .head-label{color:var(--ink);font-size:12px;letter-spacing:.08em}
+#lobby .lobby-code .large-code{
+ margin:7px 0 0;font-size:clamp(60px,7vw,100px);line-height:.86;letter-spacing:.025em;
+ white-space:nowrap;color:var(--ink);font-variant-numeric:tabular-nums;
+}
+#lobby .lobby-access .qr{width:100%;max-width:155px;margin:0;padding:8px;background:#fff;border:1px solid var(--ink);border-radius:1px;box-shadow:3px 3px 0 var(--ink)}
+#lobby .lobby-access .qr img{display:block;width:100%;height:auto}
+#lobby .lobby-scan{margin:18px 0 12px;font-size:15px;line-height:1.3;font-weight:700;color:var(--ink)}
+#lobby .lobby-connection{border-top:1px solid #1d1b1950;padding-top:12px;display:grid;gap:10px}
+#lobby .lobby-connection .joinlink{font-size:12px;line-height:1.4;color:var(--ink)}
+#lobby .lobby-connection .tech{margin:0;color:var(--ink)}
+#lobby .lobby-connection .tech summary{font-size:12px}
+#lobby .lobby-connection .btn.secondary{justify-self:start;margin:0;padding:10px 15px;border-color:var(--ink);border-radius:3px;box-shadow:2px 2px 0 var(--ink);font-size:14px}
+#lobby .lobby-connection .btn.secondary:hover{background:var(--ink);color:var(--cream);box-shadow:2px 2px 0 var(--ink)}
+/* Game cards stay in their three approved colors. Their surrounding canvas is now dark. */
+#lobby .lobby-games{
+ margin:24px 0 0;padding:17px 0 0;background:transparent;color:var(--cream);
+ border:0;border-top:1px solid var(--dark-line);box-shadow:none;border-radius:0;
+}
+#lobby .lobby-games>h2{
+ font-family:var(--poster);font-weight:400;font-size:clamp(2.7rem,5vw,4.6rem);
+ line-height:.9;letter-spacing:-.005em;color:var(--cream);margin:0 0 16px;
+}
+#lobby #gamePicker{gap:14px;margin:0 0 18px;grid-template-columns:repeat(3,minmax(0,1fr))}
+#lobby #gamePicker .game-option{
+ display:grid;grid-template-columns:clamp(59px,7vw,100px) minmax(0,1fr);
+ grid-template-areas:"icon name" "icon desc";align-items:center;align-content:center;
+ column-gap:clamp(7px,1vw,14px);row-gap:5px;min-height:145px;
+ text-align:left;padding:26px 13px 18px;border:1.5px solid var(--cream);
+ border-radius:3px;box-shadow:none;
+}
+#lobby #gamePicker .game-option svg{
+ grid-area:icon;width:100%;height:auto;max-height:90px;justify-self:center;align-self:center;
+}
+#lobby #gamePicker .game-option strong{grid-area:name;align-self:end;font-size:clamp(23px,2.95vw,41px);line-height:.92;overflow-wrap:normal}
+#lobby #gamePicker .game-option small{grid-area:desc;align-self:start;font-size:clamp(11px,1vw,13px);line-height:1.2}
+#lobby #gamePicker .game-option.active{
+ outline:2px solid var(--cream);outline-offset:3px;box-shadow:3px 3px 0 var(--cream);
+}
+#lobby #gamePicker .game-option.active::after{top:7px;right:8px;font-size:9px}
+#lobby .lobby-games .game-rules{
+ margin-top:14px;background:#282521;color:var(--cream);border:1px solid var(--dark-line);border-radius:3px;
+}
+#lobby .lobby-games .game-rules summary{font-size:15px;color:var(--cream)}
+#lobby .lobby-games .game-example{background:#1d1b19;color:var(--cream);border-left:3px solid var(--lime);border-radius:2px}
+#lobby .lobby-games .setup{border:1px solid var(--dark-line);padding:0 15px 3px;border-radius:3px}
+#lobby .lobby-games .setup summary{color:var(--cream);padding:12px 0;border:0}
+#lobby .lobby-games :is(.setup .muted,.setup .field,.setup .checkline){color:var(--dark-muted)}
+#lobby .lobby-games .setup .btn.secondary{background:transparent;border-color:var(--cream);color:var(--cream);box-shadow:none}
+#lobby .lobby-games .setup .btn.secondary:hover:not(:disabled){background:var(--cream);color:var(--ink)}
+@media(max-width:850px){
+ .host-page #lobby>.two-col{grid-template-columns:1fr;gap:15px}
+ #lobby .lobby-team .lobby-title{font-size:clamp(2.7rem,7.6vw,4.8rem)}
+ #lobby .lobby-access-top{grid-template-columns:minmax(0,1fr) clamp(106px,21vw,155px)}
+ #lobby .lobby-code .large-code{font-size:clamp(60px,12vw,94px)}
+ #lobby #gamePicker{grid-template-columns:1fr;gap:10px}
+ #lobby #gamePicker .game-option{grid-template-columns:85px minmax(0,1fr);min-height:100px;padding:22px 14px 14px}
+ #lobby #gamePicker .game-option strong{font-size:clamp(26px,4.5vw,35px)}
+}
+@media(max-width:400px){
+ .host-page #lobby>.two-col>.lobby-team{padding:16px}
+ .host-page #lobby>.two-col>.lobby-access{padding:14px}
+ #lobby .lobby-access-top{grid-template-columns:minmax(0,1fr) 106px;gap:9px}
+ #lobby .lobby-code .large-code{font-size:60px}
+ #lobby .lobby-code .head-label{font-size:10px}
+ #lobby .lobby-games{margin-top:20px}
+ #lobby #gamePicker .game-option{grid-template-columns:72px minmax(0,1fr)}
+}
+.host-page #lobby>.two-col>.lobby-team.panel:first-child>.lobby-launch:last-child{margin-top:auto!important}
