@@ -472,3 +472,71 @@ body[data-game="guess"] #reveal:not(.hidden) .verdict-mark,body[data-game="guess
 }
 /* Auto margins fall back to zero when the content is taller than the viewport.
    Existing fitGame() can then scale the active stage without moving the header. */
+
+/* Game reveal: a short suspense beat, then a different payoff for each game. */
+#reveal [hidden],#results [hidden]{display:none!important}
+.host-page.game-fit #reveal .question-stage{margin:0 auto 15px;max-width:1100px}
+.host-page.game-fit #reveal .question-title{
+ margin:clamp(7px,1.3vh,16px) 0;
+ font-size:clamp(1.7rem,min(4.5vw,5.6vh),4rem)!important;
+ color:var(--cream);
+}
+.reveal-suspense{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;min-height:clamp(125px,25vh,260px);gap:20px}
+.suspense-title{
+ font-family:var(--poster);font-weight:400;font-size:clamp(3.2rem,min(10vw,12vh),8.6rem);
+ letter-spacing:.02em;line-height:.9;color:var(--cream);
+ animation:suspense-in .28s ease-out both;
+}
+.suspense-title span{color:var(--game)}
+.suspense-meter{display:flex;align-items:center;gap:7px;height:7px}
+.suspense-meter i{width:clamp(30px,5vw,74px);height:7px;background:var(--game);opacity:.2;animation:suspense-beat .48s ease-out both}
+.suspense-meter i:nth-child(2){animation-delay:.38s}
+.suspense-meter i:nth-child(3){animation-delay:.76s}
+@keyframes suspense-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes suspense-beat{from{opacity:.2;transform:scaleX(.45)}to{opacity:1;transform:scaleX(1)}}
+.reveal-outcome{
+ max-width:1200px;margin:0 auto;text-align:center;
+}
+.host-page.game-fit #reveal .verdict-heading{margin:0 auto 10px;justify-content:center}
+.host-page.game-fit #reveal .verdict-heading .eyebrow{font-size:clamp(11px,1.3vw,15px);letter-spacing:.13em;color:var(--cream)}
+.host-page.game-fit #reveal #winner{
+ display:inline-flex;align-items:baseline;justify-content:center;gap:.12em;max-width:min(100%,1100px);
+ padding:.12em .30em .025em;margin:8px auto 11px;background:var(--game);color:var(--game-fg)!important;
+ font-family:var(--poster);font-size:clamp(3.4rem,min(9.4vw,14vh),9rem);line-height:.87;
+ text-transform:uppercase;box-shadow:6px 6px 0 var(--cream);border-radius:1px;
+ animation:reveal-land .43s cubic-bezier(.15,.83,.22,1.1) both;
+ transform:rotate(-2deg);overflow-wrap:anywhere;white-space:normal;
+}
+.host-page.game-fit #reveal #winnerValue{min-width:0;overflow-wrap:anywhere}
+.host-page.game-fit #reveal .winner-unit{font-size:.49em;line-height:1;flex:none;white-space:nowrap}
+.host-page.game-fit[data-game="guess"] #reveal #winner{font-size:clamp(4.8rem,min(15vw,19vh),12rem);padding:.09em .25em .01em}
+.host-page.game-fit[data-game="ten"] #reveal #winner{font-size:clamp(4.4rem,min(12vw,16vh),10.5rem)}
+.host-page.game-fit #reveal .reveal-detail{color:var(--cream);font-weight:700;font-size:clamp(14px,1.65vw,20px);line-height:1.3;margin:10px 0 15px}
+.host-page.game-fit #reveal .reveal-detail:empty{display:none}
+.host-page.game-fit #reveal #results{max-width:1050px;margin:0 auto 12px}
+.host-page.game-fit #reveal #results .result{animation:result-rise .35s ease-out both;animation-delay:calc(.12s + var(--result-delay,0ms));}
+.host-page.game-fit #reveal #results .bar{animation:bar-in .7s ease-out both;animation-delay:calc(.20s + var(--result-delay,0ms))}
+.host-page.game-fit #reveal .result-leader .result-top span:first-child{color:var(--game);font-weight:900}
+.host-page.game-fit #reveal .guess-results{max-width:740px!important;display:block!important;animation:result-rise .4s ease-out .12s both}
+.guess-result-track{height:clamp(8px,1.5vh,16px);display:flex;overflow:hidden;border:1px solid var(--dark-line);background:#ffffff15;max-width:100%;margin-bottom:10px}
+.guess-segment{display:block;height:100%;transform-origin:left;animation:bar-in .5s ease-out .25s both}
+.guess-result-values{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.guess-result-card{border:1px solid var(--dark-line);display:flex;align-items:baseline;justify-content:center;gap:7px;padding:7px 9px;min-width:0;border-radius:2px}
+.guess-result-card strong{font-family:var(--poster);font-size:clamp(25px,4vw,45px);line-height:.9;font-weight:400}
+.guess-result-card span{font-weight:700;font-size:clamp(9px,1.25vw,14px);line-height:1.05;letter-spacing:.07em}
+.guess-result-track .guess-oui,.guess-result-card.guess-oui{background:var(--lime);color:var(--ink)}
+.guess-result-track .guess-non,.guess-result-card.guess-non{background:var(--red);color:var(--ink)}
+.guess-result-track .guess-missing,.guess-result-card.guess-missing{background:#473f36;color:var(--cream)}
+.host-page.game-fit #reveal .guess-result-card{box-shadow:2px 2px 0 #000}
+@keyframes reveal-land{from{opacity:0;transform:translateY(15px) scale(.92) rotate(-5deg)}to{opacity:1;transform:rotate(-2deg)}}
+@keyframes result-rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.mobile-reveal-pending{font-family:var(--poster);font-size:clamp(3rem,15vw,5rem);line-height:.95;color:var(--cream);padding:16px 0;animation:suspense-in .28s ease-out both}
+@media(max-width:600px){
+ .host-page.game-fit #reveal #winner{box-shadow:3px 3px 0 var(--cream);margin:7px auto 10px}
+ .guess-result-card{flex-direction:column;gap:3px;align-items:center;padding:5px}
+ .host-page.game-fit #reveal .question-stage{margin-bottom:8px}
+}
+@media(prefers-reduced-motion:reduce){
+ .suspense-title,.suspense-meter i,.host-page.game-fit #reveal #winner,.host-page.game-fit #reveal #results .result,.host-page.game-fit #reveal #results .bar,.host-page.game-fit #reveal .guess-results,.guess-segment,.mobile-reveal-pending{animation:none!important}
+ .suspense-meter i{opacity:1}
+}

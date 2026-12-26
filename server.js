@@ -147,7 +147,7 @@ function publicState(room, host = false) {
   return {
     teamName: room.teamName, game: room.game, stage: room.stage, eligible: room.eligible.length, code: room.code, phase: room.phase, players: room.players.map(p => ({id:p.id, name:p.name, avatar:safeAvatar(p.avatar), connected:p.sockets.size>0})),
     question: q, index: room.index, total: room.questions.length, duration:room.duration,
-    deadline: room.deadline, voted: room.stage === 'estimate' ? room.guesses.size : room.votes.size, results: room.phase === 'reveal' && room.game === 'most' ? tally(room) : [], summary: room.phase === 'reveal' ? room.summary : null,
+    deadline: room.deadline, revealDelay: room.phase==='reveal' ? Math.max(0,(room.revealAt||0)-Date.now()) : 0, voted: room.stage === 'estimate' ? room.guesses.size : room.votes.size, results: room.phase === 'reveal' && room.game === 'most' ? tally(room) : [], summary: room.phase === 'reveal' ? room.summary : null,
     ...(host ? { questions:room.questions, allTime:room.allTime, remoteConnected:!!room.remoteSocket, remotePaired:!!room.remoteToken } : {})
   };
 }
@@ -172,7 +172,7 @@ function reveal(room) {
     room.stage='estimate'; room.deadline=Date.now()+room.duration*1000;
     room.timer=setTimeout(()=>reveal(room),room.duration*1000); emit(room); return;
   }
-  room.phase='reveal'; room.deadline=null;
+  room.phase='reveal'; room.deadline=null; room.revealAt=Date.now()+1250;
   if(room.game==='most') for(const row of tally(room)) room.allTime[row.id]=(room.allTime[row.id]||0)+row.votes;
   if(room.game==='ten') {
     const values=[...room.votes.values()].filter(v=>typeof v==='number');
