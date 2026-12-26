@@ -454,3 +454,21 @@ body[data-game="guess"] #reveal:not(.hidden) .verdict-mark,body[data-game="guess
  width:.70em;height:.70em;display:inline-block;vertical-align:-.025em;
  margin-inline:.025em;transform:rotate(3deg);overflow:visible;
 }
+
+/* Host game stages: center in the available viewport, not under the header. */
+.host-page.game-fit > .wrap{
+ min-height:100vh;
+ min-height:100dvh;
+ display:flex;
+ flex-direction:column;
+}
+.host-page.game-fit > .wrap > .topbar{
+ flex:0 0 auto;
+}
+.host-page.game-fit > .wrap > :is(#voting,#reveal,#finished){
+ flex:0 0 auto;
+ margin-block:auto;
+ margin-inline:auto;
+}
+/* Auto margins fall back to zero when the content is taller than the viewport.
+   Existing fitGame() can then scale the active stage without moving the header. */
