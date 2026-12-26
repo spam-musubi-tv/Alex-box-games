@@ -959,3 +959,29 @@ body[data-game="guess"] #reveal:not(.hidden) .verdict-mark,body[data-game="guess
  .player-page #join #joinBtn{transition:none}
  .player-page #join #joinBtn:active:not(:disabled){transform:none}
 }
+
+/* Avatar keypad — a subtle hard edge, like physical game-show buttons. */
+.player-page #join .avatar-option{
+ border-radius:3px;box-shadow:0 3px 0 #9f8c72;
+ transition:transform .12s ease,box-shadow .12s ease,background-color .12s ease
+}
+.player-page #join .avatar-picker{padding-bottom:3px}
+.player-page #join .avatar-option.selected{
+ transform:translateY(2px);box-shadow:none
+}
+.player-page #join .avatar-option:disabled{
+ box-shadow:none;transform:none
+}
+@media(hover:hover){
+ .player-page #join .avatar-option:not(:disabled):not(.selected):hover{
+  transform:translateY(-1px);box-shadow:0 4px 0 #9f8c72
+ }
+}
+.player-page #join .avatar-option:not(:disabled):active{
+ transform:translateY(2px);box-shadow:none
+}
+@media(prefers-reduced-motion:reduce){
+ .player-page #join .avatar-option{transition:none}
+ .player-page #join .avatar-option:not(:disabled):not(.selected):hover{transform:none;box-shadow:0 3px 0 #9f8c72}
+ .player-page #join .avatar-option:not(:disabled):active{transform:none;box-shadow:none}
+}
