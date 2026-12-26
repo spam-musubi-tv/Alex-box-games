@@ -158,7 +158,8 @@ function loadCue(name){
  if(cueLoads.has(name))return cueLoads.get(name);
  if(!audioContext)return Promise.resolve(null);
  const context=audioContext;
- const pending=fetch('/sounds/'+cueFiles[name]+'.mp3?v=4').then(response=>{
+ const version=name==='arrival'||name==='tick'?4:5;
+ const pending=fetch('/sounds/'+cueFiles[name]+'.mp3?v='+version).then(response=>{
   if(!response.ok)throw Error('Sound unavailable');
   return response.arrayBuffer();
  }).then(data=>context.decodeAudioData(data)).then(buffer=>{
@@ -235,7 +236,7 @@ function playCountdown(round){
 }
 function playRevealImpact(round){
  stopTick();stopCue('round');
- // The main hit of the new cue is 1.25s in, aligned with the visual verdict.
+ // The Dirty Groove bass entrance is 1.25s in, aligned with the visual verdict.
  const delay=Number.isFinite(round.revealDelay)?Math.max(0,Math.min(1250,round.revealDelay)):1250;
  const started=performance.now();
  playCue('reveal',()=>state?.phase==='reveal'&&state.code===round.code&&state.index===round.index&&state.stage===round.stage,
@@ -313,8 +314,12 @@ function renderFinal(s){
  $('finishText').textContent=s.game==='ten'?'Merci pour vos notes !':s.game==='guess'?'':s.game==='most'?'':'Fin de la partie.';
  $('finishText').hidden=!$('finishText').textContent;
  const unit=p=>s.game==='guess'?(p.score===1?'point':'points'):(p.score===1?'vote':'votes');
- podium.hidden=!hasRanking;podium.dataset.count=String(Math.min(3,ranking.length));
- podium.innerHTML=ranking.slice(0,3).map((p,i)=>`<article class="final-podium-card final-place-${p.rank}" data-slot="${i+1}" style="--place-delay:${(Math.min(3,ranking.length)-1-i)*480}ms"><span class="final-podium-rank" aria-label="Place ${p.rank}">${String(p.rank).padStart(2,'0')}</span><div class="final-podium-info"><div class="final-podium-person"><span class="final-podium-avatar" aria-hidden="true">${playerAvatarMarkup(p.avatar)}</span><strong>${escapeHtml(p.name)}</strong></div><div class="final-podium-score"><b>${p.score}</b><span>${unit(p)}</span></div></div></article>`).join('');
+ const podiumCount=Math.min(3,ranking.length);
+ podium.hidden=!hasRanking;podium.dataset.count=String(podiumCount);
+ // Keep the first-place reveal on the main groove entrance of the finale.
+ const placeDelays=podiumCount===3?[1440,440,0]:podiumCount===2?[1440,0]:[0];
+ rest.style.animationDelay='1.9s';
+ podium.innerHTML=ranking.slice(0,3).map((p,i)=>`<article class="final-podium-card final-place-${p.rank}" data-slot="${i+1}" style="--place-delay:${placeDelays[i]}ms"><span class="final-podium-rank" aria-label="Place ${p.rank}">${String(p.rank).padStart(2,'0')}</span><div class="final-podium-info"><div class="final-podium-person"><span class="final-podium-avatar" aria-hidden="true">${playerAvatarMarkup(p.avatar)}</span><strong>${escapeHtml(p.name)}</strong></div><div class="final-podium-score"><b>${p.score}</b><span>${unit(p)}</span></div></div></article>`).join('');
  rest.hidden=ranking.length<=3;list.innerHTML=ranking.slice(3).map(p=>`<div class="final-list-row" role="listitem"><span class="final-list-rank">${String(p.rank).padStart(2,'0')}</span><span class="final-list-name">${playerAvatarMarkup(p.avatar)} ${escapeHtml(p.name)}</span><strong>${p.score} <span>${unit(p)}</span></strong></div>`).join('');
 }
 function tick(){
