@@ -148,39 +148,106 @@ $('revealBtn').onclick=()=>{if(state)action('host:reveal',{index:state.index,sta
 $('nextBtn').onclick=()=>{if(state)action('host:next',{index:state.index});};
 $('againBtn').onclick=()=>action('host:reset');
 $('copyLink').onclick=()=>navigator.clipboard.writeText(`${lanOrigin}/play?code=${state.code}`).then(()=>{$('copyLink').textContent='✓ Lien copié';setTimeout(()=>$('copyLink').textContent='Copier le lien',1700)}).catch(()=>error('Copie indisponible : sélectionne le lien affiché.'));
-// Audio is local to the host, unlocked by a user gesture.
+// Audio stays on the main screen, including when a phone is used as the remote.
 let audioContext=null, lastTick=null, soundEnabled=localStorage.getItem('qelp-sound')!=='off';
-let activeOscillator=null;
+const cueFiles={arrival:'arrivee',round:'debut-manche',tick:'chrono',reveal:'revelation',podium:'podium'};
+const cueBuffers=new Map(),cueLoads=new Map(),activeCues=new Set(),cueVersions=new Map();
+let audioVersion=0, lastArrival=-Infinity;
+function loadCue(name){
+ if(cueBuffers.has(name))return Promise.resolve(cueBuffers.get(name));
+ if(cueLoads.has(name))return cueLoads.get(name);
+ if(!audioContext)return Promise.resolve(null);
+ const context=audioContext;
+ const pending=fetch('/sounds/'+cueFiles[name]+'.mp3').then(response=>{
+  if(!response.ok)throw Error('Sound unavailable');
+  return response.arrayBuffer();
+ }).then(data=>context.decodeAudioData(data)).then(buffer=>{
+  cueBuffers.set(name,buffer);return buffer;
+ }).catch(()=>null).finally(()=>cueLoads.delete(name));
+ cueLoads.set(name,pending);return pending;
+}
 function unlockAudio(){
  if(!soundEnabled)return;
  const Audio=window.AudioContext||window.webkitAudioContext;
  if(!Audio)return;
- try{audioContext ||= new Audio();if(audioContext.state==='suspended')audioContext.resume().catch(()=>{});}catch{}
+ try{
+  audioContext ||= new Audio();
+  if(audioContext.state==='suspended')audioContext.resume().catch(()=>{});
+  for(const name of Object.keys(cueFiles))loadCue(name);
+ }catch{}
 }
-function stopTick(){if(activeOscillator){try{activeOscillator.stop()}catch{}activeOscillator=null;}}
-function updateSound() {
- $('soundBtn').setAttribute('aria-pressed', String(soundEnabled));
+function stopCue(name){
+ cueVersions.set(name,(cueVersions.get(name)||0)+1);
+ for(const cue of activeCues)if(cue.name===name)fadeCue(cue);
+}
+function fadeCue(cue){
+ if(cue.stopping)return;cue.stopping=true;
+ try{
+  const t=audioContext.currentTime;
+  cue.gain.gain.cancelScheduledValues(t);
+  cue.gain.gain.setValueAtTime(cue.gain.gain.value,t);
+  cue.gain.gain.linearRampToValueAtTime(0,t+.045);
+  cue.source.stop(t+.05);
+ }catch{}
+}
+function stopAllSounds(){
+ audioVersion++;
+ for(const cue of activeCues)fadeCue(cue);
+}
+function stopTick(){stopCue('tick');}
+function playCue(name,valid=()=>true){
+ if(!soundEnabled||audioContext?.state!=='running')return;
+ const version=audioVersion,cueVersion=cueVersions.get(name)||0,requested=performance.now();
+ const start=buffer=>{
+  if(!buffer||!soundEnabled||audioContext?.state!=='running'||audioVersion!==version||
+     (cueVersions.get(name)||0)!==cueVersion||performance.now()-requested>450||!valid())return;
+  try{
+   const source=audioContext.createBufferSource(),gain=audioContext.createGain();
+   source.buffer=buffer;gain.gain.value=.85;
+   source.connect(gain);gain.connect(audioContext.destination);
+   const cue={name,source,gain,stopping:false};activeCues.add(cue);
+   source.onended=()=>{activeCues.delete(cue);source.disconnect();gain.disconnect();};
+   source.start();
+  }catch{}
+ };
+ if(cueBuffers.has(name))start(cueBuffers.get(name));
+ else loadCue(name).then(start);
+}
+function updateSound(){
+ $('soundBtn').setAttribute('aria-pressed',String(soundEnabled));
 }
 updateSound();
 document.addEventListener('pointerdown',unlockAudio);
+document.addEventListener('click',unlockAudio);
 document.addEventListener('keydown',unlockAudio);
-$('soundBtn').onclick=()=>{soundEnabled=!soundEnabled;localStorage.setItem('qelp-sound',soundEnabled?'on':'off');updateSound();if(soundEnabled)unlockAudio();else stopTick();publishRemote()};
-function playTick(remaining){
- if(!soundEnabled||audioContext?.state!=='running')return;
- stopTick();const t=audioContext.currentTime,osc=audioContext.createOscillator(),gain=audioContext.createGain();
- osc.type='sine';osc.frequency.setValueAtTime(remaining<=2?1050:760,t);osc.frequency.exponentialRampToValueAtTime(420,t+.065);
- gain.gain.setValueAtTime(0.001,t);gain.gain.exponentialRampToValueAtTime(remaining<=2?.22:.13,t+.006);gain.gain.exponentialRampToValueAtTime(.001,t+.09);
- osc.connect(gain);gain.connect(audioContext.destination);activeOscillator=osc;osc.onended=()=>{osc.disconnect();gain.disconnect();if(activeOscillator===osc)activeOscillator=null};osc.start(t);osc.stop(t+.1);
-}
-function playRevealImpact(){
- if(!soundEnabled||audioContext?.state!=='running')return;
+$('soundBtn').onclick=()=>{
+ soundEnabled=!soundEnabled;localStorage.setItem('qelp-sound',soundEnabled?'on':'off');
+ updateSound();if(soundEnabled)unlockAudio();else stopAllSounds();publishRemote();
+};
+function playTick(){
  stopTick();
- const t=audioContext.currentTime,osc=audioContext.createOscillator(),gain=audioContext.createGain();
- osc.type='sine';osc.frequency.setValueAtTime(165,t);osc.frequency.exponentialRampToValueAtTime(45,t+.16);
- gain.gain.setValueAtTime(.001,t);gain.gain.exponentialRampToValueAtTime(.22,t+.012);gain.gain.exponentialRampToValueAtTime(.001,t+.22);
- osc.connect(gain);gain.connect(audioContext.destination);activeOscillator=osc;
- osc.onended=()=>{osc.disconnect();gain.disconnect();if(activeOscillator===osc)activeOscillator=null};
- osc.start(t);osc.stop(t+.23);
+ playCue('tick',()=>state?.phase==='voting'&&state.deadline>Date.now());
+}
+function playRevealImpact(){stopTick();playCue('reveal',()=>state?.phase==='reveal');}
+function soundTransition(previous,next){
+ if(!previous||previous.code!==next.code){
+  lastArrival=-Infinity;stopAllSounds();return;
+ }
+ if(next.phase==='lobby'&&previous.phase!=='lobby'){stopAllSounds();lastArrival=-Infinity;}
+ if(next.phase==='lobby'&&previous.phase==='lobby'){
+  const known=new Set(previous.players.map(p=>p.id));
+  if(next.players.some(p=>p.connected&&!known.has(p.id))&&performance.now()-lastArrival>=250){
+   lastArrival=performance.now();
+   playCue('arrival',()=>state?.phase==='lobby'&&state.code===next.code);
+  }
+ }
+ if(next.phase==='voting'&&(previous.phase!=='voting'||previous.index!==next.index||previous.stage!==next.stage)){
+  stopTick();lastTick=null;
+  playCue('round',()=>state?.phase==='voting'&&state.code===next.code&&state.index===next.index&&state.stage===next.stage);
+ }
+ if(next.phase==='finished'&&previous.phase!=='finished'){
+  playCue('podium',()=>state?.phase==='finished'&&state.code===next.code);
+ }
 }
 function renderVerdict(s){
  const signature=JSON.stringify([s.game,s.summary,s.results]);
@@ -241,7 +308,7 @@ function tick(){
  const remaining=Math.max(0,Math.ceil((state.deadline-Date.now())/1000));$('timer').textContent=remaining;
  $('timer').classList.toggle('urgent',remaining>0&&remaining<=5);
  const key=`${state.code}:${state.index}:${state.deadline}:${remaining}`;
- if(remaining>0&&remaining<=5&&key!==lastTick){lastTick=key;playTick(remaining)}
+ if(remaining>0&&remaining<=5&&key!==lastTick){lastTick=key;playTick()}
 }
 setInterval(tick,250);
 // Team name dialog: keep edits in the game UI and wait for server confirmation.
@@ -282,7 +349,7 @@ socket.on('host:state',s=>{
  if(s.phase!=='finished'){finalSignature=null;finalKey=null;}
  if(teamDialog.open&&teamEditCode!==s.code)closeTeamDialog();
  $('teamName').textContent=s.teamName||'La team du soir !';
- state=s;if(s.phase!=='lobby'||($('gameIntro').open&&$('gameIntro').dataset.game!==s.game))closeIntro();syncIntro();document.body.dataset.game=s.game;const phase=s.phase;if(phase!=='reveal'){revealGate.reset();verdictSignature=null;}if(phase!=='voting'){stopTick();lastTick=null;}
+ const previous=state;state=s;soundTransition(previous,s);if(s.phase!=='lobby'||($('gameIntro').open&&$('gameIntro').dataset.game!==s.game))closeIntro();syncIntro();document.body.dataset.game=s.game;const phase=s.phase;if(phase!=='reveal'){revealGate.reset();verdictSignature=null;}if(phase!=='voting'){stopTick();lastTick=null;}
  $('sessionControls').classList.remove('hidden');$('backLobbyBtn').classList.toggle('hidden',phase==='lobby');$('editTeamBtn').classList.toggle('hidden',phase==='lobby');$('codeTag').classList.remove('hidden');$('topCode').textContent=s.code;
  if(phase==='lobby'){
   if(pairing&&s.remoteConnected)leavePair();
@@ -308,7 +375,7 @@ socket.on('host:state',s=>{
   },()=>{
     if(!state||state.phase!=='reveal')return;
     renderVerdict(state);$('revealSuspense').hidden=true;$('revealOutcome').hidden=false;$('nextBtn').disabled=false;
-    if(state.revealDelay!==0)playRevealImpact();window.scheduleGameFit();
+    if(previous?.phase==='voting'&&previous.code===s.code&&previous.index===s.index)playRevealImpact();window.scheduleGameFit();
   });
   if(revealGate.ready)renderVerdict(s);
   show('reveal');
@@ -319,4 +386,4 @@ socket.on('host:state',s=>{
 });
 
 socket.on('remote:command',d=>{if(!state||d.code!==state.code||d.phase!==state.phase||d.index!==state.index||d.stage!==state.stage||pairing)return;switch(d.command){case 'intro':$('startBtn').click();break;case 'confirm':if($('gameIntro').open)$('introStart').click();break;case 'cancel':if($('gameIntro').open)closeIntro();break;case 'reveal':$('revealBtn').click();break;case 'next':$('nextBtn').click();break;case 'reset':closeIntro();action('host:reset');break;case 'sound':$('soundBtn').click();break;}publishRemote();});
-socket.on('disconnect',()=>{closeTeamDialog();stopTick();revealGate.reset();state=null;introBusy=false;startPending=false;$('introCancel').disabled=false;closeIntro();});
+socket.on('disconnect',()=>{closeTeamDialog();stopAllSounds();lastTick=null;revealGate.reset();state=null;introBusy=false;startPending=false;$('introCancel').disabled=false;closeIntro();});
