@@ -45,7 +45,7 @@ function action(event,data,done=()=>{}){socket.emit(event,data,reply=>{if(!reply
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 $('roomCode').value=new URLSearchParams(location.search).get('code')||'';
 $('playerName').value=localStorage.getItem('qelp-last-name')||'';
-const avatars=["😈", "🤠", "🤩", "🤡", "😶‍🌫️", "🐷", "🐼", "🐹", "🦄", "🐯", "🥂", "🍸", "🍺", "🍷", "🍹", "🍙", "🥖", "🍣", "🍕", "🍔", "👑", "💍", "🪩", "💎", "💄", "🀄", "🧧", "🏮", "🪭", "🐉"];
+const avatars=playerAvatarKeys;
 let avatar=localStorage.getItem('alex-avatar');if(!avatars.includes(avatar))avatar=avatars[0];
 let taken=new Map();
 function renderAvatars(){
@@ -54,11 +54,11 @@ function renderAvatars(){
   const owner=taken.get(b.dataset.avatar);b.disabled=!!owner;
   b.classList.toggle('selected',!owner&&b.dataset.avatar===avatar);
   b.setAttribute('aria-pressed',String(!owner&&b.dataset.avatar===avatar));
-  b.setAttribute('aria-label',owner?'Icône '+b.dataset.avatar+' prise par '+owner:'Icône '+b.dataset.avatar);
+  b.setAttribute('aria-label',owner?'Icône '+playerAvatarName(b.dataset.avatar)+' prise par '+owner:'Icône '+playerAvatarName(b.dataset.avatar));
   b.lastElementChild.textContent=owner?'🔒 '+owner:'';
  }
 }
-for(const icon of avatars){const b=document.createElement('button');b.type='button';b.className='avatar-option';b.dataset.avatar=icon;const emoji=document.createElement('span');emoji.textContent=icon;const owner=document.createElement('span');owner.className='avatar-owner';b.append(emoji,owner);b.onclick=()=>{avatar=icon;localStorage.setItem('alex-avatar',icon);renderAvatars()};$('avatarPicker').append(b)}renderAvatars();
+for(const icon of avatars){const b=document.createElement('button');b.type='button';b.className='avatar-option';b.dataset.avatar=icon;const sticker=playerAvatarNode(icon);const owner=document.createElement('span');owner.className='avatar-owner';b.append(sticker,owner);b.onclick=()=>{avatar=icon;localStorage.setItem('alex-avatar',icon);renderAvatars()};$('avatarPicker').append(b)}renderAvatars();
 function applyAvailability(data){if(data?.code!==$('roomCode').value.trim())return;taken=new Map(data.taken.map(p=>[p.avatar,p.name]));renderAvatars();}
 function watchAvatars(){taken.clear();renderAvatars();socket.emit('avatars:watch',{code:$('roomCode').value.trim()},applyAvailability);}
 $('roomCode').addEventListener('input',watchAvatars);
@@ -69,23 +69,26 @@ $('playerName').addEventListener('keydown',e=>{if(e.key==='Enter')join()});
 socket.on('connect',()=>{connectRemote(()=>{watchAvatars();const saved=JSON.parse(localStorage.getItem('qelp-player')||'null');const code=new URLSearchParams(location.search).get('code');if(saved&&(!code||code===saved.code)){action('player:join',saved,data=>{room=data.code;playerId=data.playerId})}})});
 function tick(){if(state?.phase==='voting')$('mobileTimer').textContent=Math.max(0,Math.ceil((state.deadline-Date.now())/1000))}setInterval(tick,250);
 function renderMobileVerdict(s){
+ const points=$('mobileRoundPoints');
+ points.hidden=s.game!=='guess'||revealPoints===null;
+ points.textContent=s.game==='guess'&&revealPoints!==null?`+${revealPoints} point${revealPoints===1?'':'s'}`:'';
  if(s.game==='ten')$('mobileWinner').textContent=s.summary.average===null?'Aucune note':s.summary.average.toFixed(1).replace('.',',')+' / 10';
- else if(s.game==='guess')$('mobileWinner').textContent=s.summary.yes+' OUI'+(revealPoints!==null?' — '+revealPoints+' pts cumulés':' sur '+(s.summary.yes+s.summary.no)+' réponses');
+ else if(s.game==='guess')$('mobileWinner').textContent=s.summary.yes+' OUI';
  else{const max=Math.max(0,...s.results.map(r=>r.votes));$('mobileWinner').textContent=s.results.filter(r=>r.votes===max&&max>0).map(r=>r.name).join(' & ')||'Personne !';}
 }
 socket.on('room:state',s=>{
  if(remoteActive&&s.code===remoteCode){remoteState=s;remoteRevealGate.update(s,null,renderRemote,200);renderRemote();}if(!room||s.code!==room||!playerId)return;state=s;if(s.phase!=='reveal'){mobileRevealGate.reset();revealPoints=null;}document.body.dataset.game=s.game;$('teamName').textContent=s.teamName||'La team du soir !';$('teamName').classList.remove('hidden');
  if(s.phase==='lobby'){choiceId=null;questionIndex=-1;
-  show('waiting');$('waitingAvatar').textContent=s.players.find(p=>p.id===playerId)?.avatar||avatar;$('waitingCode').textContent=s.code;$('waitingPlayers').textContent=`${s.players.length} joueur${s.players.length>1?'s':''} dans la salle`;
+  show('waiting');$('waitingAvatar').replaceChildren(playerAvatarNode(s.players.find(p=>p.id===playerId)?.avatar||avatar));$('waitingCode').textContent=s.code;$('waitingPlayers').textContent=`${s.players.length} joueur${s.players.length>1?'s':''} dans la salle`;
  }else if(s.phase==='voting'){
   show('vote');$('mobileIndex').textContent=`QUESTION ${s.index+1} / ${s.total}`;$('mobileQuestion').textContent=s.question;
   const key=s.game+':'+s.index+':'+s.stage;
   if(questionIndex!==key){choiceId=null;questionIndex=key;tenDraft=10;tenEdited=false;tenPending=false;guessDraft=Math.floor(s.eligible/2);guessEdited=false;guessPending=false;$("choices").innerHTML="";}
   $('choicePrompt').textContent=s.game==='most'?'Choisis une personne':s.game==='ten'?'C’est combien maintenant ?':s.stage==='answer'?'Est-ce ton cas ? (réponse privée)':'Combien ont répondu OUI, toi compris ?';
-  const options=s.game==='most'?s.players.map(p=>[p.id,(p.avatar||'😎')+' '+p.name]):s.game==='ten'?Array.from({length:11},(_,i)=>[i,String(i)]):s.stage==='answer'?[['yes','Oui'],['no','Non']]:Array.from({length:s.eligible+1},(_,i)=>[i,String(i)]);
+  const options=s.game==='most'?s.players.map(p=>[p.id,p.name,p.avatar]):s.game==='ten'?Array.from({length:11},(_,i)=>[i,String(i)]):s.stage==='answer'?[['yes','Oui'],['no','Non']]:Array.from({length:s.eligible+1},(_,i)=>[i,String(i)]);
   if(s.game==='ten'){renderTen(s,key);}else if(s.game==='guess'&&s.stage==='estimate'){renderGuess(s,key);}else{
   $('choices').innerHTML='';
-  for(const [id,label] of options){const btn=document.createElement('button');btn.className='choice'+(choiceId===id?' selected':'');btn.textContent=label;btn.onclick=()=>{action('player:vote',{targetId:id,stage:s.stage,index:s.index},()=>{if(questionIndex!==key)return;choiceId=id;for(const b of $('choices').children)b.classList.toggle('selected',b.dataset.id===String(id));$('votedMessage').textContent='✓ Choix enregistré !'})};btn.dataset.id=String(id);$('choices').append(btn)}
+  for(const [id,label,icon] of options){const btn=document.createElement('button');btn.className='choice'+(choiceId===id?' selected':'');if(s.game==='most'){btn.classList.add('player-choice');const name=document.createElement('span');name.className='player-choice-name';name.textContent=label;btn.append(playerAvatarNode(icon),name);}else btn.textContent=label;btn.onclick=()=>{action('player:vote',{targetId:id,stage:s.stage,index:s.index},()=>{if(questionIndex!==key)return;choiceId=id;for(const b of $('choices').children)b.classList.toggle('selected',b.dataset.id===String(id));$('votedMessage').textContent='✓ Choix enregistré !'})};btn.dataset.id=String(id);$('choices').append(btn)}
   }
   $('votedMessage').textContent=choiceId!==null?'✓ Choix enregistré !':'';tick();
  }else if(s.phase==='reveal'){
@@ -103,4 +106,4 @@ socket.on('room:state',s=>{
 
 socket.on('room:closed',data=>{mobileRevealGate.reset();revealPoints=null;room=null;playerId=null;clearRemote();state=null;choiceId=null;questionIndex=-1;$('teamName').classList.add('hidden');localStorage.removeItem('qelp-player');show('join');watchAvatars();error(data?.message||'Cette soirée est terminée. Rejoins une nouvelle salle.');});
 
-socket.on('player:private',p=>{if(!state||p.index!==state.index||p.stage!==state.stage)return;if(state.phase==='voting'){choiceId=p.choice;if(state.game==='ten'){if(!tenEdited&&Number.isInteger(p.choice))tenDraft=p.choice;refreshTen();}else if(state.game==='guess'&&state.stage==='estimate'){if(!guessEdited&&Number.isInteger(p.choice))guessDraft=p.choice;refreshGuess();}else for(const b of $('choices').children)b.classList.toggle('selected',p.choice!==null&&b.dataset.id===String(p.choice));$('votedMessage').textContent=p.choice!==null?'✓ Choix enregistré !':'';}if(state.game==='guess'&&state.phase==='reveal'){revealPoints=p.points;if(mobileRevealGate.ready)renderMobileVerdict(state);}});
+socket.on('player:private',p=>{if(!state||p.index!==state.index||p.stage!==state.stage)return;if(state.phase==='voting'){choiceId=p.choice;if(state.game==='ten'){if(!tenEdited&&Number.isInteger(p.choice))tenDraft=p.choice;refreshTen();}else if(state.game==='guess'&&state.stage==='estimate'){if(!guessEdited&&Number.isInteger(p.choice))guessDraft=p.choice;refreshGuess();}else for(const b of $('choices').children)b.classList.toggle('selected',p.choice!==null&&b.dataset.id===String(p.choice));$('votedMessage').textContent=p.choice!==null?'✓ Choix enregistré !':'';}if(state.game==='guess'&&state.phase==='reveal'){revealPoints=Number.isInteger(p.roundPoints)?p.roundPoints:null;if(mobileRevealGate.ready){renderMobileVerdict(state);window.scheduleGameFit();}}});

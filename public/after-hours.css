@@ -846,3 +846,24 @@ body[data-game="guess"] #reveal:not(.hidden) .verdict-mark,body[data-game="guess
  .host-page #pairing .pair-card{width:min(100%,320px);padding:19px}
  #pairing .pairing-qr{width:min(100%,230px)}
 }
+
+/* Player stickers: a single lightweight atlas, independent of game state. */
+.player-avatar{
+ display:inline-block;flex:none;width:1.75em;height:1.75em;vertical-align:middle;
+ background-image:url('/art/player-avatars.webp');background-size:500% 600%;
+ background-position:var(--avatar-x,0%) var(--avatar-y,0%);background-repeat:no-repeat;
+}
+.player-avatar.avatar-unknown{background-image:none;color:var(--ink);font-weight:800;text-align:center;line-height:1.75em}
+.avatar-option .player-avatar{width:100%;max-width:48px;height:auto;aspect-ratio:1}
+.avatar-option{padding:5px;min-height:44px}
+.avatar-option:focus-visible{outline:2px solid var(--red);outline-offset:3px}
+.avatar-option:disabled{filter:grayscale(1)}
+.chip-avatar,.chip:nth-child(3n+2) .chip-avatar,.chip:nth-child(3n) .chip-avatar,.waiting-avatar{background:var(--cream)}
+.chip-avatar .player-avatar,.waiting-avatar .player-avatar{width:90%;height:90%}
+.player-choice{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0}
+.player-choice .player-avatar{width:36px;height:36px;background-color:var(--cream);border-radius:2px}
+.player-choice-name{min-width:0;overflow-wrap:anywhere}
+.result-top .player-avatar,#finished .final-list-name .player-avatar{width:24px;height:24px;background-color:var(--cream);border-radius:2px;vertical-align:middle}
+#finished .final-podium-avatar .player-avatar{width:clamp(28px,3vw,44px);height:clamp(28px,3vw,44px);background-color:var(--cream);border-radius:2px}
+.game-fit .choice-grid:has(> :nth-child(9)) .player-choice{gap:4px}
+.game-fit .choice-grid:has(> :nth-child(9)) .player-choice .player-avatar{width:24px;height:24px}

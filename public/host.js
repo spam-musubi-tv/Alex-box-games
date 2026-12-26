@@ -208,7 +208,7 @@ function renderVerdict(s){
    label.textContent=winners.length>1?'LES PLUS DÉSIGNÉS':winners.length?'LA PERSONNE LA PLUS DÉSIGNÉE':'AUCUN VOTE';
    value.textContent=winners.length?winners.map(r=>r.name).join(' & '):'Personne !';
    detail.textContent=winners.length?`${max} vote${max>1?'s':''}${winners.length>1?' chacun':''} · ${total} vote${total>1?'s':''} au total`:'';
-   results.innerHTML=s.results.map((r,i)=>`<div class="result ${r.votes>0&&r.votes===max?'result-leader':''}" style="--result-delay:${Math.min(i,8)*65}ms"><div class="result-top"><span>${escapeHtml(r.avatar||"😎")} ${escapeHtml(r.name)}</span><span>${r.votes} vote${r.votes>1?'s':''}</span></div><div class="bar-bg"><div class="bar" style="width:${Math.round(r.votes/(total||1)*100)}%"></div></div></div>`).join('');
+   results.innerHTML=s.results.map((r,i)=>`<div class="result ${r.votes>0&&r.votes===max?'result-leader':''}" style="--result-delay:${Math.min(i,8)*65}ms"><div class="result-top"><span>${playerAvatarMarkup(r.avatar)} ${escapeHtml(r.name)}</span><span>${r.votes} vote${r.votes>1?'s':''}</span></div><div class="bar-bg"><div class="bar" style="width:${Math.round(r.votes/(total||1)*100)}%"></div></div></div>`).join('');
  }
 }
 // Final poster: top three places, shared ranks for equal scores, then the remaining list.
@@ -233,8 +233,8 @@ function renderFinal(s){
  $('finishText').hidden=!$('finishText').textContent;
  const unit=p=>s.game==='guess'?(p.score===1?'point':'points'):(p.score===1?'vote':'votes');
  podium.hidden=!hasRanking;podium.dataset.count=String(Math.min(3,ranking.length));
- podium.innerHTML=ranking.slice(0,3).map((p,i)=>`<article class="final-podium-card final-place-${p.rank}" data-slot="${i+1}" style="--place-delay:${(Math.min(3,ranking.length)-1-i)*480}ms"><span class="final-podium-rank" aria-label="Place ${p.rank}">${String(p.rank).padStart(2,'0')}</span><div class="final-podium-info"><div class="final-podium-person"><span class="final-podium-avatar" aria-hidden="true">${escapeHtml(p.avatar||'😎')}</span><strong>${escapeHtml(p.name)}</strong></div><div class="final-podium-score"><b>${p.score}</b><span>${unit(p)}</span></div></div></article>`).join('');
- rest.hidden=ranking.length<=3;list.innerHTML=ranking.slice(3).map(p=>`<div class="final-list-row" role="listitem"><span class="final-list-rank">${String(p.rank).padStart(2,'0')}</span><span class="final-list-name">${escapeHtml(p.avatar||'😎')} ${escapeHtml(p.name)}</span><strong>${p.score} <span>${unit(p)}</span></strong></div>`).join('');
+ podium.innerHTML=ranking.slice(0,3).map((p,i)=>`<article class="final-podium-card final-place-${p.rank}" data-slot="${i+1}" style="--place-delay:${(Math.min(3,ranking.length)-1-i)*480}ms"><span class="final-podium-rank" aria-label="Place ${p.rank}">${String(p.rank).padStart(2,'0')}</span><div class="final-podium-info"><div class="final-podium-person"><span class="final-podium-avatar" aria-hidden="true">${playerAvatarMarkup(p.avatar)}</span><strong>${escapeHtml(p.name)}</strong></div><div class="final-podium-score"><b>${p.score}</b><span>${unit(p)}</span></div></div></article>`).join('');
+ rest.hidden=ranking.length<=3;list.innerHTML=ranking.slice(3).map(p=>`<div class="final-list-row" role="listitem"><span class="final-list-rank">${String(p.rank).padStart(2,'0')}</span><span class="final-list-name">${playerAvatarMarkup(p.avatar)} ${escapeHtml(p.name)}</span><strong>${p.score} <span>${unit(p)}</span></strong></div>`).join('');
 }
 function tick(){
  if(!state||state.phase!=='voting')return;
@@ -289,7 +289,7 @@ socket.on('host:state',s=>{
   show(pairing?'pairing':'lobby');$('sessionControls').classList.toggle('hidden',pairing);$('bigCode').textContent=s.code;
   updateJoin();
   $('playerCount').textContent=s.players.length;
-  $('players').innerHTML=s.players.map(p=>`<span class="chip ${p.connected?'':'offline'}"><span class="chip-avatar">${escapeHtml(p.avatar||"😎")}</span><span>${escapeHtml(p.name)}</span><i class="presence" aria-label="${p.connected?'Connecté':'Déconnecté'}"></i></span>`).join('')||'<span class="muted">La bande n’est pas encore arrivée !</span>';
+  $('players').innerHTML=s.players.map(p=>`<span class="chip ${p.connected?'':'offline'}"><span class="chip-avatar">${playerAvatarMarkup(p.avatar)}</span><span>${escapeHtml(p.name)}</span><i class="presence" aria-label="${p.connected?'Connecté':'Déconnecté'}"></i></span>`).join('')||'<span class="muted">La bande n’est pas encore arrivée !</span>';
   $('startBtn').disabled=loading||s.players.filter(p=>p.connected).length<2;
   if(!loading&&(!settingsLoaded||loadedGame!==s.game))loadGame(s.game);
  }else if(phase==='voting'){
