@@ -21,3 +21,18 @@ Ouvrir http://localhost:3000/host pour animer. Les amis scannent le QR code ou o
 
 ## Vérification
 `npm test` teste les vrais gestionnaires serveur avec un transport simulé, sans dépendances externes. Le test couvre les trois jeux, les calculs, les données publiques et la conservation des joueurs. Le test ne remplace pas un essai sur plusieurs navigateurs avec Socket.IO réel. L'installation des dépendances n'a pas abouti dans l'environnement de préparation ; aucun test visuel ou réseau réel n'a donc été effectué.
+
+## Édition alternative — After Hours
+
+Nouvelle identité conforme à la direction artistique validée : noir texturé, crème, vermillon, vert acide et illustration sérigraphique originale. Le titre de l'accueil est un vrai texte HTML ; les boutons ouvrent les mêmes routes /host et /play. Les écrans animateur, lobby, terminal de jeu, résultats, classement, mobile et télécommande ont été relookés.
+
+La nouvelle couche de présentation se trouve dans `public/after-hours.css` (chargée après `style.css` et `apero-club.css`). Les polices sont locales et leurs licences OFL figurent dans `public/fonts`. L'illustration est dans `public/art/side-eye.png`. Les fichiers d'origine (logos et favicon) sont conservés dans le projet ; l'en-tête utilise la nouvelle signature typographique. Les animations respectent la préférence de mouvement réduit.
+
+Le lancement reste identique : `npm ci`, puis `npm start`. Pour comparer les éditions sans écraser ton projet, utilise un port différent (par exemple `PORT=3001 npm start`).
+
+### Vérifications
+- `npm test` : réussi (trois jeux, scores, confidentialité des données publiques, continuité du lobby).
+- `node tests/remote.js` : réussi (appairage, commandes, reconnexion, révocation).
+- Le moteur serveur, les scripts clients, les questions, les tests et les dépendances sont inchangés. Tous les identifiants HTML utilisés par les scripts sont préservés.
+- Les mises en page comprennent des adaptations mobiles et conservent le mécanisme de mise à l'échelle existant. Le rendu réel en navigateur et les parties sur le réseau n'ont pas pu être vérifiés : le navigateur local et les dépendances npm nécessaires au lancement ne sont pas disponibles dans cet environnement. À valider après installation.
+
