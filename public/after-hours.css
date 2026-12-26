@@ -672,3 +672,17 @@ body[data-game="guess"] #reveal:not(.hidden) .verdict-mark,body[data-game="guess
 #lobby .lobby-team .lobby-team-edit:focus-visible{outline:2px solid var(--lime);outline-offset:4px}
 #lobby .lobby-team .lobby-team-edit:active{background:var(--cream);color:var(--ink)}
 @media(prefers-reduced-motion:reduce){#lobby .lobby-team .lobby-team-edit{transition:none}}
+
+
+/* Start signal: a functional LIVE dot rather than a decorative arrow. */
+#lobby .lobby-team #startBtn{
+ display:inline-flex;align-items:center;justify-content:center;gap:12px;
+ min-height:54px;padding:12px 22px;border-radius:0;
+ font-family:var(--display);font-style:italic;font-weight:700;font-size:clamp(23px,2.4vw,30px);
+ line-height:1;letter-spacing:-.015em;text-transform:uppercase;
+}
+#lobby .lobby-team #startBtn::before{
+ content:"";box-sizing:border-box;display:block;width:11px;height:11px;flex:none;
+ border:1.5px solid currentColor;border-radius:50%;background:currentColor;
+}
+#lobby .lobby-team #startBtn:disabled::before{background:transparent;opacity:.8}
