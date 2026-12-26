@@ -1089,3 +1089,62 @@ body[data-game="guess"] #reveal:not(.hidden) .verdict-mark,body[data-game="guess
  #lobby .lobby-access .lobby-code{width:100%}
  #lobby .lobby-access .qr{width:125px}
 }
+
+/* Voting stage: give the question, timer, progress and action separate breathing room. */
+.host-page.game-fit #voting:not(.hidden){
+ display:grid;
+ grid-template-columns:minmax(0,1fr);
+ justify-items:center;
+ align-content:center;
+ row-gap:0;
+ --question-kicker-space:clamp(22px,4.7vh,46px);
+ --question-timer-space:clamp(26px,5.5vh,54px);
+ --question-progress-space:clamp(18px,3.3vh,32px);
+ --question-meter-space:clamp(8px,1.3vh,13px);
+ --question-action-space:clamp(18px,3.7vh,36px);
+}
+.host-page.game-fit #voting > .round-heading{margin:0 0 var(--question-kicker-space)}
+.host-page.game-fit #voting > .question-title{
+ width:100%;max-width:1280px;
+ margin:0 0 var(--question-timer-space);
+ line-height:1.04;
+ text-wrap:balance;
+}
+.host-page.game-fit #voting > .timer{margin:0 0 var(--question-progress-space)}
+.host-page.game-fit #voting > .vote-count{margin:0 0 var(--question-meter-space)}
+.host-page.game-fit #voting > .meter{
+ width:min(520px,100%);max-width:100%;
+ margin:0 0 var(--question-action-space);
+}
+.host-page.game-fit #voting > .control-row{width:100%;margin:0}
+.host-page.game-fit #voting > .control-row > .btn{margin-bottom:0}
+
+@media(max-width:600px){
+ .host-page.game-fit #voting:not(.hidden){
+  --question-kicker-space:clamp(16px,3.2vh,26px);
+  --question-timer-space:clamp(20px,4vh,32px);
+  --question-progress-space:clamp(14px,2.7vh,23px);
+  --question-meter-space:9px;
+  --question-action-space:clamp(17px,3vh,26px);
+ }
+ .host-page.game-fit #voting > .question-title{line-height:1.08}
+ .host-page.game-fit #voting > .meter{width:min(440px,92%)}
+}
+@media(max-height:650px){
+ .host-page.game-fit #voting:not(.hidden){
+  --question-kicker-space:clamp(12px,3vh,21px);
+  --question-timer-space:clamp(14px,3.7vh,25px);
+  --question-progress-space:clamp(10px,2.3vh,16px);
+  --question-meter-space:7px;
+  --question-action-space:clamp(12px,2.7vh,19px);
+ }
+}
+@media(max-height:480px){
+ .host-page.game-fit #voting > .question-title{
+  font-size:clamp(1.45rem,min(6vw,7.5vh),3.5rem)!important;
+ }
+ .host-page.game-fit #voting > .timer{
+  width:clamp(58px,15vh,78px);height:clamp(58px,15vh,78px);
+  font-size:clamp(30px,8vh,44px);border-width:4px;
+ }
+}
