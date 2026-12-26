@@ -839,3 +839,15 @@ body[data-game="guess"] #reveal:not(.hidden) .verdict-mark,body[data-game="guess
  #pairing .pairing-footer .control-row{justify-content:flex-start;flex:1 1 100%;flex-direction:row}
  #pairing .pairing-footer .btn.secondary{flex:1 1 auto}
 }
+
+
+/* Center the hero itself in the available viewport; the controls sit below it. */
+@media (min-width:781px) and (min-height:760px){
+ .host-page #pairing{
+  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:1fr auto 1fr;
+  align-content:stretch;align-items:stretch;justify-content:stretch;gap:0;
+  padding:clamp(12px,2vw,24px) 0;
+ }
+ .host-page #pairing .pairing-layout{grid-row:2;align-self:center;min-width:0}
+ .host-page #pairing .pairing-footer{grid-row:3;align-self:start;margin-top:clamp(22px,3vw,42px)}
+}
