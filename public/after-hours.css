@@ -686,3 +686,6 @@ body[data-game="guess"] #reveal:not(.hidden) .verdict-mark,body[data-game="guess
  border:1.5px solid currentColor;border-radius:50%;background:currentColor;
 }
 #lobby .lobby-team #startBtn:disabled::before{background:transparent;opacity:.8}
+
+/* Suppress any legacy arrow still present in the start button markup. */
+#lobby #startBtn .button-icon-arrow{display:none!important}
