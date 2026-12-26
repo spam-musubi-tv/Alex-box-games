@@ -11,7 +11,7 @@ const playerAvatarKeys = [
 const playerAvatarNames = [
   "Diable", "Cowboy", "Étoiles", "Clown", "Nuage",
   "Cochon", "Panda", "Hamster", "Licorne", "Tigre",
-  "Coupes", "Martini", "Bière", "Vin", "Cocktail",
+  "Champagne", "Martini", "Bière", "Vin", "Cocktail",
   "Onigiri", "Baguette", "Sushi", "Pizza", "Burger",
   "Couronne", "Bague", "Boule disco", "Diamant", "Rouge à lèvres",
   "Mahjong", "Enveloppe rouge", "Lanterne", "Éventail", "Dragon"
