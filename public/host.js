@@ -158,7 +158,7 @@ function loadCue(name){
  if(cueLoads.has(name))return cueLoads.get(name);
  if(!audioContext)return Promise.resolve(null);
  const context=audioContext;
- const pending=fetch('/sounds/'+cueFiles[name]+'.mp3').then(response=>{
+ const pending=fetch('/sounds/'+cueFiles[name]+'.mp3?v=4').then(response=>{
   if(!response.ok)throw Error('Sound unavailable');
   return response.arrayBuffer();
  }).then(data=>context.decodeAudioData(data)).then(buffer=>{
@@ -186,8 +186,8 @@ function fadeCue(cue){
   const t=audioContext.currentTime;
   cue.gain.gain.cancelScheduledValues(t);
   cue.gain.gain.setValueAtTime(cue.gain.gain.value,t);
-  cue.gain.gain.linearRampToValueAtTime(0,t+.045);
-  cue.source.stop(t+.05);
+  cue.gain.gain.linearRampToValueAtTime(0,t+.18);
+  cue.source.stop(t+.19);
  }catch{}
 }
 function stopAllSounds(){
@@ -195,19 +195,21 @@ function stopAllSounds(){
  for(const cue of activeCues)fadeCue(cue);
 }
 function stopTick(){stopCue('tick');}
-function playCue(name,valid=()=>true){
+function playCue(name,valid=()=>true,offsetAtStart=()=>0){
  if(!soundEnabled||audioContext?.state!=='running')return;
  const version=audioVersion,cueVersion=cueVersions.get(name)||0,requested=performance.now();
  const start=buffer=>{
   if(!buffer||!soundEnabled||audioContext?.state!=='running'||audioVersion!==version||
      (cueVersions.get(name)||0)!==cueVersion||performance.now()-requested>450||!valid())return;
   try{
+   const offset=Math.max(0,offsetAtStart());
+   if(offset>=buffer.duration)return;
    const source=audioContext.createBufferSource(),gain=audioContext.createGain();
    source.buffer=buffer;gain.gain.value=.85;
    source.connect(gain);gain.connect(audioContext.destination);
    const cue={name,source,gain,stopping:false};activeCues.add(cue);
    source.onended=()=>{activeCues.delete(cue);source.disconnect();gain.disconnect();};
-   source.start();
+   source.start(0,offset);
   }catch{}
  };
  if(cueBuffers.has(name))start(cueBuffers.get(name));
@@ -222,13 +224,23 @@ document.addEventListener('click',unlockAudio);
 document.addEventListener('keydown',unlockAudio);
 $('soundBtn').onclick=()=>{
  soundEnabled=!soundEnabled;localStorage.setItem('qelp-sound',soundEnabled?'on':'off');
- updateSound();if(soundEnabled)unlockAudio();else stopAllSounds();publishRemote();
+ updateSound();if(soundEnabled){unlockAudio();lastTick=null;tick();}else stopAllSounds();publishRemote();
 };
-function playTick(){
+// The countdown is one five-second phrase, not five repeated samples.
+function playCountdown(round){
  stopTick();
- playCue('tick',()=>state?.phase==='voting'&&state.deadline>Date.now());
+ stopCue('round');
+ const sameRound=()=>state?.phase==='voting'&&state.code===round.code&&state.index===round.index&&state.stage===round.stage&&state.deadline===round.deadline&&round.deadline>Date.now();
+ playCue('tick',sameRound,()=>5-(round.deadline-Date.now())/1000);
 }
-function playRevealImpact(){stopTick();playCue('reveal',()=>state?.phase==='reveal');}
+function playRevealImpact(round){
+ stopTick();stopCue('round');
+ // The main hit of the new cue is 1.25s in, aligned with the visual verdict.
+ const delay=Number.isFinite(round.revealDelay)?Math.max(0,Math.min(1250,round.revealDelay)):1250;
+ const started=performance.now();
+ playCue('reveal',()=>state?.phase==='reveal'&&state.code===round.code&&state.index===round.index&&state.stage===round.stage,
+  ()=>1.25-delay/1000+(performance.now()-started)/1000);
+}
 function soundTransition(previous,next){
  if(!previous||previous.code!==next.code){
   lastArrival=-Infinity;stopAllSounds();return;
@@ -236,16 +248,18 @@ function soundTransition(previous,next){
  if(next.phase==='lobby'&&previous.phase!=='lobby'){stopAllSounds();lastArrival=-Infinity;}
  if(next.phase==='lobby'&&previous.phase==='lobby'){
   const known=new Set(previous.players.map(p=>p.id));
-  if(next.players.some(p=>p.connected&&!known.has(p.id))&&performance.now()-lastArrival>=250){
+  // One complete cue for a burst of simultaneous arrivals, never layered into noise.
+  if(next.players.some(p=>p.connected&&!known.has(p.id))&&performance.now()-lastArrival>=1600){
    lastArrival=performance.now();
    playCue('arrival',()=>state?.phase==='lobby'&&state.code===next.code);
   }
  }
  if(next.phase==='voting'&&(previous.phase!=='voting'||previous.index!==next.index||previous.stage!==next.stage)){
-  stopTick();lastTick=null;
-  playCue('round',()=>state?.phase==='voting'&&state.code===next.code&&state.index===next.index&&state.stage===next.stage);
+  stopTick();stopCue('arrival');stopCue('reveal');stopCue('round');stopCue('podium');lastTick=null;
+  if(next.deadline-Date.now()>5000)playCue('round',()=>state?.phase==='voting'&&state.code===next.code&&state.index===next.index&&state.stage===next.stage);
  }
  if(next.phase==='finished'&&previous.phase!=='finished'){
+  stopCue('reveal');stopCue('round');stopTick();
   playCue('podium',()=>state?.phase==='finished'&&state.code===next.code);
  }
 }
@@ -307,8 +321,8 @@ function tick(){
  if(!state||state.phase!=='voting')return;
  const remaining=Math.max(0,Math.ceil((state.deadline-Date.now())/1000));$('timer').textContent=remaining;
  $('timer').classList.toggle('urgent',remaining>0&&remaining<=5);
- const key=`${state.code}:${state.index}:${state.deadline}:${remaining}`;
- if(remaining>0&&remaining<=5&&key!==lastTick){lastTick=key;playTick()}
+ const key=`${state.code}:${state.index}:${state.stage}:${state.deadline}`;
+ if(remaining>0&&remaining<=5&&key!==lastTick){lastTick=key;playCountdown(state)}
 }
 setInterval(tick,250);
 // Team name dialog: keep edits in the game UI and wait for server confirmation.
@@ -372,10 +386,11 @@ socket.on('host:state',s=>{
   $('nextBtn').textContent=s.index+1>=s.total?'Voir le classement final':'Question suivante →';
   revealGate.update(s,()=>{
     verdictSignature=null;$('revealOutcome').hidden=true;$('revealSuspense').hidden=false;$('nextBtn').disabled=true;
+    if(previous?.phase==='voting'&&previous.code===s.code&&previous.index===s.index)playRevealImpact(s);
   },()=>{
     if(!state||state.phase!=='reveal')return;
     renderVerdict(state);$('revealSuspense').hidden=true;$('revealOutcome').hidden=false;$('nextBtn').disabled=false;
-    if(previous?.phase==='voting'&&previous.code===s.code&&previous.index===s.index)playRevealImpact();window.scheduleGameFit();
+    window.scheduleGameFit();
   });
   if(revealGate.ready)renderVerdict(s);
   show('reveal');
