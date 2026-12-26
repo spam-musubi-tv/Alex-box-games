@@ -693,3 +693,98 @@ body[data-game="guess"] #reveal:not(.hidden) .verdict-mark,body[data-game="guess
 /* Live game header: keep only return, sound and the room code. */
 .host-page.game-fit #sessionControls #editTeamBtn,
 .host-page.game-fit #sessionControls #globalNewPartyBtn{display:none!important}
+
+
+/* Guess reveal on phones: the collective answer, then the personal round score. */
+.player-page[data-game="guess"] #mobileRevealOutcome .mobile-verdict-label,
+.player-page[data-game="guess"] #mobileRevealOutcome .mobile-verdict-hint,
+.player-page[data-game="guess"] #mobileRevealOutcome .mobile-verdict-next{display:none}
+.player-page[data-game="guess"] #mobileWinner{
+ display:inline-block;max-width:100%;margin:16px auto 10px!important;
+ padding:.14em .29em .05em;font-size:clamp(3.5rem,16vw,5.8rem)!important;
+ line-height:.9;white-space:normal;
+}
+.player-page #mobileRoundPoints{
+ color:var(--cream);font-family:var(--display);font-style:italic;font-weight:700;
+ font-size:clamp(1.7rem,8vw,2.7rem);line-height:1;margin:7px 0 0;
+}
+
+/* Finale — approved dark poster, using the original palette and type. */
+.host-page.final-stage>.wrap{max-width:1512px;padding:20px clamp(18px,4.8vw,72px) 25px}
+.host-page.final-stage #sessionControls #backLobbyBtn,.host-page.final-stage #sessionControls #soundBtn{display:none!important}
+.host-page.final-stage .topbar{margin-bottom:0;padding-bottom:15px}
+.host-page.game-fit #finished.final-poster{
+ box-sizing:border-box;width:100%;max-width:none;text-align:left;color:var(--cream);
+ background:transparent;padding:0;border:0;border-radius:0;margin:0 auto;
+}
+#finished [hidden]{display:none!important}
+#finished .final-hero{display:grid;grid-template-columns:1.08fr .92fr;align-items:center;gap:clamp(15px,4vw,70px);padding:clamp(25px,3vw,45px) 0 25px;min-width:0}
+#finished .final-copy{min-width:0}
+.host-page.game-fit #finished .final-copy .eyebrow{font-size:12px;letter-spacing:.12em;font-weight:700;text-transform:uppercase;margin:0 0 13px;color:var(--lime)}
+.host-page.game-fit #finished .final-copy h1{font-family:var(--poster);font-weight:400;font-size:clamp(3.2rem,7.3vw,7.5rem);line-height:.83;letter-spacing:-.018em;display:flex;align-items:flex-start;flex-direction:column;gap:.13em;margin:0;color:var(--cream)}
+.host-page.game-fit #finished .final-copy h1>span{white-space:nowrap}
+.host-page.game-fit #finished .final-copy h1 .accent{display:inline-block;background:var(--red);color:var(--ink);padding:.12em .14em .04em;transform:rotate(-2.1deg);box-shadow:none}
+#finished .final-copy p{margin:18px 0 0;font-weight:700;font-size:clamp(16px,1.6vw,23px);color:var(--cream)}
+#finished .final-art{display:flex;align-items:center;justify-content:center;min-width:0}
+#finished .final-art img{display:block;width:100%;height:auto;max-height:225px;object-fit:contain;filter:drop-shadow(4px 5px 0 #0002)}
+#finished .final-podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:clamp(10px,1.3vw,20px);padding:5px 4px 5px 0;min-width:0}
+#finished .final-podium[data-count="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+#finished .final-podium[data-count="1"]{grid-template-columns:minmax(0,1fr);max-width:430px;width:100%;margin-inline:auto}
+#finished .final-podium-card{--fill:var(--red);--height:151px;box-sizing:border-box;min-height:var(--height);background:var(--fill);color:var(--ink);display:flex;flex-direction:column;justify-content:space-between;gap:10px;min-width:0;padding:16px 21px 17px;border:1px solid var(--ink);box-shadow:4px 4px 0 var(--cream);text-align:left}
+#finished .final-podium-card[data-slot="1"]{order:2}
+#finished .final-podium-card[data-slot="2"]{order:1}
+#finished .final-podium-card[data-slot="3"]{order:3}
+#finished .final-podium-card.final-place-1{--fill:var(--lime);--height:223px}
+#finished .final-podium-card.final-place-2{--fill:var(--cream);--height:183px;box-shadow:4px 4px 0 var(--red)}
+#finished .final-podium-rank{font-family:var(--poster);font-weight:400;line-height:.76;font-size:clamp(56px,8.4vw,110px);font-variant-numeric:tabular-nums;letter-spacing:-.04em}
+#finished .final-podium-info{display:flex;justify-content:space-between;align-items:flex-end;gap:7px;min-width:0}
+#finished .final-podium-person{display:flex;align-items:center;gap:8px;min-width:0;max-width:100%}
+#finished .final-podium-person strong{min-width:0;font-family:var(--display);font-weight:700;font-style:italic;text-transform:uppercase;font-size:clamp(22px,2.65vw,38px);line-height:1;overflow-wrap:anywhere;letter-spacing:-.015em}
+#finished .final-podium-avatar{flex:none;font-size:clamp(15px,1.85vw,24px);line-height:1;font-style:normal}
+#finished .final-podium-score{display:flex;flex-direction:column;align-items:flex-end;flex:none;line-height:.9;white-space:nowrap}
+#finished .final-podium-score b{font-family:var(--poster);font-size:clamp(27px,4vw,53px);font-weight:400;font-variant-numeric:tabular-nums}
+#finished .final-podium-score span{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-top:3px}
+#finished .final-rest{border-top:1px solid var(--dark-line);margin-top:24px;padding-top:12px}
+#finished .final-rest h2{color:var(--cream);font-family:var(--poster);font-weight:400;text-transform:uppercase;margin:0 0 7px;font-size:clamp(24px,2.4vw,34px);line-height:.95}
+.host-page.game-fit #finished #leaderboard{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 27px;max-width:none;margin:0}
+#finished .final-list-row{display:flex;align-items:center;gap:12px;min-width:0;min-height:42px;border-bottom:1px solid #f2e6d230;padding:5px 0;color:var(--cream)}
+#finished .final-list-rank{font-family:var(--poster);font-size:26px;line-height:1;min-width:25px;flex:none}
+#finished .final-list-name{font-weight:700;font-size:15px;flex:1;min-width:0;overflow-wrap:anywhere}
+#finished .final-list-row strong{flex:none;white-space:nowrap;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+#finished .final-list-row strong span{font-size:.85em;font-weight:500}
+#finished .final-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:20px}
+.host-page.game-fit #finished .final-actions .btn{font-family:var(--display);font-weight:700;font-style:italic;font-size:24px;line-height:1;text-transform:uppercase;border:1px solid var(--cream);border-radius:0;box-shadow:none;padding:12px 20px;display:inline-flex;align-items:center;justify-content:center;min-height:46px}
+.host-page.game-fit #finished .final-actions .btn.primary{background:var(--lime);border-color:var(--lime);color:var(--ink)}
+.host-page.game-fit #finished .final-actions .btn.secondary{background:transparent;color:var(--cream)}
+.host-page.game-fit #finished .final-actions .btn:hover:not(:disabled){background:var(--cream);color:var(--ink);border-color:var(--cream);transform:none}
+#finished.final-no-ranking .final-hero{min-height:clamp(280px,60vh,570px)}
+#finished.final-animate .final-podium-card{animation:final-place-reveal .4s cubic-bezier(.15,.83,.25,1) both;animation-delay:var(--place-delay,0ms)}
+#finished.final-animate .final-rest{animation:final-list-reveal .35s 1.48s both}
+@keyframes final-place-reveal{from{opacity:0;transform:translateY(12px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes final-list-reveal{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+@media(max-width:900px){
+ .host-page.game-fit #finished .final-copy h1{font-size:clamp(45px,9vw,76px)}
+ #finished .final-art img{max-height:190px}
+ #finished .final-podium-info{flex-direction:column;align-items:flex-start}
+ #finished .final-podium-score{align-items:flex-start}
+ #finished .final-podium-card{padding:14px 12px;--height:150px}
+ #finished .final-podium-card.final-place-1{--height:210px}
+ #finished .final-podium-card.final-place-2{--height:172px}
+}
+@media(max-width:600px){
+ .host-page.final-stage>.wrap{padding:14px 16px 25px}
+ #finished .final-hero{grid-template-columns:1fr;gap:14px;padding:25px 0 15px}
+ .host-page.game-fit #finished .final-copy h1{font-size:clamp(40px,12.4vw,75px)}
+ #finished .final-art img{max-height:145px;max-width:78%}
+ #finished .final-podium,#finished .final-podium[data-count]{display:grid;grid-template-columns:1fr;gap:9px;max-width:none}
+ #finished .final-podium-card[data-slot]{order:initial;min-height:0;display:grid;grid-template-columns:60px minmax(0,1fr);align-items:end;gap:10px;padding:11px}
+ #finished .final-podium-rank{font-size:58px}
+ #finished .final-podium-info{flex-direction:row;align-items:center}
+ #finished .final-podium-person strong{font-size:clamp(19px,5.4vw,24px)}
+ #finished .final-podium-score{align-items:flex-end}
+ #finished .final-podium-score b{font-size:clamp(27px,7vw,33px)}
+ .host-page.game-fit #finished #leaderboard{grid-template-columns:1fr}
+ .host-page.game-fit #finished .final-actions .btn{flex:1 1 152px;font-size:21px;padding:10px 12px}
+ #finished.final-no-ranking .final-hero{min-height:0}
+}
+@media(prefers-reduced-motion:reduce){#finished.final-animate .final-podium-card,#finished.final-animate .final-rest{animation:none}}

@@ -105,7 +105,7 @@ $('importFile').onchange=async e=>{try{const data=JSON.parse(await e.target.file
 $('newPartyBtn').onclick=newParty;$('freshBtn').onclick=newParty;$('globalNewPartyBtn').onclick=newParty;
 $('backLobbyBtn').onclick=()=>{if(confirm('Arrêter la partie en cours et revenir à la salle d’attente ? Les votes et le classement seront remis à zéro, mais les joueurs restent connectés.'))action('host:reset')};
 
-function show(section){for(const id of sections)$(id).classList.toggle('hidden',id!==section);window.fitGame(section, ['voting','reveal','finished'].includes(section))}
+function show(section){for(const id of sections)$(id).classList.toggle('hidden',id!==section);window.fitGame(section, ['voting','reveal'].includes(section));if(section==='finished')document.body.classList.add('game-fit');document.body.classList.toggle('final-stage',section==='finished');}
 function error(message){$('error').textContent=message;$('error').classList.remove('hidden');setTimeout(()=>$('error').classList.add('hidden'),5000)}
 function action(event,data={},callback=()=>{}) {socket.emit(event,data,response=>{if(!response?.ok){if(event==='host:settings'){startPending=false;publishRemote();}error(response?.error||'Une erreur est survenue.');}else callback(response)})}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -211,6 +211,31 @@ function renderVerdict(s){
    results.innerHTML=s.results.map((r,i)=>`<div class="result ${r.votes>0&&r.votes===max?'result-leader':''}" style="--result-delay:${Math.min(i,8)*65}ms"><div class="result-top"><span>${escapeHtml(r.avatar||"😎")} ${escapeHtml(r.name)}</span><span>${r.votes} vote${r.votes>1?'s':''}</span></div><div class="bar-bg"><div class="bar" style="width:${Math.round(r.votes/(total||1)*100)}%"></div></div></div>`).join('');
  }
 }
+// Final poster: top three places, shared ranks for equal scores, then the remaining list.
+let finalSignature=null,finalKey=null;
+function finalRanking(players,scores){
+ const ranked=players.map(p=>({name:p.name,avatar:p.avatar,id:p.id,score:scores[p.id]||0})).sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name,'fr')||String(a.id).localeCompare(String(b.id)));
+ let rank=0;
+ return ranked.map((p,i)=>{if(i===0||p.score!==ranked[i-1].score)rank=i+1;return {...p,rank};});
+}
+function renderFinal(s){
+ const ranking=s.game==='ten'?[]:finalRanking(s.players,s.allTime||{});
+ const key=JSON.stringify([s.code,s.game,s.index]);const signature=JSON.stringify([key,ranking]);
+ if(signature===finalSignature)return;
+ const animate=key!==finalKey;finalKey=key;finalSignature=signature;
+ const section=$('finished'),podium=$('finalPodium'),rest=$('finalRest'),list=$('leaderboard');
+ const hasRanking=ranking.length>0;
+ section.classList.toggle('final-no-ranking',!hasRanking);section.classList.toggle('final-animate',animate&&hasRanking);
+ $('finalGameName').textContent=names[s.game]||'Fin de la partie';
+ $('finalTitleLine').textContent=hasRanking?'LES COMPTES':'PARTIE';
+ $('finalTitleAccent').textContent=hasRanking?'SONT FAITS.':'TERMINÉE.';
+ $('finishText').textContent=s.game==='ten'?'Merci pour vos notes !':s.game==='guess'?'':s.game==='most'?'':'Fin de la partie.';
+ $('finishText').hidden=!$('finishText').textContent;
+ const unit=p=>s.game==='guess'?(p.score===1?'point':'points'):(p.score===1?'vote':'votes');
+ podium.hidden=!hasRanking;podium.dataset.count=String(Math.min(3,ranking.length));
+ podium.innerHTML=ranking.slice(0,3).map((p,i)=>`<article class="final-podium-card final-place-${p.rank}" data-slot="${i+1}" style="--place-delay:${(Math.min(3,ranking.length)-1-i)*480}ms"><span class="final-podium-rank" aria-label="Place ${p.rank}">${String(p.rank).padStart(2,'0')}</span><div class="final-podium-info"><div class="final-podium-person"><span class="final-podium-avatar" aria-hidden="true">${escapeHtml(p.avatar||'😎')}</span><strong>${escapeHtml(p.name)}</strong></div><div class="final-podium-score"><b>${p.score}</b><span>${unit(p)}</span></div></div></article>`).join('');
+ rest.hidden=ranking.length<=3;list.innerHTML=ranking.slice(3).map(p=>`<div class="final-list-row" role="listitem"><span class="final-list-rank">${String(p.rank).padStart(2,'0')}</span><span class="final-list-name">${escapeHtml(p.avatar||'😎')} ${escapeHtml(p.name)}</span><strong>${p.score} <span>${unit(p)}</span></strong></div>`).join('');
+}
 function tick(){
  if(!state||state.phase!=='voting')return;
  const remaining=Math.max(0,Math.ceil((state.deadline-Date.now())/1000));$('timer').textContent=remaining;
@@ -254,6 +279,7 @@ $('teamNameForm').addEventListener('submit',e=>{
 });
 socket.on('host:state',s=>{
  if(!roomOpened)return;
+ if(s.phase!=='finished'){finalSignature=null;finalKey=null;}
  if(teamDialog.open&&teamEditCode!==s.code)closeTeamDialog();
  $('teamName').textContent=s.teamName||'La team du soir !';
  state=s;if(s.phase!=='lobby'||($('gameIntro').open&&$('gameIntro').dataset.game!==s.game))closeIntro();syncIntro();document.body.dataset.game=s.game;const phase=s.phase;if(phase!=='reveal'){revealGate.reset();verdictSignature=null;}if(phase!=='voting'){stopTick();lastTick=null;}
@@ -287,9 +313,7 @@ socket.on('host:state',s=>{
   if(revealGate.ready)renderVerdict(s);
   show('reveal');
  }else if(phase==='finished'){
-  show('finished');const ranking=s.players.map(p=>({name:p.name,avatar:p.avatar,score:s.allTime[p.id]||0})).sort((a,b)=>b.score-a.score);
-  $('finishText').textContent=s.game==='ten'?'Merci pour vos notes !':s.game==='guess'?'Qui connaît le mieux ses amis ?':'Voici les personnes les plus désignées ce soir.';
-  $('leaderboard').innerHTML=s.game==='ten'?'':ranking.map((r,i)=>`<div class="end-item"><span><span class="end-rank">${i+1}</span> ${escapeHtml(r.avatar||"😎")} ${escapeHtml(r.name)}</span><b>${r.score} ${s.game==='guess'?'pts':'vote'+(r.score>1?'s':'')}</b></div>`).join('');
+  renderFinal(s);show('finished');
  }
  window.scheduleGameFit();previousPhase=phase;publishRemote();
 });
