@@ -443,3 +443,14 @@ body[data-game="guess"] #reveal:not(.hidden) .verdict-mark,body[data-game="guess
  #lobby #gamePicker .game-option{grid-template-columns:72px minmax(0,1fr)}
 }
 .host-page #lobby>.two-col>.lobby-team.panel:first-child>.lobby-launch:last-child{margin-top:auto!important}
+
+/* After Hours wordmark: the favicon lives inside the O of BOX. */
+.wordmark-main{white-space:nowrap}
+.wordmark-letter{
+ position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
+ clip:rect(0,0,0,0);white-space:nowrap;border:0;
+}
+.wordmark-eye{
+ width:.70em;height:.70em;display:inline-block;vertical-align:-.025em;
+ margin-inline:.025em;transform:rotate(3deg);overflow:visible;
+}
