@@ -788,3 +788,54 @@ body[data-game="guess"] #reveal:not(.hidden) .verdict-mark,body[data-game="guess
  #finished.final-no-ranking .final-hero{min-height:0}
 }
 @media(prefers-reduced-motion:reduce){#finished.final-animate .final-podium-card,#finished.final-animate .final-rest{animation:none}}
+
+
+/* Private host access: same asymmetric editorial layout as the home page. */
+.host-page #pairing{
+ display:flex;flex-direction:column;justify-content:center;align-items:stretch;
+ width:100%;min-height:0;gap:clamp(22px,4vw,48px);padding:clamp(22px,4vw,56px) 0;
+ text-align:left;
+}
+.host-page #pairing .pairing-layout{
+ display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.8fr);
+ align-items:center;gap:clamp(25px,5.5vw,82px);padding-inline:clamp(0px,2.4vw,35px);
+}
+#pairing .pairing-copy{min-width:0}
+.host-page #pairing .pairing-copy h1{
+ display:flex;flex-direction:column;align-items:flex-start;gap:.12em;margin:0 0 25px;
+ font-family:var(--poster);font-weight:400;font-size:clamp(3.5rem,9vw,9rem);
+ line-height:.83;letter-spacing:-.018em;color:var(--cream);
+}
+.host-page #pairing .pairing-copy h1>span{display:block;white-space:nowrap}
+.host-page #pairing .pairing-copy h1 .accent{padding:.10em .13em .03em;transform:rotate(-2.2deg)}
+.host-page #pairing .pairing-copy p{
+ max-width:32ch;margin:0;color:var(--cream);font-size:clamp(17px,2vw,26px);font-weight:400;line-height:1.35;
+}
+.host-page #pairing .pair-card{
+ box-sizing:border-box;justify-self:center;width:min(100%,360px);padding:clamp(18px,2.5vw,30px);
+ background:var(--cream);color:var(--ink);border:1px solid var(--cream);border-radius:0;
+ box-shadow:5px 5px 0 var(--red);gap:13px;text-align:center;
+}
+#pairing .pair-card strong{font-family:var(--display);font-style:italic;font-size:clamp(25px,3vw,34px);line-height:1;text-transform:uppercase;letter-spacing:-.015em}
+#pairing .pairing-qr{width:min(100%,clamp(186px,21vw,264px));aspect-ratio:1;display:grid;place-items:center;background:transparent}
+#pairing .pair-card #remoteQr{display:block;width:100%;height:auto;aspect-ratio:1;max-width:100%;background:#fff;border-radius:0;image-rendering:auto}
+#pairing .pair-card #remoteQr[hidden]{display:none!important}
+#pairing .pair-card small{font-size:13px;line-height:1.35;color:var(--ink)}
+#pairing .pairing-footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;border-top:1px solid var(--dark-line);padding:17px 0 0;margin-inline:clamp(0px,2.4vw,35px)}
+#pairing #pairStatus{display:flex;align-items:center;gap:9px;min-width:0;max-width:none;flex:1 1 270px;margin:0;font-size:14px;color:var(--cream);line-height:1.35}
+#pairing #pairStatus::before{content:"";box-sizing:border-box;display:block;width:10px;height:10px;flex:none;border:1px solid var(--lime);border-radius:50%;background:var(--lime)}
+#pairing:has(#remoteQr[hidden]) #pairStatus::before{background:transparent}
+#pairing .pairing-footer .control-row{display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:10px;margin:0}
+#pairing .pairing-footer .btn.secondary{margin:0;min-height:47px;padding:11px 15px;border:1px solid var(--cream);border-radius:0;background:transparent;color:var(--cream);box-shadow:none;font-family:var(--display);font-size:clamp(19px,1.9vw,24px);font-style:italic;font-weight:700;line-height:1;text-transform:uppercase}
+#pairing .pairing-footer .btn.secondary:hover:not(:disabled){background:var(--cream);color:var(--ink);transform:none}
+@media (max-width:780px){
+ .host-page #pairing{padding:22px 0;gap:26px}
+ .host-page #pairing .pairing-layout{grid-template-columns:1fr;padding:0;gap:24px}
+ .host-page #pairing .pairing-copy h1{font-size:clamp(3.15rem,15.2vw,6.6rem);margin-bottom:18px}
+ .host-page #pairing .pairing-copy p{font-size:clamp(16px,4vw,21px)}
+ .host-page #pairing .pair-card{width:min(100%,320px);padding:19px}
+ #pairing .pairing-qr{width:min(100%,230px)}
+ #pairing .pairing-footer{margin:0;gap:13px}
+ #pairing .pairing-footer .control-row{justify-content:flex-start;flex:1 1 100%;flex-direction:row}
+ #pairing .pairing-footer .btn.secondary{flex:1 1 auto}
+}
