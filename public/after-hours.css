@@ -931,3 +931,31 @@ body[data-game="guess"] #reveal:not(.hidden) .verdict-mark,body[data-game="guess
  .player-page #join .join-fields{grid-template-columns:minmax(0,1fr);gap:13px;margin-bottom:20px}
  .player-page #join .avatar-picker{gap:6px}
 }
+
+/* Join CTA — use the same graphic signal as the lobby launch button. */
+.player-page #join .join-actions #joinBtn{
+ display:flex;align-items:center;justify-content:center;gap:12px;
+ min-width:0;min-height:64px;padding:14px 12px;
+ border:1px solid var(--lime);border-radius:0;box-shadow:none;
+ background:var(--lime);color:var(--ink);
+ font-family:var(--display);font-style:italic;font-weight:700;
+ font-size:clamp(23px,6.8vw,32px);line-height:1;letter-spacing:-.015em;
+ text-transform:uppercase;text-align:center
+}
+.player-page #join #joinBtn::before{
+ content:"";display:block;box-sizing:border-box;flex:none;
+ width:11px;height:11px;border:1.5px solid currentColor;
+ border-radius:50%;background:currentColor
+}
+.player-page #join #joinBtn:disabled::before{background:transparent}
+@media(hover:hover){
+ .player-page #join .join-actions #joinBtn:hover:not(:disabled){
+  background:var(--ink);border-color:var(--lime);color:var(--lime);transform:none
+ }
+}
+.player-page #join #joinBtn:focus-visible{outline:2px solid var(--red);outline-offset:3px}
+.player-page #join #joinBtn:active:not(:disabled){transform:translateY(1px)}
+@media(prefers-reduced-motion:reduce){
+ .player-page #join #joinBtn{transition:none}
+ .player-page #join #joinBtn:active:not(:disabled){transform:none}
+}
