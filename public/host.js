@@ -345,6 +345,9 @@ function renderVoteAvatars(s){
   resetVoteAvatars();meter.hidden=false;return;
  }
  const count=Math.max(0,Math.min(30,s.eligible||0));
+ // Reserve all slots from the start. At 16+ players, balance two desktop rows.
+ strip.dataset.density=count<=8?'large':count<=15?'compact':'dense';
+ strip.style.setProperty('--vote-cols',String(count>15?Math.ceil(count/2):Math.max(1,count)));
  const round=JSON.stringify([s.code,s.game,s.index,s.stage]);
  const fresh=round!==voteAvatarRound;
  if(fresh||strip.children.length!==count){

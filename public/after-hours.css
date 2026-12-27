@@ -1248,10 +1248,10 @@ body[data-game="guess"] #reveal:not(.hidden) .verdict-mark,body[data-game="guess
 
 /* Live participation: one sticker per submitted response, replacing the meter. */
 .host-page #voting > .vote-avatars{
- --vote-slot:clamp(36px,4.2vw,52px);
+ --vote-slot:clamp(40px,4.6vw,56px);--vote-gap:9px;--vote-cols:8;
  display:flex;flex-wrap:wrap;justify-content:center;align-items:center;
- gap:8px;
- width:min(820px,100%);max-width:100%;
+ gap:var(--vote-gap);
+ width:min(100%,calc(var(--vote-cols) * var(--vote-slot) + (var(--vote-cols) - 1) * var(--vote-gap)));max-width:100%;
  margin:0 auto var(--question-action-space,24px);
 }
 .host-page #voting > .vote-avatars[hidden],
@@ -1271,16 +1271,21 @@ body[data-game="guess"] #reveal:not(.hidden) .verdict-mark,body[data-game="guess
  from{opacity:.3;transform:translateY(6px) scale(.8)}
  to{opacity:1;transform:translateY(0) scale(1)}
 }
-.host-page #voting > .vote-avatars:has(> :nth-child(13)){
- --vote-slot:clamp(30px,3.8vw,42px);gap:7px;
+.host-page #voting > .vote-avatars[data-density="compact"]{
+ --vote-slot:clamp(32px,3.8vw,42px);--vote-gap:7px;
+}
+.host-page #voting > .vote-avatars[data-density="dense"]{
+ --vote-slot:clamp(28px,3.2vw,36px);--vote-gap:6px;
 }
 @media(max-width:600px){
- .host-page #voting > .vote-avatars{--vote-slot:36px;gap:7px}
- .host-page #voting > .vote-avatars:has(> :nth-child(13)){--vote-slot:31px;gap:5px}
+ .host-page #voting > .vote-avatars{--vote-slot:clamp(32px,9vw,40px);--vote-gap:6px}
+ .host-page #voting > .vote-avatars[data-density="compact"]{--vote-slot:32px;--vote-gap:5px}
+ .host-page #voting > .vote-avatars[data-density="dense"]{--vote-slot:27px;--vote-gap:5px}
 }
 @media(max-height:650px){
- .host-page #voting > .vote-avatars{--vote-slot:36px;gap:6px}
- .host-page #voting > .vote-avatars:has(> :nth-child(13)){--vote-slot:29px;gap:5px}
+ .host-page #voting > .vote-avatars{--vote-slot:36px;--vote-gap:6px}
+ .host-page #voting > .vote-avatars[data-density="compact"]{--vote-slot:32px;--vote-gap:5px}
+ .host-page #voting > .vote-avatars[data-density="dense"]{--vote-slot:27px;--vote-gap:5px}
 }
 @media(prefers-reduced-motion:reduce){
  .host-page #voting .vote-avatar-slot.is-new{animation:none}
