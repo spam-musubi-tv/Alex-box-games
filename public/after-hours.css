@@ -758,10 +758,37 @@ body[data-game="guess"] #reveal:not(.hidden) .verdict-mark,body[data-game="guess
 .host-page.game-fit #finished .final-actions .btn.secondary{background:transparent;color:var(--cream)}
 .host-page.game-fit #finished .final-actions .btn:hover:not(:disabled){background:var(--cream);color:var(--ink);border-color:var(--cream);transform:none}
 #finished.final-no-ranking .final-hero{min-height:clamp(280px,60vh,570px)}
-#finished.final-animate .final-podium-card{animation:final-place-reveal .4s cubic-bezier(.15,.83,.25,1) both;animation-delay:var(--place-delay,0ms)}
-#finished.final-animate .final-rest{animation:final-list-reveal .35s 1.48s both}
-@keyframes final-place-reveal{from{opacity:0;transform:translateY(12px) scale(.96)}to{opacity:1;transform:none}}
-@keyframes final-list-reveal{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+/* The outlines are visible before the verdict, keeping the podium locked in place.
+   Each card fills with its original poster colour on its cue; the name and score follow. */
+#finished.final-animate .final-podium-card{
+ --final-shadow:var(--cream);
+ animation:final-place-reveal .42s cubic-bezier(.15,.83,.25,1) both;
+ animation-delay:var(--place-delay,0ms);
+}
+#finished.final-animate .final-podium-card.final-place-2{--final-shadow:var(--red)}
+#finished.final-animate .final-podium-card.final-place-1{
+ animation-name:final-winner-reveal;animation-duration:.58s;
+}
+#finished.final-animate .final-podium-rank{
+ animation:final-rank-reveal .22s ease-out both;animation-delay:var(--place-delay,0ms);
+}
+#finished.final-animate .final-podium-info{
+ animation:final-person-reveal .32s ease-out both;animation-delay:calc(var(--place-delay,0ms) + 60ms);
+}
+#finished.final-animate .final-rest{animation:final-list-reveal .45s both}
+@keyframes final-place-reveal{
+ 0%{background:var(--ink);border-color:var(--dark-line);box-shadow:none;transform:none}
+ 55%{background:var(--fill);border-color:var(--ink);box-shadow:4px 4px 0 var(--final-shadow);transform:translateY(-5px)}
+ 100%{background:var(--fill);border-color:var(--ink);box-shadow:4px 4px 0 var(--final-shadow);transform:none}
+}
+@keyframes final-winner-reveal{
+ 0%{background:var(--ink);border-color:var(--dark-line);box-shadow:none;transform:none}
+ 45%{background:var(--fill);border-color:var(--ink);box-shadow:6px 6px 0 var(--cream);transform:translateY(-9px) scale(1.015)}
+ 100%{background:var(--fill);border-color:var(--ink);box-shadow:4px 4px 0 var(--cream);transform:none}
+}
+@keyframes final-rank-reveal{from{color:var(--dark-muted)}to{color:var(--ink)}}
+@keyframes final-person-reveal{from{visibility:hidden;opacity:0;transform:translateY(8px)}to{visibility:visible;opacity:1;transform:none}}
+@keyframes final-list-reveal{from{visibility:hidden;opacity:0;transform:translateY(8px)}to{visibility:visible;opacity:1;transform:none}}
 @media(max-width:900px){
  .host-page.game-fit #finished .final-copy h1{font-size:clamp(45px,9vw,76px)}
  #finished .final-art img{max-height:190px}
@@ -787,7 +814,7 @@ body[data-game="guess"] #reveal:not(.hidden) .verdict-mark,body[data-game="guess
  .host-page.game-fit #finished .final-actions .btn{flex:1 1 152px;font-size:21px;padding:10px 12px}
  #finished.final-no-ranking .final-hero{min-height:0}
 }
-@media(prefers-reduced-motion:reduce){#finished.final-animate .final-podium-card,#finished.final-animate .final-rest{animation:none}}
+@media(prefers-reduced-motion:reduce){#finished.final-animate .final-podium-card,#finished.final-animate .final-podium-rank,#finished.final-animate .final-podium-info,#finished.final-animate .final-rest{animation:none}}
 
 
 /* Private host access: compact, centered composition; controls follow their content. */

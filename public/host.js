@@ -307,11 +307,20 @@ function finalRanking(players,scores){
  let rank=0;
  return ranked.map((p,i)=>{if(i===0||p.score!==ranked[i-1].score)rank=i+1;return {...p,rank};});
 }
-function renderFinal(s){
+function podiumTiming(ranking,withSound){
+ // Players tied on the same rank enter together, not as false 2nd/3rd places.
+ const groups=[...new Set(ranking.slice(0,3).map(p=>p.rank))];
+ const beats=withSound
+  ? groups.length===3?[5250,1440,0]:groups.length===2?[1440,0]:[1440]
+  : groups.length===3?[2500,1050,250]:groups.length===2?[1400,250]:[250];
+ const byRank=new Map(groups.map((rank,i)=>[rank,beats[i]]));
+ return {delays:ranking.slice(0,3).map(p=>byRank.get(p.rank)),restDelay:Math.max(0,...beats)+650};
+}
+function renderFinal(s,entered){
  const ranking=s.game==='ten'?[]:finalRanking(s.players,s.allTime||{});
  const key=JSON.stringify([s.code,s.game,s.index]);const signature=JSON.stringify([key,ranking]);
  if(signature===finalSignature)return;
- const animate=key!==finalKey;finalKey=key;finalSignature=signature;
+ const animate=entered&&key!==finalKey;finalKey=key;finalSignature=signature;
  const section=$('finished'),podium=$('finalPodium'),rest=$('finalRest'),list=$('leaderboard');
  const hasRanking=ranking.length>0;
  section.classList.toggle('final-no-ranking',!hasRanking);section.classList.toggle('final-animate',animate&&hasRanking);
@@ -323,9 +332,11 @@ function renderFinal(s){
  const unit=p=>s.game==='guess'?(p.score===1?'point':'points'):(p.score===1?'vote':'votes');
  const podiumCount=Math.min(3,ranking.length);
  podium.hidden=!hasRanking;podium.dataset.count=String(podiumCount);
- // Keep the first-place reveal on the main groove entrance of the finale.
- const placeDelays=podiumCount===3?[1440,440,0]:podiumCount===2?[1440,0]:[0];
- rest.style.animationDelay='1.9s';
+ // The approved soundtrack has its opening accent, groove entrance around
+ // 1.44s, and a new strong phrase around 5.25s. Muted sessions move faster.
+ const withSound=soundEnabled&&audioContext?.state==='running'&&cueBuffers.has('podium');
+ const timing=podiumTiming(ranking,withSound),placeDelays=timing.delays;
+ rest.style.animationDelay=timing.restDelay+'ms';
  podium.innerHTML=ranking.slice(0,3).map((p,i)=>`<article class="final-podium-card final-place-${p.rank}" data-slot="${i+1}" style="--place-delay:${placeDelays[i]}ms"><span class="final-podium-rank" aria-label="Place ${p.rank}">${String(p.rank).padStart(2,'0')}</span><div class="final-podium-info"><div class="final-podium-person"><span class="final-podium-avatar" aria-hidden="true">${playerAvatarMarkup(p.avatar)}</span><strong>${escapeHtml(p.name)}</strong></div><div class="final-podium-score"><b>${p.score}</b><span>${unit(p)}</span></div></div></article>`).join('');
  rest.hidden=ranking.length<=3;list.innerHTML=ranking.slice(3).map(p=>`<div class="final-list-row" role="listitem"><span class="final-list-rank">${String(p.rank).padStart(2,'0')}</span><span class="final-list-name">${playerAvatarMarkup(p.avatar)} ${escapeHtml(p.name)}</span><strong>${p.score} <span>${unit(p)}</span></strong></div>`).join('');
 }
@@ -453,7 +464,7 @@ socket.on('host:state',s=>{
   if(revealGate.ready)renderVerdict(s);
   show('reveal');
  }else if(phase==='finished'){
-  renderFinal(s);show('finished');
+  renderFinal(s,!!previous&&previous.phase!=='finished'&&previous.code===s.code);show('finished');
  }
  window.scheduleGameFit();previousPhase=phase;publishRemote();
 });
