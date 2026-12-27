@@ -1453,3 +1453,55 @@ body[data-game="guess"] #reveal:not(.hidden) .verdict-mark,body[data-game="guess
 @media(prefers-reduced-motion:reduce){
  .host-page.game-fit #reveal .reveal-fresh #winner{animation:none!important}
 }
+
+/* Tactile controls: hard printed edges, no elastic bounce or glow. */
+:is(.host-page,.player-page,.home-page) :is(.btn,.choice,.avatar-option){
+ transition-property:transform,box-shadow,background-color,color,border-color;
+ transition-duration:140ms,140ms,140ms,140ms,140ms;
+ transition-timing-function:ease-out;
+ touch-action:manipulation;
+ -webkit-tap-highlight-color:transparent;
+}
+.host-page :is(#create,#pairing,#voting,#reveal,#finished) .btn.primary:not(:disabled),
+.host-page #lobby .lobby-team #startBtn:not(:disabled),
+.home-page .home-actions .btn.primary,
+.player-page #join .join-actions #joinBtn:not(:disabled),
+.player-page #vote :is(#tenConfirm,#guessConfirm):not(:disabled){
+ box-shadow:2px 3px 0 var(--red);
+}
+.player-page #vote .choice:not(.selected):not(:disabled){
+ box-shadow:0 3px 0 #9f8c72;
+}
+.player-page #vote .choice.selected:not(:disabled){
+ transform:translateY(2px);
+}
+:is(.host-page,.player-page,.home-page) :is(.btn,.choice,.avatar-option):not(:disabled):not([aria-disabled="true"]):active{
+ transform:translate(1px,3px)!important;
+ box-shadow:inset 0 2px 0 #1d1b192e!important;
+ transition-duration:65ms!important;
+}
+@media(hover:none){
+ :is(.host-page,.player-page,.home-page) :is(.btn,.choice:not(.selected)):hover:not(:active){
+  transform:none;
+ }
+}
+/* One existing confirmation, styled as a printed receipt stamp, not a second button. */
+.player-page #vote #votedMessage:not([hidden]){
+ display:table;
+ width:fit-content;max-width:100%;
+ padding:5px 11px;
+ border:1px solid var(--lime);
+ color:var(--lime);
+ font-family:var(--display);
+ font-style:italic;font-weight:700;
+ font-size:clamp(16px,4vw,23px);line-height:1;
+ text-transform:uppercase;
+ text-align:center;
+}
+@media(prefers-reduced-motion:reduce){
+ :is(.host-page,.player-page,.home-page) :is(.btn,.choice,.avatar-option):not(:disabled):active{
+  transform:none!important;
+  transition:none!important;
+ }
+ .player-page #vote .choice.selected:not(:disabled){transform:none}
+}

@@ -5,12 +5,15 @@ const mobileRevealGate=createRevealGate(),remoteRevealGate=createRevealGate();le
 const remoteCode=new URLSearchParams(location.search).get('code');
 let pairKey=new URLSearchParams(location.hash.slice(1)).get('remote');
 let remoteSession=null;try{remoteSession=JSON.parse(sessionStorage.getItem('alex-remote:'+remoteCode)||'null')}catch{}
-let remoteActive=false,remoteState=null,remoteUI={},remotePending=false,remoteOnly=false;
+let remoteActive=false,remoteState=null,remoteUI={},remotePending=false,remoteOnly=false,remoteButtonsSignature=null;
 function remoteError(msg){$('remoteStatus').textContent=msg;}
 function renderRemote(){
  $('remotePanel').classList.toggle('hidden',!remoteActive&&!pairKey&&!remoteSession);if(!remoteActive)return;
  $('remoteStatus').textContent=!socket.connected?'Reconnexion…':!remoteUI.desktopConnected?'Grand écran déconnecté':remoteState?.phase==='voting'?'Manche '+(remoteState.index+1)+' / '+remoteState.total:'Salle '+remoteCode;
- const root=$('remoteButtons');root.replaceChildren();
+ const root=$('remoteButtons');
+ const signature=JSON.stringify([remoteState?.phase,remoteState?.game,remoteState?.stage,remoteState?.index,remoteState?.total,remoteRevealGate.ready,remoteUI.intro,remoteUI.canStart,remoteUI.sound,remoteUI.desktopConnected,remotePending,socket.connected]);
+ if(signature===remoteButtonsSignature)return;
+ remoteButtonsSignature=signature;root.replaceChildren();
  const add=(label,command,disabled=false,secondary=false)=>{const b=document.createElement('button');b.type='button';b.className='btn '+(secondary?'secondary':'primary');b.textContent=label;b.disabled=disabled||remotePending||!socket.connected||!remoteUI.desktopConnected;b.onclick=()=>sendRemote(command);if(command==='confirm'||command==='next')b.classList.add('remote-intro-confirm');root.append(b);};
  if(!remoteState)return;
  if(remoteState.phase==='lobby'){if(remoteUI.intro){add('On joue !','confirm',!remoteUI.canStart);add('Retour au lobby','cancel',false,true);}else add('C’est parti ! →','intro',!remoteUI.canStart);}
@@ -21,19 +24,35 @@ function renderRemote(){
  window.scheduleGameFit();
 }
 function sendRemote(command){if(!remoteState||remotePending||!socket.connected)return;if(command==='reset'&&!confirm('Revenir au lobby et remettre le classement à zéro ?'))return;remotePending=true;renderRemote();const {phase,index,stage}=remoteState;socket.timeout(4000).emit('remote:command',{command,phase,index,stage},(err,r)=>{setTimeout(()=>{remotePending=false;renderRemote();if(err||!r?.ok)remoteError(r?.error||'Commande non transmise. Réessaie.');},350);});}
-function clearRemote(msg){remoteRevealGate.reset();remoteActive=false;remoteSession=null;pairKey=null;remoteUI={};remoteState=null;sessionStorage.removeItem('alex-remote:'+remoteCode);$('remotePanel').classList.add('hidden');$('remoteSpectate').classList.add('hidden');$('roomCode').readOnly=false;if(!playerId){remoteOnly=false;show('join');}if(msg)error(msg);}
+function clearRemote(msg){remoteButtonsSignature=null;remoteRevealGate.reset();remoteActive=false;remoteSession=null;pairKey=null;remoteUI={};remoteState=null;sessionStorage.removeItem('alex-remote:'+remoteCode);$('remotePanel').classList.add('hidden');$('remoteSpectate').classList.add('hidden');$('roomCode').readOnly=false;if(!playerId){remoteOnly=false;show('join');}if(msg)error(msg);}
 function connectRemote(done){if(!pairKey&&!remoteSession){done();return;}const pairing=!!pairKey;$('remotePanel').classList.remove('hidden');$('remoteStatus').textContent='Connexion de la télécommande…';const data=pairing?{code:remoteCode,key:pairKey}:{code:remoteCode,token:remoteSession.token};socket.timeout(6000).emit(pairing?'remote:pair':'remote:resume',data,(err,r)=>{if(err||!r?.ok){if(!err)clearRemote();else remoteError('Connexion impossible. Recharge la page.');if(!err)error(r?.error||'Télécommande indisponible.');done();return;}remoteActive=true;remoteSession={token:r.token};sessionStorage.setItem('alex-remote:'+remoteCode,JSON.stringify(remoteSession));pairKey=null;history.replaceState(null,'','/play?code='+remoteCode);$('roomCode').value=remoteCode;$('roomCode').readOnly=true;$('remoteSpectate').classList.remove('hidden');renderRemote();done();});}
 $('remoteSpectate').onclick=()=>{remoteOnly=true;show('remoteOnly');};$('remoteJoin').onclick=()=>{if(remoteState?.phase!=='lobby'){error('Attends le retour au lobby pour rejoindre le jeu.');return;}remoteOnly=false;show('join');};
 socket.on('remote:ui',s=>{remoteUI=s;renderRemote();});socket.on('remote:revoked',()=>clearRemote('Télécommande déconnectée.'));
 socket.on('disconnect',()=>{remoteUI.desktopConnected=false;renderRemote();});
+let lastStampedVote=null,choiceListSignature=null;
+function refreshChoiceSelection(){
+ for(const button of $('choices').children){
+  const selected=choiceId!==null&&button.dataset.id===String(choiceId);
+  button.classList.toggle('selected',selected);button.setAttribute('aria-pressed',String(selected));
+ }
+}
+function stampAcceptedVote(element,key,choice){
+ if(!element||state?.phase!=='voting'||questionIndex!==key||choiceId!==choice)return;
+ const token=JSON.stringify([state.code,key,choice]);
+ if(token===lastStampedVote)return;
+ lastStampedVote=token;stampConfirmation(element);
+}
+$('votedMessage').setAttribute('role','status');
 function refreshVoteMessage(){
  const slider=state?.game==='ten'||(state?.game==='guess'&&state.stage==='estimate');
  const message=$('votedMessage');
- message.textContent=!slider&&choiceId!==null?'Vote enregistré':'';
+ const text=!slider&&choiceId!==null?'Vote enregistré':'';
+ if(message.textContent!==text)message.textContent=text;
  message.hidden=slider||choiceId===null;
 }
 function setSliderConfirmation(button,confirmed,pending,action,done){
- button.textContent=confirmed?done:pending?'Validation…':action;
+ const text=confirmed?done:pending?'Validation…':action;
+ if(button.textContent!==text)button.textContent=text;
  button.disabled=pending||confirmed;
  button.classList.toggle('is-confirmed',confirmed);
 }
@@ -41,16 +60,17 @@ let tenDraft=10,tenEdited=false,tenPending=false;
 function tenLabel(n){return n===10?"Toujours un 10 !":n>=8?"Ça passe largement":n>=6?"On peut négocier":n>=4?"Ça devient compliqué":n>=2?"Gros red flag":"C’est mort."}
 function refreshTen(){const r=$("tenRange");if(!r)return;r.value=tenDraft;$("tenValue").textContent=tenDraft;$("tenMood").textContent=tenLabel(tenDraft);r.style.setProperty("--rating",tenDraft*10+"%");setSliderConfirmation($("tenConfirm"),choiceId===tenDraft,tenPending,"Valider ma note","Note enregistrée");refreshVoteMessage();}
 function renderTen(s,key){const root=$("choices");if(!$("tenRange")){root.innerHTML=`<div class="ten-selector"><div class="ten-score"><output id="tenValue" for="tenRange">10</output><span>/10</span></div><p id="tenMood" class="ten-mood"></p><input id="tenRange" class="ten-range" type="range" min="0" max="10" step="1" value="10" aria-label="Ta note sur 10"><div class="ten-scale"><span>0 · Éliminatoire</span><span>5</span><span>10 · Toujours parfait</span></div><button type="button" class="btn primary full" id="tenConfirm">Valider ma note</button></div>`;$("tenRange").oninput=e=>{tenEdited=true;tenDraft=Number(e.target.value);refreshTen()};}
- const submit=value=>{if(tenPending)return;tenPending=true;refreshTen();socket.emit("player:vote",{targetId:value,stage:s.stage,index:s.index},reply=>{if(questionIndex!==key)return;tenPending=false;if(reply?.ok){choiceId=value;refreshVoteMessage();}else error(reply?.error||"Erreur de connexion.");refreshTen()})};$("tenConfirm").onclick=()=>submit(tenDraft);refreshTen();}
+ const submit=value=>{if(tenPending)return;tenPending=true;refreshTen();socket.emit("player:vote",{targetId:value,stage:s.stage,index:s.index},reply=>{if(questionIndex!==key)return;tenPending=false;if(reply?.ok){choiceId=value;refreshVoteMessage();}else error(reply?.error||"Erreur de connexion.");refreshTen();if(reply?.ok&&tenDraft===value)stampAcceptedVote($("tenConfirm"),key,value)})};$("tenConfirm").onclick=()=>submit(tenDraft);refreshTen();}
 
 // Combien parmi nous : estimation anonyme, sans avatars individuels.
 let guessDraft=0,guessEdited=false,guessPending=false;
 function guessLabel(n,max){return n===0?'Personne ? Vraiment ?':n===max?'Toute la team est impliquée !':n===1?'Un seul coupable ?':n*2===max?'La moitié de la team !':n+' suspects…'}
 function refreshGuess(){const r=$('guessRange');if(!r)return;const max=Number(r.max);guessDraft=Math.min(max,Math.max(0,guessDraft));r.value=guessDraft;$('guessValue').textContent=guessDraft;$('guessMood').textContent=guessLabel(guessDraft,max);r.style.setProperty('--rating',(max?guessDraft/max*100:0)+'%');for(const [i,p] of Array.from($('guessPeople').children).entries())p.classList.toggle('filled',i<guessDraft);setSliderConfirmation($('guessConfirm'),choiceId===guessDraft,guessPending,'Valider mon estimation','Estimation enregistrée');refreshVoteMessage();}
 function renderGuess(s,key){const max=s.eligible;const root=$('choices');if(!$('guessRange')||Number($('guessRange').max)!==max){root.innerHTML=`<div class="ten-selector guess-selector"><div class="ten-score"><output id="guessValue" for="guessRange"></output><span>/${max}</span></div><div class="guess-people" id="guessPeople" aria-hidden="true">${Array.from({length:max},()=>'<span class="guess-person"></span>').join('')}</div><p id="guessMood" class="ten-mood"></p><input id="guessRange" class="ten-range guess-range" type="range" min="0" max="${max}" step="1" aria-label="Nombre de personnes ayant répondu oui"><div class="ten-scale"><span>0 · Personne</span><span>${max} · Tout le monde</span></div><button type="button" class="btn primary full" id="guessConfirm">Valider mon estimation</button></div>`;$('guessRange').oninput=e=>{guessEdited=true;guessDraft=Number(e.target.value);refreshGuess()};}
-$('guessConfirm').onclick=()=>{if(guessPending)return;const value=guessDraft;guessPending=true;refreshGuess();socket.emit('player:vote',{targetId:value,stage:s.stage,index:s.index},reply=>{if(questionIndex!==key)return;guessPending=false;if(reply?.ok){choiceId=value;refreshVoteMessage();}else error(reply?.error||'Erreur de connexion.');refreshGuess()})};refreshGuess();}
+$('guessConfirm').onclick=()=>{if(guessPending)return;const value=guessDraft;guessPending=true;refreshGuess();socket.emit('player:vote',{targetId:value,stage:s.stage,index:s.index},reply=>{if(questionIndex!==key)return;guessPending=false;if(reply?.ok){choiceId=value;refreshVoteMessage();}else error(reply?.error||'Erreur de connexion.');refreshGuess();if(reply?.ok&&guessDraft===value)stampAcceptedVote($('guessConfirm'),key,value)})};refreshGuess();}
 
-function show(id){for(const section of sections)$(section).classList.toggle('hidden',section!==id);window.fitGame(id,!remoteActive&&['vote','results','finished','waiting'].includes(id))}
+const screenMotion=createScreenMotion();
+function show(id){for(const section of sections)$(section).classList.toggle('hidden',section!==id);window.fitGame(id,!remoteActive&&['vote','results','finished','waiting'].includes(id));screenMotion($(id),JSON.stringify([id,state?.code,...(['vote','results','finished'].includes(id)?[state?.game,state?.index,state?.stage]:[])]));}
 function error(message){$('error').textContent=message;$('error').classList.remove('hidden');setTimeout(()=>$('error').classList.add('hidden'),5000)}
 function action(event,data,done=()=>{}){socket.emit(event,data,reply=>{if(!reply?.ok)error(reply?.error||'Erreur de connexion.');else done(reply)})}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -105,17 +125,26 @@ function renderWaitingPass(s){
 }
 socket.on('room:state',s=>{
  if(remoteActive&&s.code===remoteCode){remoteState=s;remoteRevealGate.update(s,null,renderRemote,200+verdictMotionDuration(s));renderRemote();}if(!room||s.code!==room||!playerId)return;state=s;if(s.phase!=='reveal'){mobileRevealGate.reset();revealPoints=null;}document.body.dataset.game=s.game;$('teamName').textContent=s.teamName||'La team du soir !';$('teamName').classList.toggle('hidden',s.phase==='lobby');
- if(s.phase==='lobby'){choiceId=null;questionIndex=-1;
+ if(s.phase==='lobby'){choiceId=null;questionIndex=-1;lastStampedVote=null;
   renderWaitingPass(s);show('waiting');
  }else if(s.phase==='voting'){
   show('vote');$('mobileIndex').textContent=`QUESTION ${s.index+1} / ${s.total}`;$('mobileQuestion').textContent=s.question;
   const key=s.game+':'+s.index+':'+s.stage;
-  if(questionIndex!==key){choiceId=null;questionIndex=key;tenDraft=10;tenEdited=false;tenPending=false;guessDraft=Math.floor(s.eligible/2);guessEdited=false;guessPending=false;$("choices").innerHTML="";}
+  if(questionIndex!==key){lastStampedVote=null;choiceListSignature=null;choiceId=null;questionIndex=key;tenDraft=10;tenEdited=false;tenPending=false;guessDraft=Math.floor(s.eligible/2);guessEdited=false;guessPending=false;$("choices").innerHTML="";}
   $('choicePrompt').textContent=s.game==='most'?'Choisis une personne':s.game==='ten'?'C’est combien maintenant ?':s.stage==='answer'?'Est-ce ton cas ? (réponse privée)':'Combien ont répondu OUI, toi compris ?';
   const options=s.game==='most'?s.players.map(p=>[p.id,p.name,p.avatar]):s.game==='ten'?Array.from({length:11},(_,i)=>[i,String(i)]):s.stage==='answer'?[['yes','Oui'],['no','Non']]:Array.from({length:s.eligible+1},(_,i)=>[i,String(i)]);
   if(s.game==='ten'){renderTen(s,key);}else if(s.game==='guess'&&s.stage==='estimate'){renderGuess(s,key);}else{
-  $('choices').innerHTML='';
-  for(const [id,label,icon] of options){const btn=document.createElement('button');btn.className='choice'+(choiceId===id?' selected':'');if(s.game==='most'){btn.classList.add('player-choice');const name=document.createElement('span');name.className='player-choice-name';name.textContent=label;btn.append(playerAvatarNode(icon),name);}else btn.textContent=label;btn.onclick=()=>{action('player:vote',{targetId:id,stage:s.stage,index:s.index},()=>{if(questionIndex!==key)return;choiceId=id;for(const b of $('choices').children)b.classList.toggle('selected',b.dataset.id===String(id));refreshVoteMessage()})};btn.dataset.id=String(id);$('choices').append(btn)}
+  const signature=JSON.stringify([s.code,key,options]);
+  if(signature!==choiceListSignature){
+   choiceListSignature=signature;$('choices').innerHTML='';
+   for(const [id,label,icon] of options){
+    const btn=document.createElement('button');btn.className='choice';btn.type='button';
+    if(s.game==='most'){btn.classList.add('player-choice');const name=document.createElement('span');name.className='player-choice-name';name.textContent=label;btn.append(playerAvatarNode(icon),name);}else btn.textContent=label;
+    btn.onclick=()=>{action('player:vote',{targetId:id,stage:s.stage,index:s.index},()=>{if(questionIndex!==key)return;choiceId=id;refreshChoiceSelection();refreshVoteMessage();stampAcceptedVote($('votedMessage'),key,id)})};
+    btn.dataset.id=String(id);$('choices').append(btn);
+   }
+  }
+  refreshChoiceSelection();
   }
   refreshVoteMessage();tick();
  }else if(s.phase==='reveal'){
@@ -131,6 +160,6 @@ socket.on('room:state',s=>{
  window.scheduleGameFit();
 });
 
-socket.on('room:closed',data=>{mobileRevealGate.reset();revealPoints=null;room=null;playerId=null;clearRemote();state=null;choiceId=null;questionIndex=-1;$('teamName').classList.add('hidden');localStorage.removeItem('qelp-player');show('join');watchAvatars();error(data?.message||'Cette soirée est terminée. Rejoins une nouvelle salle.');});
+socket.on('room:closed',data=>{mobileRevealGate.reset();revealPoints=null;room=null;playerId=null;clearRemote();state=null;choiceId=null;questionIndex=-1;lastStampedVote=null;$('teamName').classList.add('hidden');localStorage.removeItem('qelp-player');show('join');watchAvatars();error(data?.message||'Cette soirée est terminée. Rejoins une nouvelle salle.');});
 
-socket.on('player:private',p=>{if(!state||p.index!==state.index||p.stage!==state.stage)return;if(state.phase==='voting'){choiceId=p.choice;if(state.game==='ten'){if(!tenEdited&&Number.isInteger(p.choice))tenDraft=p.choice;refreshTen();}else if(state.game==='guess'&&state.stage==='estimate'){if(!guessEdited&&Number.isInteger(p.choice))guessDraft=p.choice;refreshGuess();}else for(const b of $('choices').children)b.classList.toggle('selected',p.choice!==null&&b.dataset.id===String(p.choice));refreshVoteMessage();}if(state.game==='guess'&&state.phase==='reveal'){revealPoints=Number.isInteger(p.roundPoints)?p.roundPoints:null;if(mobileRevealGate.ready){renderMobileVerdict(state);window.scheduleGameFit();}}});
+socket.on('player:private',p=>{if(!state||p.index!==state.index||p.stage!==state.stage)return;if(state.phase==='voting'){choiceId=p.choice;if(state.game==='ten'){if(!tenEdited&&Number.isInteger(p.choice))tenDraft=p.choice;refreshTen();}else if(state.game==='guess'&&state.stage==='estimate'){if(!guessEdited&&Number.isInteger(p.choice))guessDraft=p.choice;refreshGuess();}else refreshChoiceSelection();refreshVoteMessage();}if(state.game==='guess'&&state.phase==='reveal'){revealPoints=Number.isInteger(p.roundPoints)?p.roundPoints:null;if(mobileRevealGate.ready){renderMobileVerdict(state);window.scheduleGameFit();}}});

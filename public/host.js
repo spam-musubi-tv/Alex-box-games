@@ -109,7 +109,8 @@ $('importFile').onchange=async e=>{try{const data=JSON.parse(await e.target.file
 $('newPartyBtn').onclick=newParty;$('freshBtn').onclick=newParty;$('globalNewPartyBtn').onclick=newParty;
 $('backLobbyBtn').onclick=()=>{if(confirm('Arrêter la partie en cours et revenir à la salle d’attente ? Les votes et le classement seront remis à zéro, mais les joueurs restent connectés.'))action('host:reset')};
 
-function show(section){for(const id of sections)$(id).classList.toggle('hidden',id!==section);window.fitGame(section, ['voting','reveal'].includes(section));if(section==='finished')document.body.classList.add('game-fit');document.body.classList.toggle('final-stage',section==='finished');}
+const screenMotion=createScreenMotion();
+function show(section){for(const id of sections)$(id).classList.toggle('hidden',id!==section);window.fitGame(section, ['voting','reveal'].includes(section));if(section==='finished')document.body.classList.add('game-fit');document.body.classList.toggle('final-stage',section==='finished');screenMotion($(section),JSON.stringify([section,state?.code, ...(['voting','reveal','finished'].includes(section)?[state?.game,state?.index,state?.stage]:[])]));}
 function error(message){$('error').textContent=message;$('error').classList.remove('hidden');setTimeout(()=>$('error').classList.add('hidden'),5000)}
 function action(event,data={},callback=()=>{}) {socket.emit(event,data,response=>{if(!response?.ok){if(event==='host:settings'){startPending=false;publishRemote();}error(response?.error||'Une erreur est survenue.');}else callback(response)})}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}

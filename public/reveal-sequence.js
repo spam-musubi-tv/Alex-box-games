@@ -30,7 +30,30 @@
       reset,
     };
   }
+  // A new screen fades in immediately; repeated socket snapshots do not restart it.
+  function createScreenMotion(){
+    let key=null,animation=null;
+    return (element,next)=>{
+      if(key===next)return;
+      key=next;animation?.cancel();animation=null;
+      if(root.matchMedia?.('(prefers-reduced-motion: reduce)').matches||!element?.animate)return;
+      animation=element.animate([{opacity:.55},{opacity:1}],{duration:190,easing:'ease-out'});
+    };
+  }
+  const stamps=new WeakMap();
+  function stampConfirmation(element){
+    if(!element?.animate||root.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
+    const prior=stamps.get(element);prior?.cancel();
+    const animation=element.animate([
+      {transform:'scale(1.055) rotate(-1.5deg)',opacity:.55,offset:0},
+      {transform:'scale(.985) rotate(.3deg)',opacity:1,offset:.46},
+      {transform:'none',opacity:1,offset:1}
+    ],{duration:260,easing:'cubic-bezier(.18,.8,.25,1)'});
+    stamps.set(element,animation);
+  }
+  root.createScreenMotion=createScreenMotion;
+  root.stampConfirmation=stampConfirmation;
   root.createRevealGate=createRevealGate;
   root.verdictMotionDuration=verdictMotionDuration;
-  if(typeof module!=='undefined'&&module.exports)module.exports={createRevealGate,keyOf,verdictMotionDuration};
+  if(typeof module!=='undefined'&&module.exports)module.exports={createRevealGate,keyOf,verdictMotionDuration,createScreenMotion,stampConfirmation};
 })(globalThis);
