@@ -1558,3 +1558,6 @@ body[data-game="guess"] #reveal:not(.hidden) .verdict-mark,body[data-game="guess
 @media(prefers-reduced-motion:reduce){
  #lobby #gamePicker .game-option,.player-page #remotePanel .remote-game-option{transition:none!important}
 }
+
+/* Téléphone : « Rejoindre la partie » reste visible au-dessus de la grille d'icônes. */
+.player-page #join .join-actions{position:sticky;bottom:0;z-index:5;padding:12px 0 calc(12px + env(safe-area-inset-bottom));background:var(--ink)}

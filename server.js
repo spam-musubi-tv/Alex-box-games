@@ -212,8 +212,8 @@ function reveal(room) {
   if (room.phase !== 'voting') return;
   clearClock(room);
   if (room.game === 'guess' && room.stage === 'answer') {
-    room.stage='estimate'; room.deadline=Date.now()+room.duration*1000;
-    room.timer=setTimeout(()=>reveal(room),room.duration*1000); emit(room); return;
+    room.stage='estimate'; room.drafts=new Map(); room.deadline=Date.now()+room.duration*1000;
+    room.timer=setTimeout(()=>timeUp(room),room.duration*1000); emit(room); return;
   }
   room.phase='reveal'; room.deadline=null; room.revealAt=Date.now()+1250;
   if(room.game==='most') for(const row of tally(room)) room.allTime[row.id]=(room.allTime[row.id]||0)+row.votes;
@@ -241,10 +241,15 @@ function launchQuestion(room,index) {
 // End of countdown only (not a manual reveal): fill in missing answers for connected players.
 function timeUp(room) {
   if (room.phase !== 'voting') return;
-  if (room.game === 'most' || room.game === 'ten') for (const p of room.players) {
-    if (p.sockets.size === 0 || !room.eligible.includes(p.id) || room.votes.has(p.id)) continue;
-    // Coupable idéal: vote for yourself. Détail qui tue: keep the slider position (10 if untouched).
-    room.votes.set(p.id, room.game === 'most' ? p.id : room.drafts.get(p.id) ?? 10);
+  const estimating = room.stage === 'estimate';
+  if (room.game === 'most' || room.game === 'ten' || estimating) for (const p of room.players) {
+    if (p.sockets.size === 0 || !room.eligible.includes(p.id)) continue;
+    const store = estimating ? room.guesses : room.votes;
+    // The last slider position wins, even over an earlier validated value.
+    if ((room.game === 'ten' || estimating) && room.drafts.has(p.id)) store.set(p.id, room.drafts.get(p.id));
+    if (store.has(p.id)) continue;
+    // Untouched: yourself, or the slider's starting position (10, or half the players).
+    store.set(p.id, estimating ? Math.floor(room.eligible.length / 2) : room.game === 'most' ? p.id : 10);
   }
   reveal(room);
 }
@@ -379,8 +384,8 @@ io.on('connection', socket => {
   });
   socket.on('player:draft',(data={})=>{
     const room=rooms.get(socket.data.room), id=socket.data.playerId, value=data.value;
-    if(!room||socket.data.role!=='player'||room.phase!=='voting'||room.game!=='ten'||data.index!==room.index||!room.eligible.includes(id))return;
-    if(Number.isInteger(value)&&value>=0&&value<=10)room.drafts.set(id,value);
+    if(!room||socket.data.role!=='player'||room.phase!=='voting'||!(room.game==='ten'||room.stage==='estimate')||data.index!==room.index||data.stage!==room.stage||!room.eligible.includes(id))return;
+    if(Number.isInteger(value)&&value>=0&&value<=(room.stage==='estimate'?room.eligible.length:10))room.drafts.set(id,value);
   });
   socket.on('host:teamName',(data={},ack)=>{
     const room=validateHost(socket);

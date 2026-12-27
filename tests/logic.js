@@ -21,9 +21,25 @@ expire();
 assert.equal(state().results.find(r=>r.id===pb).votes,2);
 ok(h,'host:reset');
 start('ten');
-a.send('player:draft',{value:6,index:0});
+a.send('player:draft',{value:6,index:0,stage:'vote'});
 expire();
 assert.equal(state().summary.counts[6],1);
 assert.equal(state().summary.counts[10],1);
+ok(h,'host:reset');
+// A note moved after validation counts at the end of the countdown.
+start('ten');
+vote(a,10);
+a.send('player:draft',{value:3,index:0,stage:'vote'});
+expire();
+assert.equal(state().summary.counts[3],1);
+ok(h,'host:reset');
+// Les Aveux: estimates are filled in when the countdown ends.
+start('guess');
+vote(a,'yes');
+vote(b,'no');
+a.send('player:draft',{value:2,index:0,stage:'estimate'});
+expire();
+assert.equal(state().allTime[pa],75);
+assert.equal(state().allTime[pb],100);
 ok(h,'host:reset');
 console.log('PASS: three games, scoring, privacy of public payload, lobby continuity');

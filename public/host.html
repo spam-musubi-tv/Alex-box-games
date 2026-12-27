@@ -2,7 +2,7 @@
 
 <main class="wrap"><header class="topbar"><div class="brand afterhours-brand" aria-label="The Alex Box Games"><span class="wordmark-the">THE</span><span class="wordmark-main">ALEX B<span class="wordmark-letter">O</span><svg class="wordmark-eye" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="8" fill="#FC4C31"/><path d="M7 32Q32 5 57 32Q32 55 7 32Z" fill="#1D1B19"/><ellipse cx="32" cy="31" rx="19" ry="10" fill="#F2E6D2"/><ellipse cx="39" cy="31" rx="9" ry="11" fill="#1D1B19"/></svg>X</span><span class="wordmark-end">GAMES</span></div><div id="sessionControls" class="hidden" style="gap:8px;align-items:center;flex-wrap:wrap"><button class="btn secondary button-with-icon hidden" id="editTeamBtn" aria-haspopup="dialog" aria-controls="teamNameDialog">
   <span class="button-icon" aria-hidden="true">✎</span> <span>Nom de la team</span>
-</button><button class="btn secondary" id="backLobbyBtn" style="padding:9px 12px">↩ Retour au lobby</button><button class="btn secondary button-with-icon" id="globalNewPartyBtn">
+</button><button class="btn secondary" id="backLobbyBtn" style="padding:9px 12px">↩ Retour à la salle d’attente</button><button class="btn secondary button-with-icon" id="globalNewPartyBtn">
   <span class="button-icon" aria-hidden="true">+</span> <span>Nouvelle soirée</span>
 </button><button class="btn secondary button-with-icon" id="soundBtn" aria-pressed="true">
   <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -57,7 +57,7 @@
   <div id="tenRecap" class="ten-recap" hidden></div>
   <div id="finalPodium" class="final-podium" aria-label="Podium"></div>
   <div class="final-rest" id="finalRest" hidden><h2>Le reste du classement</h2><div id="leaderboard" class="end-leaderboard" role="list" aria-label="Le reste du classement"></div></div>
-  <div class="final-actions"><button class="btn primary big" id="againBtn">Retour au lobby</button><button class="btn souvenir-trigger" type="button" id="souvenirBtn" hidden><span class="souvenir-glyph" aria-hidden="true">▣</span> Carte souvenir</button><button class="btn secondary big" id="freshBtn">Nouvelle soirée</button></div>
+  <div class="final-actions"><button class="btn primary big" id="againBtn">Retour à la salle d’attente</button><button class="btn souvenir-trigger" type="button" id="souvenirBtn" hidden><span class="souvenir-glyph" aria-hidden="true">▣</span> Carte souvenir</button><button class="btn secondary big" id="freshBtn">Nouvelle soirée</button></div>
 </section><dialog id="teamNameDialog" class="team-name-dialog" aria-labelledby="teamNameTitle">
   <form id="teamNameForm">
     <h2 id="teamNameTitle">Nom de la team</h2>
@@ -69,4 +69,4 @@
       <button type="submit" class="btn primary" id="teamNameSave">Enregistrer</button>
     </div>
   </form>
-</dialog><dialog id="gameIntro" class="game-intro" aria-labelledby="introTitle"><div class="eyebrow">PLACE AU JEU</div><svg class="intro-icon" width="132" height="110" viewBox="0 0 120 100" aria-hidden="true" focusable="false"><use id="introIcon"></use></svg><h2 id="introTitle"></h2><p id="introRules"></p><p id="introExample" class="game-example"></p><div class="control-row"><button class="btn secondary" id="introCancel">Retour au lobby</button><button class="btn primary big" id="introStart">On joue !</button></div><p id="introStatus" class="muted" role="status"></p></dialog><footer class="footer">En toute mauvaise foi.</footer></main><script src="/socket.io/socket.io.js"></script><script src="/fit.js"></script><script src="/reveal-sequence.js"></script><script src="/avatars.js"></script><script src="/host.js"></script><script src="/souvenir.js?v=1"></script></body></html>
+</dialog><dialog id="gameIntro" class="game-intro" aria-labelledby="introTitle"><div class="eyebrow">PLACE AU JEU</div><svg class="intro-icon" width="132" height="110" viewBox="0 0 120 100" aria-hidden="true" focusable="false"><use id="introIcon"></use></svg><h2 id="introTitle"></h2><p id="introRules"></p><p id="introExample" class="game-example"></p><div class="control-row"><button class="btn secondary" id="introCancel">Retour à la salle d’attente</button><button class="btn primary big" id="introStart">On joue !</button></div><p id="introStatus" class="muted" role="status"></p></dialog><footer class="footer">En toute mauvaise foi.</footer></main><script src="/socket.io/socket.io.js"></script><script src="/fit.js"></script><script src="/reveal-sequence.js"></script><script src="/avatars.js"></script><script src="/host.js"></script><script src="/souvenir.js?v=1"></script></body></html>
