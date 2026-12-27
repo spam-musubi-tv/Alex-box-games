@@ -15,64 +15,30 @@ function renderRules(){
  const r=rules[game];$('gameDescription').textContent=r.text;$('gameExample').textContent='Exemple : '+r.example;
 }
 function introAvailable(){return socket.connected&&state?.phase==='lobby'&&state.game===game&&!loading&&loadedGame===game&&state.players.filter(p=>p.connected).length>=2;}
-let introBusy=false,openingInProgress=false,openingTimer=null,openingLaunch=null,introStartGeneration=0;
+let introBusy=false,introStartGeneration=0;
 let pairing=false,pairRequested=false,pairGeneration=0,creating=false,startPending=false;
 function publishRemote(){if(socket.connected&&state&&roomOpened)socket.emit('remote:ui',{intro:$('gameIntro').open,canStart:introAvailable()&&!startPending&&!introBusy,sound:soundEnabled});}
 function issuePair(){const generation=++pairGeneration;$('remoteQr').hidden=true;$('pairStatus').textContent='Préparation du QR code…';socket.timeout(6000).emit('remote:issue',{origin:lanOrigin},(err,r)=>{if(generation!==pairGeneration||!pairing)return;if(err||!r?.ok){$('pairStatus').textContent=r?.error||'Connexion impossible. Réessaie.';return;}$('remoteQr').src=r.qr;$('remoteQr').hidden=false;$('pairStatus').textContent='En attente de connexion… (code valable 5 min)';});}
 function leavePair(){pairing=false;pairRequested=false;pairGeneration++;$('remoteQr').hidden=true;}
-function cancelOpening(){
- introStartGeneration++;
- if(openingTimer!==null)clearTimeout(openingTimer);
- openingTimer=null;openingLaunch=null;openingInProgress=false;
- stopCue('opening');
-}
 function syncIntro(){
  const available=introAvailable();
- if(openingInProgress&&!available){cancelOpening();introBusy=false;$('introCancel').disabled=false;}
  $('introStart').disabled=introBusy||!available;
- $('introStatus').textContent=openingInProgress?'Lancement de la partie…':available?'':'Il faut au moins deux joueurs connectés pour commencer.';
+ $('introStatus').textContent=introBusy?'Lancement de la partie…':available?'':'Il faut au moins deux joueurs connectés pour commencer.';
 }
-function closeIntro(){
- if(openingInProgress){cancelOpening();introBusy=false;$('introCancel').disabled=false;}
- if($('gameIntro').open)$('gameIntro').close();
-}
+function closeIntro(){if($('gameIntro').open)$('gameIntro').close();}
 $('introCancel').onclick=closeIntro;
 $('gameIntro').addEventListener('close',publishRemote);
-$('gameIntro').addEventListener('cancel',e=>{if(introBusy){e.preventDefault();if(openingInProgress)closeIntro();}});
+$('gameIntro').addEventListener('cancel',e=>{if(introBusy)e.preventDefault()});
 $('introStart').onclick=()=>{
- if(introBusy||!introAvailable())return;
+ if(introBusy||!introAvailable()||!$('gameIntro').open)return;
  introBusy=true;const generation=++introStartGeneration;
  $('introCancel').disabled=true;syncIntro();publishRemote();
- const launch=()=>{
+ // Start the server immediately. Audio follows the first voting state.
+ socket.emit('host:start',{},response=>{
   if(generation!==introStartGeneration)return;
-  if(openingTimer!==null)clearTimeout(openingTimer);
-  openingTimer=null;openingLaunch=null;openingInProgress=false;
-  if(!introAvailable()||!$('gameIntro').open){
-   introBusy=false;$('introCancel').disabled=false;syncIntro();publishRemote();return;
-  }
-  $('introCancel').disabled=true;
-  $('introStatus').textContent='Lancement de la partie…';
-  socket.emit('host:start',{},response=>{
-   if(generation!==introStartGeneration)return;
-   introBusy=false;$('introCancel').disabled=false;syncIntro();publishRemote();
-   if(response?.ok)closeIntro();else $('introStatus').textContent=response?.error||'Impossible de démarrer. Réessaie.';
-  });
- };
- // An opening is played only on confirmation, before the server starts the first vote.
- // If audio is muted, unavailable or not unlocked, do not delay the game.
- const buffer=cueBuffers.get('opening');
- if(soundEnabled&&audioContext?.state==='running'&&buffer){
-  openingInProgress=true;
-  stopCue('arrival');
-  if(playCue('opening',()=>openingInProgress&&generation===introStartGeneration)){
-   $('introCancel').disabled=false;
-   openingLaunch=launch;
-   openingTimer=setTimeout(launch,Math.ceil(buffer.duration*1000));
-   syncIntro();publishRemote();return;
-  }
-  openingInProgress=false;
- }
- launch();
+  introBusy=false;$('introCancel').disabled=false;syncIntro();publishRemote();
+  if(response?.ok)closeIntro();else $('introStatus').textContent=response?.error||'Impossible de démarrer. Réessaie.';
+ });
 };
 const libraryKey=()=> 'qelp-custom-questions-v2'+(game==='most'?'':'-'+game);
 const configKey=()=> 'qelp-question-config-v2'+(game==='most'?'':'-'+game);
@@ -264,17 +230,17 @@ document.addEventListener('click',unlockAudio);
 document.addEventListener('keydown',unlockAudio);
 $('soundBtn').onclick=()=>{
  soundEnabled=!soundEnabled;localStorage.setItem('qelp-sound',soundEnabled?'on':'off');
- updateSound();if(soundEnabled){unlockAudio();lastTick=null;tick();}else{stopAllSounds();if(openingInProgress)openingLaunch?.();}publishRemote();
+ updateSound();if(soundEnabled){unlockAudio();lastTick=null;tick();}else stopAllSounds();publishRemote();
 };
 // The countdown is one five-second phrase, not five repeated samples.
 function playCountdown(round){
  stopTick();
- stopCue('round');
+ stopCue('opening');stopCue('round');
  const sameRound=()=>state?.phase==='voting'&&state.code===round.code&&state.index===round.index&&state.stage===round.stage&&state.deadline===round.deadline&&round.deadline>Date.now();
  playCue('tick',sameRound,()=>5-(round.deadline-Date.now())/1000);
 }
 function playRevealImpact(round){
- stopTick();stopCue('round');
+ stopTick();stopCue('opening');stopCue('round');
  // The Dirty Groove bass entrance is 1.25s in, aligned with the visual verdict.
  const delay=Number.isFinite(round.revealDelay)?Math.max(0,Math.min(1250,round.revealDelay)):1250;
  const started=performance.now();
@@ -286,7 +252,7 @@ function soundTransition(previous,next){
   lastArrival=-Infinity;stopAllSounds();return;
  }
  if(next.phase==='lobby'&&previous.phase!=='lobby'){stopAllSounds();lastArrival=-Infinity;}
- if(next.phase==='lobby'&&previous.phase==='lobby'&&!openingInProgress){
+ if(next.phase==='lobby'&&previous.phase==='lobby'){
   const known=new Set(previous.players.map(p=>p.id));
   // One complete cue for a burst of simultaneous arrivals, never layered into noise.
   if(next.players.some(p=>p.connected&&!known.has(p.id))&&performance.now()-lastArrival>=1600){
@@ -297,10 +263,11 @@ function soundTransition(previous,next){
  if(next.phase==='voting'&&(previous.phase!=='voting'||previous.index!==next.index||previous.stage!==next.stage)){
   stopTick();stopCue('arrival');stopCue('opening');stopCue('reveal');stopCue('round');stopCue('podium');lastTick=null;
   const firstQuestion=previous.phase==='lobby'&&next.index===0;
-  if(!firstQuestion&&next.deadline-Date.now()>5000)playCue('round',()=>state?.phase==='voting'&&state.code===next.code&&state.index===next.index&&state.stage===next.stage);
+  // The intro is a soundtrack to the first question, not a blocking prelude.
+  if(next.deadline-Date.now()>5000)playCue(firstQuestion?'opening':'round',()=>state?.phase==='voting'&&state.code===next.code&&state.index===next.index&&state.stage===next.stage&&state.deadline-Date.now()>5000);
  }
  if(next.phase==='finished'&&previous.phase!=='finished'){
-  stopCue('reveal');stopCue('round');stopTick();
+  stopCue('opening');stopCue('reveal');stopCue('round');stopTick();
   playCue('podium',()=>state?.phase==='finished'&&state.code===next.code);
  }
 }
@@ -446,4 +413,4 @@ socket.on('host:state',s=>{
 });
 
 socket.on('remote:command',d=>{if(!state||d.code!==state.code||d.phase!==state.phase||d.index!==state.index||d.stage!==state.stage||pairing)return;switch(d.command){case 'intro':$('startBtn').click();break;case 'confirm':if($('gameIntro').open)$('introStart').click();break;case 'cancel':if($('gameIntro').open)closeIntro();break;case 'reveal':$('revealBtn').click();break;case 'next':$('nextBtn').click();break;case 'reset':closeIntro();action('host:reset');break;case 'sound':$('soundBtn').click();break;}publishRemote();});
-socket.on('disconnect',()=>{closeTeamDialog();cancelOpening();stopAllSounds();lastTick=null;revealGate.reset();state=null;introBusy=false;startPending=false;$('introCancel').disabled=false;closeIntro();});
+socket.on('disconnect',()=>{closeTeamDialog();introStartGeneration++;stopAllSounds();lastTick=null;revealGate.reset();state=null;introBusy=false;startPending=false;$('introCancel').disabled=false;closeIntro();});
