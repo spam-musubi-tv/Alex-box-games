@@ -1,12 +1,12 @@
 {
   "name": "the-alex-box-games",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "private": true,
   "description": "The Alex Box Games - trois jeux de soirée multijoueurs",
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "test": "node tests/logic.js && node tests/remote.js && node tests/reliability.js"
+    "test": "node tests/logic.js && node tests/remote.js && node tests/reliability.js && node tests/reveal.js"
   },
   "engines": {
     "node": ">=18"

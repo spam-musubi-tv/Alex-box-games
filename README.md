@@ -1,4 +1,4 @@
-# The Alex Box Games — Vol. 1 · After Hours (v1.2.1)
+# The Alex Box Games — Vol. 1 · After Hours (v1.2.2)
 
 Trois jeux de soirée multijoueurs, avec écran animateur, téléphones et télécommande. La version 1.2 conserve les questions, illustrations, avatars, sons, polices locales et l'identité After Hours.
 
@@ -28,6 +28,13 @@ Pour un hébergement public, utilise le domaine HTTPS du service et un seul proc
 - Les salles sont conservées en mémoire : elles disparaissent au redémarrage du serveur. Une salle vide sans animateur expire après 30 minutes ; une salle avec des participants encore connectés mais sans animateur expire après deux heures (renouvelées selon les connexions/déconnexions). Reprendre l'accès animateur annule l'expiration.
 - La reconnexion d'un joueur utilise un jeton privé distinct de son identifiant visible. Si la session est supprimée ou expirée, le joueur doit rejoindre de nouveau. Une nouvelle installation de cette version nécessite de créer une nouvelle salle.
 
+## Version 1.2.2
+
+- Le reveal du Détail qui tue dispose de sa propre jauge segmentée. Le chiffre vert suit l'extrémité de la jauge, sans cartouche ni unité visible.
+- La note de départ est détectée dans le début de la question (par exemple « C’est un.e 4 mais… », « C'est une 7 mais… », « C'est un 2,5 mais… »). Le chiffre et la jauge évoluent ensemble jusqu'à la véritable moyenne, sur l'impact sonore existant.
+- Si aucune note de départ n'est détectée, la moyenne s'affiche directement. Sans vote, aucune note n'est inventée. Une reconnexion ou la préférence de mouvement réduit affiche directement le résultat.
+- Le verdict des autres jeux reste inchangé. Les tests incluent la détection des notes initiales et la trajectoire de l'animation.
+
 ## Version 1.2.1
 
 - Le pack sélectionné est uniquement surligné en vert, sans coche, sur l’écran animateur et la télécommande.
@@ -44,7 +51,7 @@ Pour un hébergement public, utilise le domaine HTTPS du service et un seul proc
 
 ## Vérification
 
-`npm test` exécute les trois suites de tests serveur (moteur des trois jeux, télécommande, fiabilité). Elles testent les vrais gestionnaires avec un transport simulé, notamment :
+`npm test` exécute les trois suites de tests serveur (moteur des trois jeux, télécommande, fiabilité), ainsi que les tests de révélation. Elles testent les vrais gestionnaires avec un transport simulé, notamment :
 - scores et confidentialité, transitions entre jeux ;
 - appairage, révocation, commandes autorisées et reconnexion de la télécommande ;
 - authentification du joueur, refus de passer, absence de votes fictifs, validation des brouillons, rejet des événements périmés, reconnexion, retrait, expiration et détection réseau indisponible.

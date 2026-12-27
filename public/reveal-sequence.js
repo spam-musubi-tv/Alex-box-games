@@ -1,9 +1,29 @@
 /* A single visual reveal per room/round; updates and reconnections never restart it. */
 (function(root){
-  const keyOf=s=>s&&s.phase==='reveal'?JSON.stringify([s.code,s.game,s.index,s.stage]):null;
+  const keyOf=s=>s&&s.phase==='reveal'?JSON.stringify([s.code,s.game,s.roundId??s.index,s.stage]):null;
+  // Only a clear rating in the question's opening clause can become the starting score.
+  // Never pick a number mentioned later in the scenario.
+  function initialTenRating(question){
+    if(typeof question!=='string')return null;
+    const match=question.match(/^\s*c['’‘]est\s+(?:un(?:[.·•-]e|\(e\)|e)?\s+)?(\d+(?:[,.]\d+)?)\s*(?:\/\s*10\s*)?[,;:!?–—-]?\s*mais\b/i);
+    if(!match)return null;
+    const n=Number(match[1].replace(',','.'));
+    return Number.isFinite(n)&&n>=0&&n<=10?Number(n.toFixed(1)):null;
+  }
+  function tenRatingAtTime(initial,target,elapsed,duration=1200){
+    const from=Number(initial.toFixed(1)),to=Number(target.toFixed(1));
+    if(elapsed>=duration||duration<=0)return to;
+    const hold=Math.min(180,duration*.18);
+    const t=Math.max(0,Math.min(1,(elapsed-hold)/(duration-hold)));
+    const ease=t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+    const rating=Number((from+(to-from)*ease).toFixed(1));
+    // The precise final value and position land on the final beat, not earlier.
+    if(from!==to&&rating===to)return Number((to-Math.sign(to-from)*.1).toFixed(1));
+    return rating;
+  }
   // Shared reveal timing: phones show the final answer just after the TV.
   function verdictMotionDuration(s){
-    if(s?.game==='ten'&&Number.isFinite(s.summary?.average))return 900;
+    if(s?.game==='ten'&&Number.isFinite(s.summary?.average)&&initialTenRating(s.question)!==null)return 1200;
     if(s?.game==='guess'&&Number.isInteger(s.summary?.yes)&&s.summary.yes>0)return 1100;
     return 0;
   }
@@ -55,5 +75,7 @@
   root.stampConfirmation=stampConfirmation;
   root.createRevealGate=createRevealGate;
   root.verdictMotionDuration=verdictMotionDuration;
-  if(typeof module!=='undefined'&&module.exports)module.exports={createRevealGate,keyOf,verdictMotionDuration,createScreenMotion,stampConfirmation};
+  root.initialTenRating=initialTenRating;
+  root.tenRatingAtTime=tenRatingAtTime;
+  if(typeof module!=='undefined'&&module.exports)module.exports={createRevealGate,keyOf,verdictMotionDuration,initialTenRating,tenRatingAtTime,createScreenMotion,stampConfirmation};
 })(globalThis);

@@ -332,6 +332,13 @@ function playRevealImpact(round){
  playCue('reveal',()=>state?.phase==='reveal'&&state.code===round.code&&state.index===round.index&&state.stage===round.stage,
   ()=>1.32-delay/1000+(performance.now()-started)/1000);
 }
+function playTenRevealImpact(round,duration,started){
+ stopTick();stopCue('opening');stopCue('round');
+ // Existing reveal cue: its main accent is at 1.32s. Let that accent land
+ // with the score and final segment, without replaying on reconnect.
+ playCue('reveal',()=>state?.phase==='reveal'&&state.code===round.code&&state.roundId===round.roundId&&state.stage===round.stage,
+  ()=>1.32-duration/1000+(performance.now()-started)/1000);
+}
 function soundTransition(previous,next){
  if(!previous||previous.code!==next.code){
   lastArrival=-Infinity;stopAllSounds();return;
@@ -372,9 +379,13 @@ function animateVerdict(s,fresh){
  const duration=fresh&&!reduced?verdictMotionDuration(s):0;
  outcome.classList.toggle('reveal-fresh',fresh&&!reduced);
  if(!duration){$('nextBtn').disabled=false;return;}
+ if(s.game==='ten'){
+  animateTenVerdict(s,duration);
+  return;
+ }
  const generation=++verdictMotionGeneration, finalText=value.textContent;
  const start=performance.now();
- const reel=[10,4.7,8.3,2.6,9.1,5.4,7.2,3.8,6.8,1.9,8.6];
+
  let shown=null;
  winner.setAttribute('aria-live','off');value.setAttribute('aria-hidden','true');outcome.classList.add('reveal-counting');
  $('nextBtn').disabled=true;
@@ -387,29 +398,54 @@ function animateVerdict(s,fresh){
    outcome.classList.remove('reveal-counting');$('nextBtn').disabled=false;
    window.scheduleGameFit();return;
   }
-  let text;
-  if(s.game==='ten'){
-   const step=Math.min(reel.length-1,Math.floor((1-Math.pow(1-t,1.5))*reel.length));
-   text=reel[step].toFixed(1).replace('.',',');
-   if(text===finalText)text=reel[(step+1)%reel.length].toFixed(1).replace('.',',');
-  }else{
-   // Never reach the actual count before the last beat.
-   text=String(Math.min(s.summary.yes-1,Math.floor(s.summary.yes*(1-Math.pow(1-t,2)))));
-  }
-  if(text!==shown){
-   value.textContent=text;shown=text;
-   if(s.game==='ten')value.animate?.([{transform:'translateY(12%)',opacity:.65},{transform:'translateY(0)',opacity:1}],{duration:75,easing:'ease-out'});
-  }
+  // Never reach the actual count before the last beat.
+  const text=String(Math.min(s.summary.yes-1,Math.floor(s.summary.yes*(1-Math.pow(1-t,2)))));
+  if(text!==shown){value.textContent=text;shown=text;}
   verdictMotionTimer=setTimeout(frame,Math.min(55,Math.max(1,duration-elapsed)));
  }
  frame();
+}
+function setTenRevealScore(rating){
+ const results=$('results'),value=$('tenRevealValue');
+ if(!value||!Number.isFinite(rating))return;
+ const n=Number(Math.max(0,Math.min(10,rating)).toFixed(1));
+ value.textContent=n.toFixed(1).replace('.',',');
+ results.style.setProperty('--ten-position',n*10+'%');
+ for(const [i,segment] of Array.from(results.querySelectorAll('.ten-reveal-segment')).entries()){
+  segment.style.setProperty('--portion',Math.max(0,Math.min(100,(n*2-i)*100))+'%');
+ }
+}
+function animateTenVerdict(s,duration){
+ const outcome=$('revealOutcome'),value=$('tenRevealValue'),area=$('tenRevealScoreArea');
+ const initial=initialTenRating(s.question),final=Number(s.summary.average.toFixed(1));
+ if(initial===null||!value||!area){$('nextBtn').disabled=false;return;}
+ const generation=++verdictMotionGeneration;
+ const start=performance.now();
+ area.setAttribute('aria-live','off');area.removeAttribute('aria-label');value.setAttribute('aria-hidden','true');
+ outcome.classList.add('reveal-counting');$('nextBtn').disabled=true;
+ setTenRevealScore(initial);
+ playTenRevealImpact(s,duration,start);
+ function frame(){
+  if(generation!==verdictMotionGeneration)return;
+  const elapsed=Math.max(0,performance.now()-start);
+  setTenRevealScore(tenRatingAtTime(initial,final,elapsed,duration));
+  if(elapsed>=duration){
+   verdictMotionTimer=null;
+   value.removeAttribute('aria-hidden');area.setAttribute('aria-live','polite');
+   area.setAttribute('aria-label','Note de '+final.toFixed(1).replace('.',',')+' sur 10');
+   outcome.classList.remove('reveal-counting');$('nextBtn').disabled=false;window.scheduleGameFit();
+   return;
+  }
+  verdictMotionTimer=setTimeout(frame,Math.min(20,Math.max(1,duration-elapsed)));
+ }
+ verdictMotionTimer=setTimeout(frame,20);
 }
 function renderVerdict(s){
  const signature=JSON.stringify([s.game,s.summary,s.results]);
  if(signature===verdictSignature)return;
  verdictSignature=signature;
  const value=$('winnerValue'),unit=$('winnerUnit'),label=$('revealLabel'),detail=$('revealDetail'),results=$('results');
- unit.hidden=true;unit.textContent='';results.classList.remove('guess-results');
+ unit.hidden=true;unit.textContent='';results.classList.remove('guess-results','ten-reveal-results');results.style.removeProperty('--ten-position');
  if(s.game==='guess'){
    const r=s.summary,total=r.yes+r.no;
    label.textContent='RÉSULTAT DU SONDAGE';value.textContent=total?r.yes:'Aucune réponse';unit.textContent='OUI';unit.hidden=!total;
@@ -420,12 +456,18 @@ function renderVerdict(s){
    results.classList.add('guess-results');
    results.innerHTML=`${total?`<div class="guess-result-track" aria-hidden="true">${bars}</div>`:''}<div class="guess-result-values">${parts.map(([kind,n,name])=>`<div class="guess-result-card guess-${kind}"><strong>${n}</strong><span>${name}</span></div>`).join('')}</div>`;
  }else if(s.game==='ten'){
-   const r=s.summary;label.textContent='LA NOTE FINALE';
-   value.textContent=r.average===null?'Aucune note':r.average.toFixed(1).replace('.',',');
-   if(r.average!==null){unit.textContent='/ 10';unit.hidden=false;}
+   const r=s.summary;label.textContent='';
+   value.textContent='';
    detail.textContent=r.count?`Moyenne de ${r.count} note${r.count>1?'s':''}`:'Aucune note enregistrée';
    if(s.eligible>r.count)detail.textContent+=` · ${s.eligible-r.count} sans réponse`;
-   results.innerHTML=r.counts.map((n,i)=>n?`<div class="result"><div class="result-top"><span>${i}/10</span><span>${n} note${n>1?'s':''}</span></div><div class="bar-bg"><div class="bar" style="width:${100*n/(r.count||1)}%"></div></div></div>`:'').join('');
+   results.classList.add('ten-reveal-results');
+   if(!Number.isFinite(r.average)){
+    results.innerHTML='<div class="ten-reveal-empty" role="status">Aucune note</div>';
+   }else{
+    results.innerHTML='<div id="tenRevealScoreArea" class="ten-reveal-score-area" aria-live="polite" aria-atomic="true"><span id="tenRevealValue" class="ten-reveal-value"></span></div><div class="ten-reveal-segments" aria-hidden="true">'+Array.from({length:20},()=>'<span class="ten-reveal-segment"></span>').join('')+'</div><div class="ten-reveal-scale"><span>0 · Éliminatoire</span><span>10 · Toujours parfait</span></div>';
+    setTenRevealScore(r.average);
+    $('tenRevealScoreArea').setAttribute('aria-label','Note de '+r.average.toFixed(1).replace('.',',')+' sur 10');
+   }
  }else{
    const total=s.results.reduce((n,r)=>n+r.votes,0),max=Math.max(0,...s.results.map(r=>r.votes));
    const winners=s.results.filter(r=>r.votes>0&&r.votes===max);
@@ -674,7 +716,11 @@ socket.on('host:state',s=>{
   revealGate.update(s,()=>{
     resetVerdictMotion();liveVerdict=previous?.phase==='voting'&&previous.code===s.code&&previous.index===s.index&&previous.stage===s.stage&&s.revealDelay!==0;
     verdictSignature=null;$('revealOutcome').hidden=true;$('revealSuspense').hidden=false;$('nextBtn').disabled=true;
-    if(previous?.phase==='voting'&&previous.code===s.code&&previous.index===s.index)playRevealImpact(s);
+    if(previous?.phase==='voting'&&previous.code===s.code&&previous.index===s.index){
+      const movingTen=s.game==='ten'&&liveVerdict&&verdictMotionDuration(s)>0&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      if(!movingTen)playRevealImpact(s);
+      else{stopTick();stopCue('opening');stopCue('round');}
+    }
   },()=>{
     if(!state||state.phase!=='reveal')return;
     renderVerdict(state);$('revealSuspense').hidden=true;$('revealOutcome').hidden=false;animateVerdict(state,liveVerdict);

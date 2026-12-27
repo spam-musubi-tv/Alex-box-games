@@ -1593,3 +1593,46 @@ body[data-game="guess"] #reveal:not(.hidden) .verdict-mark,body[data-game="guess
 .player-page #vote .choice-grid:has(> :nth-child(9)) .player-choice .player-avatar{width:32px;height:32px}
 .player-page #vote:has(#choices > :nth-child(9)) > .center{position:sticky;top:0;z-index:3;background:var(--ink);padding:5px 0}
 .player-page #vote .choice:disabled{opacity:.55;cursor:not-allowed}
+
+
+/* Le Détail qui tue — la note suit la jauge segmentée (v1.2.2).
+   The existing verdict, podium and other games are otherwise unchanged. */
+.host-page #reveal .reveal-index-row{display:contents}
+.host-page #reveal .reveal-index-row>.question-index{margin:0}
+.host-page #reveal .reveal-ten-mark{display:none}
+.host-page[data-game="ten"] #reveal .reveal-index-row{display:flex;align-items:center;justify-content:center;gap:12px}
+.host-page[data-game="ten"] #reveal .reveal-ten-mark{display:inline-grid;width:44px;height:38px;flex-shrink:0}
+.host-page[data-game="ten"] #reveal .verdict-heading,.host-page[data-game="ten"] #reveal #winner{display:none!important}
+.host-page.game-fit[data-game="ten"] #reveal{--reveal-index-space:clamp(18px,3.8vh,34px);--reveal-question-space:26px}
+.host-page.game-fit[data-game="ten"] #reveal .reveal-outcome #results.ten-reveal-results{
+ display:block;width:min(760px,100%);max-width:none;margin:0;order:1;
+}
+.host-page.game-fit[data-game="ten"] #reveal .reveal-counting #results.ten-reveal-results{visibility:visible}
+.ten-reveal-score-area{position:relative;height:clamp(122px,22vh,175px);width:100%;margin-bottom:12px}
+.ten-reveal-value{
+ position:absolute;bottom:0;left:var(--ten-position,0%);transform:translateX(-50%);
+ color:var(--lime);font-family:var(--poster);font-size:clamp(5rem,min(13vw,20vh),11.5rem);
+ font-weight:400;line-height:.95;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.02em;
+}
+.ten-reveal-segments{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:4px;}
+.ten-reveal-segment{
+ display:block;height:20px;
+ background:linear-gradient(to right,var(--lime) 0%,var(--lime) var(--portion,0%),#50483d var(--portion,0%),#50483d 100%);
+}
+.ten-reveal-scale{display:flex;justify-content:space-between;gap:12px;margin-top:8px;color:var(--dark-muted);font-size:15px;}
+.ten-reveal-empty{font-family:var(--poster);font-size:clamp(3rem,8vw,5.5rem);color:var(--cream);text-align:center;line-height:1}
+.host-page.game-fit[data-game="ten"] #reveal .reveal-detail{order:2;margin:23px 0;font-size:16px;color:var(--cream);font-weight:400;}
+.host-page.game-fit[data-game="ten"] #reveal .reveal-outcome > .control-row{margin-top:0;order:3;}
+.host-page[data-game="ten"] #reveal .reveal-counting #nextBtn{visibility:hidden}
+@media(max-width:900px){
+ .ten-reveal-value{left:clamp(54px,var(--ten-position,0%),calc(100% - 54px))}
+}
+@media(max-width:600px){
+ .host-page.game-fit[data-game="ten"] #reveal{--reveal-index-space:18px;--reveal-question-space:18px}
+ .ten-reveal-score-area{height:clamp(90px,18vh,130px)}
+ .ten-reveal-value{font-size:clamp(4rem,15vw,6rem);left:clamp(44px,var(--ten-position,0%),calc(100% - 44px))}
+ .ten-reveal-segments{gap:2px}
+ .ten-reveal-segment{height:14px}
+ .ten-reveal-scale{font-size:12px;}
+ .host-page.game-fit[data-game="ten"] #reveal .reveal-detail{margin:16px 0;font-size:14px;}
+}
