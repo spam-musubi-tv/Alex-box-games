@@ -1285,3 +1285,23 @@ body[data-game="guess"] #reveal:not(.hidden) .verdict-mark,body[data-game="guess
 @media(prefers-reduced-motion:reduce){
  .host-page #voting .vote-avatar-slot.is-new{animation:none}
 }
+
+/* A single confirmation, in the same graphic language as the main actions. */
+.player-page #vote :is(#tenConfirm,#guessConfirm,#voteConfirm){
+ min-height:48px;
+ font-family:var(--display);font-style:italic;font-weight:700;
+ font-size:clamp(1.3rem,4vw,1.7rem);text-transform:uppercase;
+ border-radius:0;
+}
+.player-page #vote :is(#tenConfirm,#guessConfirm,#voteConfirm):disabled{
+ background:transparent;color:var(--dark-muted);border:1px solid var(--dark-line);
+ box-shadow:none;opacity:1;
+}
+.player-page #vote :is(#tenConfirm,#guessConfirm,#voteConfirm).is-confirmed{
+ background:transparent;color:var(--lime);border:1px solid var(--lime);
+ box-shadow:none;opacity:1;
+}
+.player-page #vote #votedMessage[hidden]{display:none!important}
+.player-page #vote #votedMessage:not([hidden]){
+ margin:12px auto 0!important;
+}
