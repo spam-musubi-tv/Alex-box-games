@@ -18,9 +18,9 @@ const DEFAULT_QUESTIONS = [
  'Qui est le plus susceptible de tout quitter pour élever des chèvres ?',
  'Qui est le plus susceptible de se présenter comme quelqu’un de très intelligent et de pousser une porte où il est écrit « TIREZ » ?',
  'Qui est le plus susceptible de révéler un secret sans faire exprès ?',
- 'Qui est la plus grosse drama queen ou le plus gros drama king ?',  
+ 'Qui est le/la plus gros drama queen/king ?',  
  'Qui est le plus susceptible de vouloir diriger une équipe à Koh-Lanta et de se faire éliminer au premier conseil ?',
- 'Qui est le plus susceptible de faire la pire crise de la quarantaine ?',
+ 'Qui  est le plus susceptible de faire la pire crise de la quarantaine ?',
  'Qui est le plus susceptible de mentir sur son âge ?',
  'Qui est le plus susceptible de croire qu’il est la voix de la sagesse alors qu’il est à l’origine de toutes les bêtises ?',
  'Qui est le plus susceptible de dire « j’arrive » alors qu’il n’est même pas parti ?',
@@ -41,7 +41,7 @@ const DEFAULT_QUESTIONS = [
  'Qui est le plus susceptible de vouloir diriger une équipe à Koh-Lanta et de se faire éliminer au premier conseil ?',
  'Qui est le plus susceptible de se prendre pour un génie après avoir résolu un problème qu’il a lui-même créé ?',
  'Qui est le plus susceptible de penser pouvoir battre un sportif professionnel parce qu’il a « un bon mental » ?',
- 'Qui est le plus susceptible de mourir le premier lors d’une apocalypse zombie ?',
+ 'Qui est le plus susceptible de mourrir le premier lors d’une apocalypse zoombie ?',
  'Qui est le plus susceptible d’être en retard à son propre anniversaire ?',
  'Qui est le plus susceptible de se prendre pour un génie après avoir résolu un problème qu’il a lui-même créé ?',
  'Qui est le plus susceptible de se faire kidnapper et de finir par énerver ses ravisseurs au point qu’ils le relâchent ?'
@@ -92,13 +92,13 @@ const QUESTION_PACKS = {
   pimentees: [
     'Qui est le plus susceptible de flirter sans s’en rendre compte ?',
     'Qui est le plus susceptible d’avoir un crush secret dans ce groupe ?',
-    'Qui est le plus susceptible d’utiliser une phrase de drague nulle… et de réussir à choper ?',
+    'Qui est le plus susceptible d’utiliser une phrase de drague nulle...et de réussir à choper ?',
     'Qui est le plus susceptible de disparaître d’une soirée sans prévenir ?',
     'Qui est le plus susceptible de raconter un date catastrophique ?',
     'Qui est le plus susceptible de stalker son date en ligne avant le rendez-vous ?',
     'Qui est le plus susceptible de faire le premier pas ?',
     'Qui est le plus susceptible de n’avoir aucun game ?',
-    'Qui est le plus susceptible d’avoir un compte OnlyFans secret ?',
+    'Qui est le plus susceptible d’avoir un compte only fan secret ?',
     'Qui est le plus susceptible de draguer quelqu’un en couple ?',
     'Qui est le plus susceptible de coucher sans connaître le prénom de la personne ?',
     'Qui est le plus susceptible d’avoir le plus haut body count ?',
@@ -148,16 +148,26 @@ function publicState(room, host = false) {
     teamName: room.teamName, game: room.game, stage: room.stage, eligible: room.eligible.length, code: room.code, phase: room.phase, players: room.players.map(p => ({id:p.id, name:p.name, avatar:safeAvatar(p.avatar), connected:p.sockets.size>0})),
     question: q, index: room.index, total: room.questions.length, duration:room.duration,
     deadline: room.deadline, revealDelay: room.phase==='reveal' ? Math.max(0,(room.revealAt||0)-Date.now()) : 0, voted: room.stage === 'estimate' ? room.guesses.size : room.votes.size, results: room.phase === 'reveal' && room.game === 'most' ? tally(room) : [], summary: room.phase === 'reveal' ? room.summary : null,
-    ...(host ? { questions:room.questions, allTime:room.allTime, remoteConnected:!!room.remoteSocket, remotePaired:!!room.remoteToken } : {})
+    ...(host ? {
+      questions:room.questions, allTime:room.allTime, remoteConnected:!!room.remoteSocket, remotePaired:!!room.remoteToken,
+      // Participation only. Never expose a player's answer or estimate in the shared state.
+      respondedIds:room.phase==='voting'?[...(room.stage==='estimate'?room.guesses:room.votes).keys()]:[]
+    } : {})
   };
 }
 function avatarUsage(room) { return room.players.map(p=>({avatar:p.avatar,name:p.name})); }
+// Single source of truth for the round score, including reconnects.
+function guessRoundPoints(estimate,yes) {
+  if(!Number.isInteger(estimate))return 0;
+  const gap=Math.abs(estimate-yes);
+  return gap<3?100-25*gap:0;
+}
 function emit(room) {
   io.to('avatars:'+room.code).emit('avatars:state',{code:room.code,taken:avatarUsage(room)});
   io.to('room:' + room.code).emit('room:state', publicState(room));
   if (room.hostSocket) io.to(room.hostSocket).emit('host:state', publicState(room, true));
   if(room.remoteSocket) io.to(room.remoteSocket).emit('remote:ui',{...room.remoteUI, desktopConnected:!!room.hostSocket});
-  for(const p of room.players) for(const sid of p.sockets) io.to(sid).emit('player:private',{index:room.index,stage:room.stage,choice:(room.stage==='estimate'?room.guesses:room.votes).get(p.id)??null,points:room.allTime[p.id]||0});
+  for(const p of room.players) for(const sid of p.sockets) io.to(sid).emit('player:private',{index:room.index,stage:room.stage,choice:(room.stage==='estimate'?room.guesses:room.votes).get(p.id)??null,points:room.allTime[p.id]||0,...(room.game==='guess'&&room.phase==='reveal'?{roundPoints:guessRoundPoints(room.guesses.get(p.id),room.summary.yes)}:{})});
 }
 function respond(ack, result) { if (typeof ack === 'function') ack(result); }
 function validateHost(socket) {
@@ -182,7 +192,7 @@ function reveal(room) {
   if(room.game==='guess') {
     const yes=[...room.votes.values()].filter(v=>v==='yes').length;
     const no=[...room.votes.values()].filter(v=>v==='no').length;
-    for(const [id,g] of room.guesses) {const points=Math.max(0,1000-250*Math.abs(g-yes)); room.allTime[id]=(room.allTime[id]||0)+points;}
+    for(const [id,g] of room.guesses) {const points=guessRoundPoints(g,yes); room.allTime[id]=(room.allTime[id]||0)+points;}
     room.summary={yes,no,skipped:room.eligible.length-yes-no};
   }
   emit(room);

@@ -1245,3 +1245,43 @@ body[data-game="guess"] #reveal:not(.hidden) .verdict-mark,body[data-game="guess
   column-gap:12px;
  }
 }
+
+/* Live participation: one sticker per submitted response, replacing the meter. */
+.host-page #voting > .vote-avatars{
+ --vote-slot:clamp(36px,4.2vw,52px);
+ display:flex;flex-wrap:wrap;justify-content:center;align-items:center;
+ gap:8px;
+ width:min(820px,100%);max-width:100%;
+ margin:0 auto var(--question-action-space,24px);
+}
+.host-page #voting > .vote-avatars[hidden],
+.host-page #voting > .meter[hidden]{display:none!important}
+.host-page #voting .vote-avatar-slot{
+ flex:0 0 var(--vote-slot);width:var(--vote-slot);height:var(--vote-slot);
+ display:grid;place-items:center;box-sizing:border-box;
+ border:1px solid var(--dark-line);background:#f2e6d208;
+}
+.host-page #voting .vote-avatar-slot.is-filled{
+ background:var(--cream);border-color:var(--cream);
+ box-shadow:0 3px 0 var(--lime);
+}
+.host-page #voting .vote-avatar-slot .player-avatar{width:84%;height:84%;background-color:var(--cream)}
+.host-page #voting .vote-avatar-slot.is-new{animation:vote-sticker-in .26s cubic-bezier(.15,.8,.25,1.15) both}
+@keyframes vote-sticker-in{
+ from{opacity:.3;transform:translateY(6px) scale(.8)}
+ to{opacity:1;transform:translateY(0) scale(1)}
+}
+.host-page #voting > .vote-avatars:has(> :nth-child(13)){
+ --vote-slot:clamp(30px,3.8vw,42px);gap:7px;
+}
+@media(max-width:600px){
+ .host-page #voting > .vote-avatars{--vote-slot:36px;gap:7px}
+ .host-page #voting > .vote-avatars:has(> :nth-child(13)){--vote-slot:31px;gap:5px}
+}
+@media(max-height:650px){
+ .host-page #voting > .vote-avatars{--vote-slot:36px;gap:6px}
+ .host-page #voting > .vote-avatars:has(> :nth-child(13)){--vote-slot:29px;gap:5px}
+}
+@media(prefers-reduced-motion:reduce){
+ .host-page #voting .vote-avatar-slot.is-new{animation:none}
+}

@@ -329,6 +329,49 @@ function renderFinal(s){
  podium.innerHTML=ranking.slice(0,3).map((p,i)=>`<article class="final-podium-card final-place-${p.rank}" data-slot="${i+1}" style="--place-delay:${placeDelays[i]}ms"><span class="final-podium-rank" aria-label="Place ${p.rank}">${String(p.rank).padStart(2,'0')}</span><div class="final-podium-info"><div class="final-podium-person"><span class="final-podium-avatar" aria-hidden="true">${playerAvatarMarkup(p.avatar)}</span><strong>${escapeHtml(p.name)}</strong></div><div class="final-podium-score"><b>${p.score}</b><span>${unit(p)}</span></div></div></article>`).join('');
  rest.hidden=ranking.length<=3;list.innerHTML=ranking.slice(3).map(p=>`<div class="final-list-row" role="listitem"><span class="final-list-rank">${String(p.rank).padStart(2,'0')}</span><span class="final-list-name">${playerAvatarMarkup(p.avatar)} ${escapeHtml(p.name)}</span><strong>${p.score} <span>${unit(p)}</span></strong></div>`).join('');
 }
+// One anonymous participation slot per eligible player. Only the host knows
+// who has responded, never what they chose. A skip counts as a submitted vote.
+let voteAvatarRound=null;
+function resetVoteAvatars(){
+ voteAvatarRound=null;
+ const strip=$('voteAvatars');
+ if(strip){strip.replaceChildren();strip.hidden=true;}
+}
+function renderVoteAvatars(s){
+ const strip=$('voteAvatars'),meter=$('votingFill').parentElement;
+ if(!strip)return;
+ // Keep the original progress indicator if an older server is still running.
+ if(!Array.isArray(s.respondedIds)){
+  resetVoteAvatars();meter.hidden=false;return;
+ }
+ const count=Math.max(0,Math.min(30,s.eligible||0));
+ const round=JSON.stringify([s.code,s.game,s.index,s.stage]);
+ const fresh=round!==voteAvatarRound;
+ if(fresh||strip.children.length!==count){
+  strip.replaceChildren();
+  for(let i=0;i<count;i++){
+   const slot=document.createElement('span');
+   slot.className='vote-avatar-slot';slot.setAttribute('aria-hidden','true');
+   strip.append(slot);
+  }
+  voteAvatarRound=round;
+ }
+ const players=new Map(s.players.map(p=>[p.id,p]));
+ const respondents=[...new Set(s.respondedIds)].map(id=>players.get(id)).filter(Boolean).slice(0,count);
+ for(let i=0;i<respondents.length;i++){
+  const p=respondents[i],slot=strip.children[i];
+  if(slot.dataset.playerId===p.id)continue;
+  slot.dataset.playerId=p.id;
+  slot.innerHTML=playerAvatarMarkup(p.avatar);
+  slot.removeAttribute('aria-hidden');
+  slot.setAttribute('role','img');
+  slot.setAttribute('aria-label',p.name+' a répondu');
+  slot.title=p.name;
+  slot.classList.add('is-filled');
+  if(!fresh)slot.classList.add('is-new');
+ }
+ strip.hidden=count===0;meter.hidden=count>0;
+}
 function tick(){
  if(!state||state.phase!=='voting')return;
  const remaining=Math.max(0,Math.ceil((state.deadline-Date.now())/1000));$('timer').textContent=remaining;
@@ -375,7 +418,7 @@ socket.on('host:state',s=>{
  if(s.phase!=='finished'){finalSignature=null;finalKey=null;}
  if(teamDialog.open&&teamEditCode!==s.code)closeTeamDialog();
  $('teamName').textContent=s.teamName||'La team du soir !';
- const previous=state;state=s;soundTransition(previous,s);if(s.phase!=='lobby'||($('gameIntro').open&&$('gameIntro').dataset.game!==s.game))closeIntro();syncIntro();document.body.dataset.game=s.game;const phase=s.phase;if(phase!=='reveal'){revealGate.reset();verdictSignature=null;}if(phase!=='voting'){stopTick();lastTick=null;}
+ const previous=state;state=s;soundTransition(previous,s);if(s.phase!=='lobby'||($('gameIntro').open&&$('gameIntro').dataset.game!==s.game))closeIntro();syncIntro();document.body.dataset.game=s.game;const phase=s.phase;if(phase!=='reveal'){revealGate.reset();verdictSignature=null;}if(phase!=='voting'){stopTick();lastTick=null;resetVoteAvatars();}
  $('sessionControls').classList.remove('hidden');$('backLobbyBtn').classList.toggle('hidden',phase==='lobby');$('editTeamBtn').classList.toggle('hidden',phase==='lobby');$('codeTag').classList.remove('hidden');$('topCode').textContent=s.code;
  if(phase==='lobby'){
   if(pairing&&s.remoteConnected)leavePair();
@@ -391,7 +434,7 @@ socket.on('host:state',s=>{
   $('revealBtn').textContent=s.game==='guess'&&s.stage==='answer'?'Passer aux estimations →':'Révéler les résultats';
   if(s.game==='guess')$('votingIndex').textContent+=' • '+(s.stage==='answer'?'CONFESSION':'ESTIMATION');
   $('votedCount').textContent=s.voted;$('voteTotal').textContent=s.eligible;
-  $('votingFill').style.width=(100*s.voted/(s.eligible||1))+'%';tick();
+  $('votingFill').style.width=(100*s.voted/(s.eligible||1))+'%';renderVoteAvatars(s);tick();
  }else if(phase==='reveal'){
   $('revealIndex').textContent=`QUESTION ${s.index+1} / ${s.total}`;
   $('revealQuestion').textContent=s.question;
@@ -413,4 +456,4 @@ socket.on('host:state',s=>{
 });
 
 socket.on('remote:command',d=>{if(!state||d.code!==state.code||d.phase!==state.phase||d.index!==state.index||d.stage!==state.stage||pairing)return;switch(d.command){case 'intro':$('startBtn').click();break;case 'confirm':if($('gameIntro').open)$('introStart').click();break;case 'cancel':if($('gameIntro').open)closeIntro();break;case 'reveal':$('revealBtn').click();break;case 'next':$('nextBtn').click();break;case 'reset':closeIntro();action('host:reset');break;case 'sound':$('soundBtn').click();break;}publishRemote();});
-socket.on('disconnect',()=>{closeTeamDialog();introStartGeneration++;stopAllSounds();lastTick=null;revealGate.reset();state=null;introBusy=false;startPending=false;$('introCancel').disabled=false;closeIntro();});
+socket.on('disconnect',()=>{closeTeamDialog();introStartGeneration++;resetVoteAvatars();stopAllSounds();lastTick=null;revealGate.reset();state=null;introBusy=false;startPending=false;$('introCancel').disabled=false;closeIntro();});
