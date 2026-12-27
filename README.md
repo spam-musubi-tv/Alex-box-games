@@ -16,6 +16,7 @@ Ouvrir http://localhost:3000/host pour animer. Les amis scannent le QR code ou o
 - Le Coupable idéal : vote nominatif, classement des personnes désignées.
 - Le Détail qui tue : note de 0 à 10 ou passer, moyenne et histogramme anonymes. Pas de gagnant individuel.
 - Les Aveux : oui/non/passer, puis estimation du nombre de oui (soi compris). 100 points si l'estimation est exacte, 75 à 1 d'écart, 50 à 2 d'écart, 0 au-delà. Les réponses manquantes ne comptent pas comme non. Seuls les totaux et points sont affichés, jamais les confessions individuelles. Attention : les petits groupes peuvent parfois déduire les réponses des autres.
+- Fin du compte à rebours : un joueur connecté qui n'a pas répondu vote pour lui-même (Le Coupable idéal) ou valide la position de son curseur, 10 s'il ne l'a pas touché (Le Détail qui tue). Le bouton « Révéler » de l'animateur n'ajoute aucune réponse.
 - Retour au lobby : conserve les joueurs et le code, réinitialise les scores.
 - Les bibliothèques personnalisées sont sauvegardées dans le navigateur hôte, séparément par jeu. Les anciennes questions personnalisées restent accessibles si le domaine et le navigateur restent identiques. Les salles disparaissent au redémarrage du serveur.
 

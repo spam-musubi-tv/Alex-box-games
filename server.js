@@ -200,7 +200,7 @@ function emit(room) {
   io.to('room:' + room.code).emit('room:state', publicState(room));
   if (room.hostSocket) io.to(room.hostSocket).emit('host:state', publicState(room, true));
   if(room.remoteSocket) io.to(room.remoteSocket).emit('remote:ui',{...room.remoteUI, desktopConnected:!!room.hostSocket});
-  for(const p of room.players) for(const sid of p.sockets) io.to(sid).emit('player:private',{index:room.index,stage:room.stage,choice:(room.stage==='estimate'?room.guesses:room.votes).get(p.id)??null,points:room.allTime[p.id]||0,...(room.game==='guess'&&room.phase==='reveal'?{roundPoints:guessRoundPoints(room.guesses.get(p.id),room.summary.yes)}:{})});
+  for(const p of room.players) for(const sid of p.sockets) io.to(sid).emit('player:private',{index:room.index,stage:room.stage,choice:(room.stage==='estimate'?room.guesses:room.votes).get(p.id)??null,draft:room.drafts?.get(p.id)??null,points:room.allTime[p.id]||0,...(room.game==='guess'&&room.phase==='reveal'?{roundPoints:guessRoundPoints(room.guesses.get(p.id),room.summary.yes)}:{})});
 }
 function respond(ack, result) { if (typeof ack === 'function') ack(result); }
 function validateHost(socket) {
@@ -233,10 +233,20 @@ function reveal(room) {
   emit(room);
 }
 function launchQuestion(room,index) {
-  clearClock(room); room.index=index; room.votes.clear(); room.guesses.clear(); room.summary=null;
+  clearClock(room); room.index=index; room.votes.clear(); room.guesses.clear(); room.drafts=new Map(); room.summary=null;
   room.eligible=room.players.filter(p=>p.sockets.size>0).map(p=>p.id);
   room.stage=room.game==='guess'?'answer':'vote'; room.phase='voting'; room.deadline=Date.now()+room.duration*1000;
-  room.timer=setTimeout(()=>reveal(room),room.duration*1000); emit(room);
+  room.timer=setTimeout(()=>timeUp(room),room.duration*1000); emit(room);
+}
+// End of countdown only (not a manual reveal): fill in missing answers for connected players.
+function timeUp(room) {
+  if (room.phase !== 'voting') return;
+  if (room.game === 'most' || room.game === 'ten') for (const p of room.players) {
+    if (p.sockets.size === 0 || !room.eligible.includes(p.id) || room.votes.has(p.id)) continue;
+    // Coupable idéal: vote for yourself. Détail qui tue: keep the slider position (10 if untouched).
+    room.votes.set(p.id, room.game === 'most' ? p.id : room.drafts.get(p.id) ?? 10);
+  }
+  reveal(room);
 }
 
 app.use(express.static(path.join(__dirname,'public')));
@@ -366,6 +376,11 @@ io.on('connection', socket => {
     }
     store.set(id,value);respond(ack,{ok:true});
     if(room.eligible.every(id=>store.has(id))) reveal(room); else emit(room);
+  });
+  socket.on('player:draft',(data={})=>{
+    const room=rooms.get(socket.data.room), id=socket.data.playerId, value=data.value;
+    if(!room||socket.data.role!=='player'||room.phase!=='voting'||room.game!=='ten'||data.index!==room.index||!room.eligible.includes(id))return;
+    if(Number.isInteger(value)&&value>=0&&value<=10)room.drafts.set(id,value);
   });
   socket.on('host:teamName',(data={},ack)=>{
     const room=validateHost(socket);
