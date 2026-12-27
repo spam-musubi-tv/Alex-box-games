@@ -19,7 +19,7 @@ function renderRemote(){
  if(remoteState.phase==='lobby'&&!remoteUI.intro){
   const picker=document.createElement('div');picker.className='remote-game-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','Choisir le jeu');
   const label=document.createElement('div');label.className='remote-game-label';label.textContent='Choisis le jeu';picker.append(label);
-  const games=[['most','Qui est le plus…'],['ten','C’est un 10 mais…'],['guess','Combien parmi nous ?']];
+  const games=[['most','Le Coupable idéal'],['ten','Le Détail qui tue'],['guess','Les Aveux']];
   for(const [game,name] of games){
    const b=document.createElement('button');b.type='button';b.className='btn remote-game-option';b.dataset.game=game;
    const selected=remoteState.game===game;b.classList.toggle('active',selected);b.setAttribute('aria-pressed',String(selected));

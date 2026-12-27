@@ -3,7 +3,7 @@
  'use strict';
  const W=1080,H=1350;
  const C={ink:'#1D1B19',cream:'#F2E6D2',lime:'#DDF53B',red:'#FC4C31',line:'#81796B'};
- const G={most:'QUI EST LE PLUS…',guess:'COMBIEN PARMI NOUS ?',ten:'C’EST UN 10 MAIS…'};
+ const G={most:'LE COUPABLE IDÉAL',guess:'LES AVEUX',ten:'LE DÉTAIL QUI TUE'};
  const keys=['😈','🤠','🤩','🤡','😶‍🌫️','🐷','🐼','🐹','🦄','🐯','🥂','🍸','🍺','🍷','🍹','🍙','🥖','🍣','🍕','🍔','👑','💍','🪩','💎','💄','🀄','🧧','🏮','🪭','🐉'];
  const upper=v=>String(v??'').toLocaleUpperCase('fr-FR');
  const scoreUnit=(game,n)=>game==='guess'?(n===1?'POINT':'POINTS'):(n===1?'VOTE':'VOTES');
