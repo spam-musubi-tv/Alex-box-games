@@ -361,7 +361,7 @@ function renderVerdict(s){
    const winners=s.results.filter(r=>r.votes>0&&r.votes===max);
    label.textContent=winners.length>1?'LES PLUS DÉSIGNÉS':winners.length?'LA PERSONNE LA PLUS DÉSIGNÉE':'AUCUN VOTE';
    value.textContent=winners.length?winners.map(r=>r.name).join(' & '):'Personne !';
-   detail.textContent=winners.length?`${max} vote${max>1?'s':''}${winners.length>1?' chacun':''} · ${total} vote${total>1?'s':''} au total`:'';
+   detail.textContent=winners.length?`${max} vote${max>1?'s':''}${winners.length>1?' chacun':''} sur ${total}`:'';
    results.innerHTML=s.results.map((r,i)=>`<div class="result ${r.votes>0&&r.votes===max?'result-leader':''}" style="--result-delay:${Math.min(i,8)*65}ms"><div class="result-top"><span>${playerAvatarMarkup(r.avatar)} ${escapeHtml(r.name)}</span><span>${r.votes} vote${r.votes>1?'s':''}</span></div><div class="bar-bg"><div class="bar" style="width:${Math.round(r.votes/(total||1)*100)}%"></div></div></div>`).join('');
  }
 }
