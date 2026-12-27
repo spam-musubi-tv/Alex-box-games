@@ -70,7 +70,7 @@ const ten = {
 
   pimentees: [
     'C’est un.e 10 mais iel embrasse très mal.',
-    'C’est un.e 10 mais iel est nul au lit.',
+    'C’est un.e 10 mais iel est nul.le au lit.',
     'C’est un.e 10 mais iel compare toujours ses partenaires à son ex.',
     'C’est un.e 10 mais iel refuse toute forme de tendresse en public.',
     'C’est un.e 10 mais iel ne fait jamais le premier pas au lit.',
