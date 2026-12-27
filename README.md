@@ -15,7 +15,7 @@ Ouvrir http://localhost:3000/host pour animer. Les amis scannent le QR code ou o
 - Sélectionner un pack, éventuellement ajouter des questions, mélanger et limiter le nombre de manches (0 = toutes).
 - Qui est le plus : vote nominatif, classement des personnes désignées.
 - C'est un 10 mais : note de 0 à 10 ou passer, moyenne et histogramme anonymes. Pas de gagnant individuel.
-- Combien parmi nous : oui/non/passer, puis estimation du nombre de oui (soi compris). 1000 points moins 250 par unité d'écart, minimum 0. Les réponses manquantes ne comptent pas comme non. Seuls les totaux et points sont affichés, jamais les confessions individuelles. Attention : les petits groupes peuvent parfois déduire les réponses des autres.
+- Combien parmi nous : oui/non/passer, puis estimation du nombre de oui (soi compris). 100 points si l'estimation est exacte, 75 à 1 d'écart, 50 à 2 d'écart, 0 au-delà. Les réponses manquantes ne comptent pas comme non. Seuls les totaux et points sont affichés, jamais les confessions individuelles. Attention : les petits groupes peuvent parfois déduire les réponses des autres.
 - Retour au lobby : conserve les joueurs et le code, réinitialise les scores.
 - Les bibliothèques personnalisées sont sauvegardées dans le navigateur hôte, séparément par jeu. Les anciennes questions personnalisées restent accessibles si le domaine et le navigateur restent identiques. Les salles disparaissent au redémarrage du serveur.
 
