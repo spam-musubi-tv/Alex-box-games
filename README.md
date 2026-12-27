@@ -26,7 +26,7 @@ Ouvrir http://localhost:3000/host pour animer. Les amis scannent le QR code ou o
 
 Nouvelle identité conforme à la direction artistique validée : noir texturé, crème, vermillon, vert acide et illustration sérigraphique originale. Le titre de l'accueil est un vrai texte HTML ; les boutons ouvrent les mêmes routes /host et /play. Les écrans animateur, lobby, terminal de jeu, résultats, classement, mobile et télécommande ont été relookés.
 
-La nouvelle couche de présentation se trouve dans `public/after-hours.css` (chargée après `style.css` et `apero-club.css`). Les polices sont locales et leurs licences OFL figurent dans `public/fonts`. L'illustration est dans `public/art/side-eye.png`. Les fichiers d'origine (logos et favicon) sont conservés dans le projet ; l'en-tête utilise la nouvelle signature typographique. Les animations respectent la préférence de mouvement réduit.
+La nouvelle couche de présentation se trouve dans `public/after-hours.css` (chargée après `style.css` et `apero-club.css`). Les polices sont locales et leurs licences OFL figurent dans `public/fonts`. L'illustration est dans `public/art/side-eye.png`. L'en-tête utilise la nouvelle signature typographique. Les animations respectent la préférence de mouvement réduit.
 
 Le lancement reste identique : `npm ci`, puis `npm start`. Pour comparer les éditions sans écraser ton projet, utilise un port différent (par exemple `PORT=3001 npm start`).
 
