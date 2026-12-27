@@ -30,7 +30,7 @@ const ten = {
     'C’est un.e 10 mais iel raconte vos disputes à tous ses amis.',
     'C’est un.e 10 mais ta famille le ou la déteste.',
     'C’est un.e 4 mais iel est millionnaire.',
-    'C’est un.e 10 maisiel ne dit jamais je t’aime.',
+    'C’est un.e 10 mais iel ne dit jamais je t’aime.',
     'C’est un.e 10 mais tu sais que tu n’es pas son premier choix.',
     'C’est un.e 10 mais iel partage tout sur les réseaux.',
     'C’est un.e 10 mais iel a des opinions politiques opposées aux tiennes.',
@@ -130,7 +130,7 @@ const guess = {
   // ------------------------------------------------
 
   pimentees: [
-    'Je suis encore vierge',
+    'Je suis encore vierge.',
     'J’ai déjà accepté un plan à trois.',
     'J’ai déjà simulé un orgasme.',
     'J’ai déjà envoyé des nudes.',
@@ -144,7 +144,7 @@ const guess = {
     'J’ai déjà pris de la drogue.',
     'J’ai déjà menti sur mon nombre de partenaires.',
     'J’ai déjà regretté une aventure d’un soir.',
-    'J’ai déjà fais un black-out',
+    'J’ai déjà fait un black-out.',
   ],
 
 };
