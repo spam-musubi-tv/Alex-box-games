@@ -142,6 +142,18 @@ function tally(room) {
   return room.players.map(p => ({ id: p.id, name: p.name, avatar:safeAvatar(p.avatar), votes: scores.get(p.id) || 0 }))
     .sort((a, b) => b.votes - a.votes || a.name.localeCompare(b.name, 'fr'));
 }
+// Keep only anonymous per-question aggregates; compare exact ratios before rounding.
+function tenRecap(room) {
+  const history=room.tenHistory;
+  let best=null,worst=null,sum=0,count=0;
+  for(const row of history) {
+    if(!best||row.sum*best.count>best.sum*row.count)best=row;
+    if(!worst||row.sum*worst.count<worst.sum*row.count)worst=row;
+    sum+=row.sum;count+=row.count;
+  }
+  const format=row=>row?{question:row.question,index:row.index,average:row.sum/row.count}:null;
+  return {best:format(best),worst:format(worst),average:count?sum/count:null,count,rounds:history.length};
+}
 function publicState(room, host = false) {
   const q = room.questions[room.index] || null;
   return {
@@ -149,7 +161,7 @@ function publicState(room, host = false) {
     question: q, index: room.index, total: room.questions.length, duration:room.duration,
     deadline: room.deadline, revealDelay: room.phase==='reveal' ? Math.max(0,(room.revealAt||0)-Date.now()) : 0, voted: room.stage === 'estimate' ? room.guesses.size : room.votes.size, results: room.phase === 'reveal' && room.game === 'most' ? tally(room) : [], summary: room.phase === 'reveal' ? room.summary : null,
     ...(host ? {
-      questions:room.questions, allTime:room.allTime, remoteConnected:!!room.remoteSocket, remotePaired:!!room.remoteToken,
+      questions:room.questions, allTime:room.allTime, ...(room.game==='ten'&&room.phase==='finished'?{tenRecap:tenRecap(room)}:{}), remoteConnected:!!room.remoteSocket, remotePaired:!!room.remoteToken,
       // Participation only. Never expose a player's answer or estimate in the shared state.
       respondedIds:room.phase==='voting'?[...(room.stage==='estimate'?room.guesses:room.votes).keys()]:[]
     } : {})
@@ -187,7 +199,9 @@ function reveal(room) {
   if(room.game==='ten') {
     const values=[...room.votes.values()].filter(v=>typeof v==='number');
     const counts=Array(11).fill(0); values.forEach(v=>counts[v]++);
-    room.summary={count:values.length, average:values.length?values.reduce((a,b)=>a+b,0)/values.length:null, counts};
+    const sum=values.reduce((a,b)=>a+b,0);
+    room.summary={count:values.length, average:values.length?sum/values.length:null, counts};
+    if(values.length)room.tenHistory.push({question:room.questions[room.index],index:room.index,count:values.length,sum});
   }
   if(room.game==='guess') {
     const yes=[...room.votes.values()].filter(v=>v==='yes').length;
@@ -232,7 +246,7 @@ io.on('connection', socket => {
     const previous=validateHost(socket);
     if(previous){clearClock(previous);io.to('room:'+previous.code).emit('room:closed',{message:'Cette soirée est terminée. Scanne le nouveau QR code pour rejoindre la prochaine.'});for(const id of io.sockets.adapter.rooms.get('room:'+previous.code)||[]) {const peer=io.sockets.sockets.get(id);if(peer){peer.leave('room:'+previous.code);if(peer.id!==socket.id){peer.data.room=null;peer.data.role=null;peer.data.playerId=null;peer.data.remoteRoom=null}}}io.to('avatars:'+previous.code).emit('avatars:state',{code:previous.code,taken:[]});rooms.delete(previous.code)}
     const code=codeGen(); const token=randomToken();
-    const room={code,token,teamName:"La team du soir !",hostSocket:socket.id,remoteSocket:null,remoteToken:null,pairKey:null,pairExpires:0,remoteUI:{},players:[],phase:'lobby',game:'most',stage:'vote',eligible:[],guesses:new Map(),summary:null,questions:[...DEFAULT_QUESTIONS],index:-1,duration:20,deadline:null,votes:new Map(),allTime:{},timer:null};
+    const room={code,token,teamName:"La team du soir !",hostSocket:socket.id,remoteSocket:null,remoteToken:null,pairKey:null,pairExpires:0,remoteUI:{},players:[],phase:'lobby',game:'most',stage:'vote',eligible:[],guesses:new Map(),summary:null,tenHistory:[],questions:[...DEFAULT_QUESTIONS],index:-1,duration:20,deadline:null,votes:new Map(),allTime:{},timer:null};
     rooms.set(code,room); socket.data.room=code; socket.data.role='host'; socket.join('room:'+code);
     respond(ack,{ok:true,code,token}); emit(room);
   });
@@ -354,7 +368,7 @@ io.on('connection', socket => {
     const room=validateHost(socket);
     if (!room || room.phase!=='lobby') return respond(ack,{ok:false,error:'Impossible de démarrer.'});
     if (room.players.filter(p=>p.sockets.size>0).length<2) return respond(ack,{ok:false,error:'Il faut au moins 2 joueurs.'});
-    respond(ack,{ok:true});launchQuestion(room,0);
+    room.tenHistory=[];respond(ack,{ok:true});launchQuestion(room,0);
   });
   socket.on('host:reveal',(data={},ack)=>{
     const room=validateHost(socket);
@@ -371,7 +385,7 @@ io.on('connection', socket => {
   socket.on('host:reset',(_data,ack)=>{
     const room=validateHost(socket);
     if (!room) return respond(ack,{ok:false,error:'Salle introuvable.'});
-    clearClock(room);room.phase='lobby';room.index=-1;room.votes.clear();room.guesses.clear();room.summary=null;room.eligible=[];room.deadline=null;room.allTime={};
+    clearClock(room);room.phase='lobby';room.index=-1;room.votes.clear();room.guesses.clear();room.summary=null;room.eligible=[];room.deadline=null;room.allTime={};room.tenHistory=[];
     respond(ack,{ok:true});emit(room);
   });
   socket.on('disconnect',()=>{

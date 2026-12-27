@@ -316,18 +316,37 @@ function podiumTiming(ranking,withSound){
  const byRank=new Map(groups.map((rank,i)=>[rank,beats[i]]));
  return {delays:ranking.slice(0,3).map(p=>byRank.get(p.rank)),restDelay:Math.max(0,...beats)+650};
 }
+function renderTenRecap(recap,visible){
+ const panel=$('tenRecap');
+ panel.hidden=!visible;
+ if(!visible){panel.innerHTML='';return;}
+ if(!recap||!recap.best){
+  panel.innerHTML='<p class="ten-empty">'+(recap?'Aucune note enregistrée.':'Bilan indisponible.')+'</p>';
+  return;
+ }
+ const mark=value=>Number(value).toFixed(1).replace('.',',');
+ const card=(style,label,average,question)=>`<article class="ten-card ${style}"><h2>${label}</h2><div class="ten-mark"><b>${mark(average)}</b><span>/10</span></div><p>${escapeHtml(question)}</p></article>`;
+ const same=recap.best.index===recap.worst.index;
+ const cards=same
+   ?card('ten-best',recap.rounds===1?'SEULE QUESTION NOTÉE':'MÊME MOYENNE',recap.best.average,recap.rounds===1?recap.best.question:'Toutes les questions notées ont obtenu la même moyenne.')
+   :card('ten-best','MEILLEURE NOTE',recap.best.average,recap.best.question)+card('ten-worst','PIRE NOTE',recap.worst.average,recap.worst.question);
+ panel.innerHTML=`<div class="ten-cards${same?' ten-single':''}">${cards}</div><div class="ten-overall"><h2>MOYENNE GÉNÉRALE</h2><div class="ten-mark"><b>${mark(recap.average)}</b><span>/10</span></div></div>`;
+}
 function renderFinal(s,entered){
- const ranking=s.game==='ten'?[]:finalRanking(s.players,s.allTime||{});
- const key=JSON.stringify([s.code,s.game,s.index]);const signature=JSON.stringify([key,ranking]);
+ const isTen=s.game==='ten';
+ const ranking=isTen?[]:finalRanking(s.players,s.allTime||{});
+ const key=JSON.stringify([s.code,s.game,s.index]);const signature=JSON.stringify([key,ranking,isTen?s.tenRecap:null]);
  if(signature===finalSignature)return;
  const animate=entered&&key!==finalKey;finalKey=key;finalSignature=signature;
  const section=$('finished'),podium=$('finalPodium'),rest=$('finalRest'),list=$('leaderboard');
  const hasRanking=ranking.length>0;
+ section.classList.toggle('final-ten-recap',isTen);
+ renderTenRecap(s.tenRecap,isTen);
  section.classList.toggle('final-no-ranking',!hasRanking);section.classList.toggle('final-animate',animate&&hasRanking);
  $('finalGameName').textContent=names[s.game]||'Fin de la partie';
- $('finalTitleLine').textContent=hasRanking?'LES COMPTES':'PARTIE';
- $('finalTitleAccent').textContent=hasRanking?'SONT FAITS.':'TERMINÉE.';
- $('finishText').textContent=s.game==='ten'?'Merci pour vos notes !':s.game==='guess'?'':s.game==='most'?'':'Fin de la partie.';
+ $('finalTitleLine').textContent=isTen?'LE':hasRanking?'LES COMPTES':'PARTIE';
+ $('finalTitleAccent').textContent=isTen?'BILAN.':hasRanking?'SONT FAITS.':'TERMINÉE.';
+ $('finishText').textContent=isTen?'':s.game==='guess'?'':s.game==='most'?'':'Fin de la partie.';
  $('finishText').hidden=!$('finishText').textContent;
  const unit=p=>s.game==='guess'?(p.score===1?'point':'points'):(p.score===1?'vote':'votes');
  const podiumCount=Math.min(3,ranking.length);
@@ -452,7 +471,7 @@ socket.on('host:state',s=>{
  }else if(phase==='reveal'){
   $('revealIndex').textContent=`QUESTION ${s.index+1} / ${s.total}`;
   $('revealQuestion').textContent=s.question;
-  $('nextBtn').textContent=s.index+1>=s.total?'Voir le classement':'La suite !';
+  $('nextBtn').textContent=s.index+1>=s.total?(s.game==='ten'?'Terminer la partie':'Voir le classement'):'La suite !';
   revealGate.update(s,()=>{
     verdictSignature=null;$('revealOutcome').hidden=true;$('revealSuspense').hidden=false;$('nextBtn').disabled=true;
     if(previous?.phase==='voting'&&previous.code===s.code&&previous.index===s.index)playRevealImpact(s);
