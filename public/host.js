@@ -14,10 +14,11 @@ const rules={
 function renderRules(){
  const r=rules[game];$('gameDescription').textContent=r.text;$('gameExample').textContent='Exemple : '+r.example;
 }
-function introAvailable(){return socket.connected&&state?.phase==='lobby'&&state.game===game&&!loading&&loadedGame===game&&state.players.filter(p=>p.connected).length>=2;}
-let introBusy=false,introStartGeneration=0;
+function introAvailable(){return !gameChangePending&&socket.connected&&state?.phase==='lobby'&&state.game===game&&!loading&&loadedGame===game&&state.players.filter(p=>p.connected).length>=2;}
+let introBusy=false,introStartGeneration=0,gameChangePending=null;
 let pairing=false,pairRequested=false,pairGeneration=0,creating=false,startPending=false;
-function publishRemote(){if(socket.connected&&state&&roomOpened)socket.emit('remote:ui',{intro:$('gameIntro').open,canStart:introAvailable()&&!startPending&&!introBusy,sound:soundEnabled});}
+function gameSelectAvailable(){return socket.connected&&state?.phase==='lobby'&&state.game===game&&loadedGame===game&&!loading&&!gameChangePending&&!startPending&&!introBusy&&!$('gameIntro').open;}
+function publishRemote(){if(socket.connected&&state&&roomOpened)socket.emit('remote:ui',{intro:$('gameIntro').open,canStart:introAvailable()&&!startPending&&!introBusy&&!gameChangePending,canSelect:gameSelectAvailable(),game:state.game,sound:soundEnabled});}
 function issuePair(){const generation=++pairGeneration;$('remoteQr').hidden=true;$('pairStatus').textContent='Préparation du QR code…';socket.timeout(6000).emit('remote:issue',{origin:lanOrigin},(err,r)=>{if(generation!==pairGeneration||!pairing)return;if(err||!r?.ok){$('pairStatus').textContent=r?.error||'Connexion impossible. Réessaie.';return;}$('remoteQr').src=r.qr;$('remoteQr').hidden=false;$('pairStatus').textContent='En attente de connexion… (code valable 5 min)';});}
 function leavePair(){pairing=false;pairRequested=false;pairGeneration++;$('remoteQr').hidden=true;}
 function syncIntro(){
@@ -34,7 +35,7 @@ $('introStart').onclick=()=>{
  introBusy=true;const generation=++introStartGeneration;
  $('introCancel').disabled=true;syncIntro();publishRemote();
  // Start the server immediately. Audio follows the first voting state.
- socket.emit('host:start',{},response=>{
+ socket.emit('host:start',{game},response=>{
   if(generation!==introStartGeneration)return;
   introBusy=false;$('introCancel').disabled=false;syncIntro();publishRemote();
   if(response?.ok)closeIntro();else $('introStatus').textContent=response?.error||'Impossible de démarrer. Réessaie.';
@@ -71,11 +72,17 @@ function updateJoin(){
   $('qr').src=`/qr/${state.code}.svg?origin=${encodeURIComponent(lanOrigin)}`;
   $('networkHint').textContent=lanOrigin.includes('localhost')||lanOrigin.includes('127.0.0.1')?'⚠️ localhost ne fonctionne pas sur les téléphones. Choisis une adresse Wi-Fi dans la liste.':'Les téléphones doivent pouvoir accéder à cette adresse (même Wi-Fi, sauf si ton site est en ligne).';
 }
-async function loadGame(next){
+function highlightGameChange(next){
+ const picker=$('gamePicker');
+ const selected=Array.from(picker.children).find(button=>button.dataset.game===next);
+ if(!selected?.animate||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
+ selected.animate([{transform:'scale(.98)',opacity:.85},{transform:'scale(1.02)',opacity:1,offset:.55},{transform:'none',opacity:1}],{duration:280,easing:'ease-out'});
+}
+async function loadGame(next,impact=false){
  const version=++loadVersion; loading=true; $('startBtn').disabled=true; $('saveBtn').disabled=true;
  game=next; document.body.dataset.game=game;
  for(const btn of $('gamePicker').children){btn.classList.toggle('active',btn.dataset.game===game);btn.setAttribute('aria-pressed',String(btn.dataset.game===game));btn.disabled=true;}
- renderRules();$('gameRules').open=true;
+ renderRules();$('gameRules').open=true;if(impact)highlightGameChange(next);
  try{const response=await fetch('/api/questions?game='+encodeURIComponent(game));if(!response.ok)throw Error();const data=await response.json();if(version!==loadVersion)return;packs=data;}catch{if(version!==loadVersion)return;packs={classiques:[]};error('Impossible de charger les questions.');}
  $('customQuestions').value='';$('pack').value='classiques';$('includeCustom').checked=true;$('duration').value='20';$('roundLimit').value='0';
  try{const saved=JSON.parse(localStorage.getItem(libraryKey())||'[]');if(Array.isArray(saved))$('customQuestions').value=saved.join('\n')}catch{}
@@ -83,7 +90,16 @@ async function loadGame(next){
  prepare();loadedGame=game;loading=false;settingsLoaded=true;$('saveBtn').disabled=false;$('startBtn').disabled=(state?.players.filter(p=>p.connected).length||0)<2;
  for(const btn of $('gamePicker').children)btn.disabled=false;publishRemote();
 }
-for(const btn of $('gamePicker').children)btn.onclick=()=>{if(!loading&&btn.dataset.game!==game){saveLibrary();action('host:game',{game:btn.dataset.game})}};
+for(const btn of $('gamePicker').children)btn.onclick=()=>{
+ if(!gameSelectAvailable()||btn.dataset.game===game)return;
+ const requested=btn.dataset.game;gameChangePending=requested;
+ saveLibrary();publishRemote();$('startBtn').disabled=true;
+ for(const card of $('gamePicker').children)card.disabled=true;
+ socket.emit('host:game',{game:requested,expectedGame:game},reply=>{
+  if(gameChangePending!==requested)return;
+  if(!reply?.ok){gameChangePending=null;for(const card of $('gamePicker').children)card.disabled=loading;$('startBtn').disabled=!introAvailable();publishRemote();error(reply?.error||'Sélection indisponible.');}
+ });
+};
 async function init(){
  try{
   const {addresses,port}=await (await fetch('/api/network')).json();
@@ -136,7 +152,7 @@ $('createBtn').onclick=()=>createRoom(false);$('createRemoteBtn').onclick=()=>cr
 $('refreshPair').onclick=issuePair;
 $('skipPair').onclick=()=>{leavePair();action('remote:cancel',{},()=>{});$('sessionControls').classList.remove('hidden');show('lobby');};
 $('saveBtn').onclick=()=>saveSettings(()=>{ $('saveBtn').textContent='✓ Réglages enregistrés';setTimeout(()=>$('saveBtn').textContent='Enregistrer les réglages',1600)});
-function saveSettings(done,limit=false){if(loading)return;saveLibrary();let questions=$('questions').value.split('\n').filter(q=>q.trim());const n=Number($('roundLimit').value);if(limit&&n>0)questions=questions.slice(0,n);action('host:settings',{questions:questions.join('\n'),duration:Number($('duration').value)},done)}
+function saveSettings(done,limit=false){if(loading)return;saveLibrary();let questions=$('questions').value.split('\n').filter(q=>q.trim());const n=Number($('roundLimit').value);if(limit&&n>0)questions=questions.slice(0,n);action('host:settings',{game,questions:questions.join('\n'),duration:Number($('duration').value)},done)}
 $('startBtn').onclick=()=>{
  if(!introAvailable()||startPending)return;
  startPending=true;publishRemote();
@@ -545,8 +561,14 @@ socket.on('host:state',s=>{
   updateJoin();
   $('playerCount').textContent=s.players.length;
   $('players').innerHTML=s.players.map(p=>`<span class="chip ${p.connected?'':'offline'}"><span class="chip-avatar">${playerAvatarMarkup(p.avatar)}</span><span>${escapeHtml(p.name)}</span><i class="presence" aria-label="${p.connected?'Connecté':'Déconnecté'}"></i></span>`).join('')||'<span class="muted">La bande n’est pas encore arrivée !</span>';
-  $('startBtn').disabled=loading||s.players.filter(p=>p.connected).length<2;
-  if(!loading&&(!settingsLoaded||loadedGame!==s.game))loadGame(s.game);
+  if(gameChangePending&&gameChangePending===s.game)gameChangePending=null;
+  $('startBtn').disabled=loading||!!gameChangePending||s.players.filter(p=>p.connected).length<2;
+  if((!loading&&(!settingsLoaded||loadedGame!==s.game))||(loading&&game!==s.game)){
+   const changed=previous?.phase==='lobby'&&previous.code===s.code&&previous.game!==s.game;
+   // Remote selection takes the same local save/load path as desktop selection.
+   if(!loading&&settingsLoaded&&loadedGame===game&&game!==s.game)saveLibrary();
+   gameChangePending=null;loadGame(s.game,changed);
+  }
  }else if(phase==='voting'){
   show('voting');$('votingIndex').textContent=`QUESTION ${s.index+1} / ${s.total}`;
   $('votingQuestion').textContent=s.question;
@@ -576,4 +598,4 @@ socket.on('host:state',s=>{
 });
 
 socket.on('remote:command',d=>{if(!state||d.code!==state.code||d.phase!==state.phase||d.index!==state.index||d.stage!==state.stage||pairing)return;switch(d.command){case 'intro':$('startBtn').click();break;case 'confirm':if($('gameIntro').open)$('introStart').click();break;case 'cancel':if($('gameIntro').open)closeIntro();break;case 'reveal':$('revealBtn').click();break;case 'next':$('nextBtn').click();break;case 'reset':closeIntro();action('host:reset');break;case 'sound':$('soundBtn').click();break;}publishRemote();});
-socket.on('disconnect',()=>{closeTeamDialog();introStartGeneration++;resetVoteAvatars();stopAllSounds();lastTick=null;revealGate.reset();resetVerdictMotion();state=null;introBusy=false;startPending=false;$('introCancel').disabled=false;closeIntro();});
+socket.on('disconnect',()=>{closeTeamDialog();introStartGeneration++;resetVoteAvatars();stopAllSounds();lastTick=null;revealGate.reset();resetVerdictMotion();state=null;introBusy=false;startPending=false;gameChangePending=null;$('introCancel').disabled=false;closeIntro();});

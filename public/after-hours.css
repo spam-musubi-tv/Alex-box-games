@@ -1520,3 +1520,41 @@ body[data-game="guess"] #reveal:not(.hidden) .verdict-mark,body[data-game="guess
  20%{background:var(--fill);border-color:var(--ink);box-shadow:7px 7px 0 var(--cream);transform:translateY(-8px) scale(1.025)}
  100%{background:var(--fill);border-color:var(--ink);box-shadow:4px 4px 0 var(--cream);transform:none}
 }
+
+/* Game selection: the lobby remains the stage; the remote gets compact printed cards. */
+#lobby #gamePicker:has(.game-option.active) .game-option:not(.active){filter:brightness(.88) saturate(.88)}
+#lobby #gamePicker:has(.game-option.active) .game-option:not(.active):hover:not(:disabled){filter:none}
+#lobby #gamePicker .game-option.active:disabled{opacity:1}
+#lobby #gamePicker .game-option{transition:filter .18s ease,transform .15s ease,box-shadow .15s ease}
+.player-page #remotePanel .remote-game-picker{
+ flex:1 0 100%;min-width:0;display:grid;grid-template-columns:1fr;gap:7px;
+ margin:0 0 8px;padding:0 0 12px;border-bottom:1px solid #1d1b1940;
+}
+.player-page #remotePanel .remote-game-label{
+ font-family:var(--display);font-style:italic;font-weight:700;font-size:clamp(18px,4.8vw,22px);
+ line-height:1;text-transform:uppercase;margin:0 0 3px;color:var(--ink);
+}
+.player-page #remotePanel .remote-game-option{
+ display:grid;grid-template-columns:clamp(40px,11vw,49px) minmax(0,1fr) 12px;
+ align-items:center;gap:9px;min-height:57px;width:100%;margin:0;padding:7px 11px;
+ border:1px solid var(--ink);border-radius:0;color:var(--ink);background:var(--red);
+ text-align:left;box-shadow:2px 2px 0 var(--ink);
+}
+.player-page #remotePanel .remote-game-option[data-game="ten"]{background:var(--paper)}
+.player-page #remotePanel .remote-game-option[data-game="guess"]{background:var(--lime)}
+.player-page #remotePanel .remote-game-option svg{width:100%;height:auto;max-height:42px}
+.player-page #remotePanel .remote-game-option strong{
+ font:italic 700 clamp(19px,5.3vw,25px)/1 var(--display);letter-spacing:-.02em;
+}
+.player-page #remotePanel .remote-game-option.active{outline:2px solid var(--ink);outline-offset:1px;box-shadow:none}
+.player-page #remotePanel .remote-game-option::after{content:"";width:9px;height:9px;border-radius:50%;border:1px solid var(--ink);justify-self:center}
+.player-page #remotePanel .remote-game-option.active::after{background:var(--ink)}
+.player-page #remotePanel .remote-game-option:not(.active){filter:brightness(.96)}
+.player-page #remotePanel .remote-game-option:disabled{opacity:.68}
+.player-page #remotePanel .remote-game-option.active:disabled{opacity:1}
+@media(hover:hover){
+ .player-page #remotePanel .remote-game-option:hover:not(:disabled){filter:none;transform:translateY(-1px)}
+}
+@media(prefers-reduced-motion:reduce){
+ #lobby #gamePicker .game-option,.player-page #remotePanel .remote-game-option{transition:none!important}
+}

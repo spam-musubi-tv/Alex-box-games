@@ -154,6 +154,12 @@ function tenRecap(room) {
   const format=row=>row?{question:row.question,index:row.index,average:row.sum/row.count}:null;
   return {best:format(best),worst:format(worst),average:count?sum/count:null,count,rounds:history.length};
 }
+function selectRoomGame(room,game){
+  if(room.game===game)return;
+  room.game=game;room.questions=[...GAMES[game].classiques];room.allTime={};
+  // Keep the remote locked until the desktop has loaded this game's settings.
+  room.remoteUI={...room.remoteUI,canSelect:false,canStart:false};
+}
 function publicState(room, host = false) {
   const q = room.questions[room.index] || null;
   return {
@@ -296,15 +302,19 @@ io.on('connection', socket => {
   });
   socket.on('remote:ui',(data={},ack)=>{
     const room=validateHost(socket);if(!room)return respond(ack,{ok:false});
-    room.remoteUI={intro:!!data.intro,canStart:!!data.canStart,sound:!!data.sound};
+    room.remoteUI={intro:!!data.intro,canStart:!!data.canStart&&(data.game===undefined||data.game===room.game),canSelect:room.phase==='lobby'&&data.game===room.game&&!data.intro&&!!data.canSelect,sound:!!data.sound};
     if(room.remoteSocket)io.to(room.remoteSocket).emit('remote:ui',{...room.remoteUI,desktopConnected:true});respond(ack,{ok:true});
   });
   socket.on('remote:command',(data={},ack)=>{
     const room=rooms.get(socket.data.remoteRoom);
     if(!room||room.remoteSocket!==socket.id||!room.remoteToken||!room.hostSocket)return respond(ack,{ok:false,error:'Télécommande non connectée au grand écran.'});
-    if(!['intro','confirm','cancel','reveal','next','reset','sound'].includes(data.command))return respond(ack,{ok:false,error:'Commande inconnue.'});
+    if(!['game','intro','confirm','cancel','reveal','next','reset','sound'].includes(data.command))return respond(ack,{ok:false,error:'Commande inconnue.'});
     if(data.phase!==room.phase||data.index!==room.index||data.stage!==room.stage)return respond(ack,{ok:false,error:'La partie a changé, réessaie.'});
     if((['intro','confirm','cancel'].includes(data.command)&&room.phase!=='lobby')||(data.command==='reveal'&&room.phase!=='voting')||(data.command==='next'&&room.phase!=='reveal'))return respond(ack,{ok:false,error:'Commande indisponible.'});
+    if(data.command==='game'){
+      if(room.phase!=='lobby'||room.remoteUI.intro||!room.remoteUI.canSelect||!Object.hasOwn(GAMES,data.game)||(data.expectedGame!==undefined&&data.expectedGame!==room.game))return respond(ack,{ok:false,error:'Sélection indisponible.'});
+      selectRoomGame(room,data.game);respond(ack,{ok:true});emit(room);return;
+    }
     io.to(room.hostSocket).emit('remote:command',{command:data.command,phase:room.phase,index:room.index,stage:room.stage,code:room.code});respond(ack,{ok:true});
   });
   socket.on('player:join',(data={},ack)=>{
@@ -351,11 +361,12 @@ io.on('connection', socket => {
   socket.on('host:game',(data={},ack)=>{
     const room=validateHost(socket);
     if(!room||room.phase!=='lobby'||!Object.hasOwn(GAMES,data.game)) return respond(ack,{ok:false,error:'Jeu indisponible.'});
-    room.game=data.game;room.questions=[...GAMES[room.game].classiques];room.allTime={};respond(ack,{ok:true});emit(room);
+    if(data.expectedGame!==undefined&&data.expectedGame!==room.game)return respond(ack,{ok:false,error:'Le jeu a changé, réessaie.'});
+    selectRoomGame(room,data.game);respond(ack,{ok:true});emit(room);
   });
   socket.on('host:settings',(data={},ack)=>{
     const room=validateHost(socket);
-    if (!room || room.phase!=='lobby') return respond(ack,{ok:false,error:'Réglages indisponibles.'});
+    if (!room || room.phase!=='lobby'||(data.game!==undefined&&data.game!==room.game)) return respond(ack,{ok:false,error:'Réglages indisponibles.'});
     if (data.questions!==undefined) {
       const questions=String(data.questions).split('\n').map(x=>clean(x,180)).filter(Boolean).slice(0,100);
       if (!questions.length) return respond(ack,{ok:false,error:'Ajoute au moins une question.'});
@@ -364,9 +375,9 @@ io.on('connection', socket => {
     if (data.duration!==undefined) room.duration=Math.max(5,Math.min(90,Number(data.duration)||20));
     respond(ack,{ok:true});emit(room);
   });
-  socket.on('host:start',(_data,ack)=>{
+  socket.on('host:start',(data={},ack)=>{
     const room=validateHost(socket);
-    if (!room || room.phase!=='lobby') return respond(ack,{ok:false,error:'Impossible de démarrer.'});
+    if (!room || room.phase!=='lobby'||(data.game!==undefined&&data.game!==room.game)) return respond(ack,{ok:false,error:'Impossible de démarrer.'});
     if (room.players.filter(p=>p.sockets.size>0).length<2) return respond(ack,{ok:false,error:'Il faut au moins 2 joueurs.'});
     room.tenHistory=[];respond(ack,{ok:true});launchQuestion(room,0);
   });

@@ -11,19 +11,32 @@ function renderRemote(){
  $('remotePanel').classList.toggle('hidden',!remoteActive&&!pairKey&&!remoteSession);if(!remoteActive)return;
  $('remoteStatus').textContent=!socket.connected?'Reconnexion…':!remoteUI.desktopConnected?'Grand écran déconnecté':remoteState?.phase==='voting'?'Manche '+(remoteState.index+1)+' / '+remoteState.total:'Salle '+remoteCode;
  const root=$('remoteButtons');
- const signature=JSON.stringify([remoteState?.phase,remoteState?.game,remoteState?.stage,remoteState?.index,remoteState?.total,remoteRevealGate.ready,remoteUI.intro,remoteUI.canStart,remoteUI.sound,remoteUI.desktopConnected,remotePending,socket.connected]);
+ const signature=JSON.stringify([remoteState?.phase,remoteState?.game,remoteState?.stage,remoteState?.index,remoteState?.total,remoteRevealGate.ready,remoteUI.intro,remoteUI.canStart,remoteUI.canSelect,remoteUI.sound,remoteUI.desktopConnected,remotePending,socket.connected]);
  if(signature===remoteButtonsSignature)return;
  remoteButtonsSignature=signature;root.replaceChildren();
  const add=(label,command,disabled=false,secondary=false)=>{const b=document.createElement('button');b.type='button';b.className='btn '+(secondary?'secondary':'primary');b.textContent=label;b.disabled=disabled||remotePending||!socket.connected||!remoteUI.desktopConnected;b.onclick=()=>sendRemote(command);if(command==='confirm'||command==='next')b.classList.add('remote-intro-confirm');root.append(b);};
  if(!remoteState)return;
- if(remoteState.phase==='lobby'){if(remoteUI.intro){add('On joue !','confirm',!remoteUI.canStart);add('Retour au lobby','cancel',false,true);}else add('C’est parti ! →','intro',!remoteUI.canStart);}
+ if(remoteState.phase==='lobby'&&!remoteUI.intro){
+  const picker=document.createElement('div');picker.className='remote-game-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','Choisir le jeu');
+  const label=document.createElement('div');label.className='remote-game-label';label.textContent='Choisis le jeu';picker.append(label);
+  const games=[['most','Qui est le plus…'],['ten','C’est un 10 mais…'],['guess','Combien parmi nous ?']];
+  for(const [game,name] of games){
+   const b=document.createElement('button');b.type='button';b.className='btn remote-game-option';b.dataset.game=game;
+   const selected=remoteState.game===game;b.classList.toggle('active',selected);b.setAttribute('aria-pressed',String(selected));
+   b.disabled=!remoteUI.canSelect||remotePending||!socket.connected||!remoteUI.desktopConnected;
+   b.innerHTML=`<svg viewBox="0 0 120 100" aria-hidden="true" focusable="false"><use href="/art/game-icons.svg#game-icon-${game}"></use></svg><strong>${name}</strong>`;
+   b.onclick=()=>{if(game!==remoteState?.game)sendRemote('game',game);};picker.append(b);
+  }
+  root.append(picker);
+ }
+ if(remoteState.phase==='lobby'){if(remoteUI.intro){add('On joue !','confirm',!remoteUI.canStart);add('Retour au lobby','cancel',false,true);}else add('C’est parti !','intro',!remoteUI.canStart);}
  if(remoteState.phase==='voting')add(remoteState.game==='guess'&&remoteState.stage==='answer'?'Passer aux estimations →':'Révéler les résultats','reveal');
  if(remoteState.phase==='reveal')add(!remoteRevealGate.ready?'Révélation en cours…':remoteState.index+1>=remoteState.total?(remoteState.game==='ten'?'Terminer la partie':'Voir le classement'):'La suite !','next',!remoteRevealGate.ready);
  if(remoteState.phase!=='lobby')add('Retour au lobby','reset',false,true);
  add(remoteUI.sound?'Son activé':'Son coupé','sound',false,true);
  window.scheduleGameFit();
 }
-function sendRemote(command){if(!remoteState||remotePending||!socket.connected)return;if(command==='reset'&&!confirm('Revenir au lobby et remettre le classement à zéro ?'))return;remotePending=true;renderRemote();const {phase,index,stage}=remoteState;socket.timeout(4000).emit('remote:command',{command,phase,index,stage},(err,r)=>{setTimeout(()=>{remotePending=false;renderRemote();if(err||!r?.ok)remoteError(r?.error||'Commande non transmise. Réessaie.');},350);});}
+function sendRemote(command,game){if(command==='game'&&(remoteState?.phase!=='lobby'||!remoteUI.canSelect||remoteUI.intro))return;if(!remoteState||remotePending||!socket.connected)return;if(command==='reset'&&!confirm('Revenir au lobby et remettre le classement à zéro ?'))return;remotePending=true;renderRemote();const {phase,index,stage}=remoteState;socket.timeout(4000).emit('remote:command',{command,phase,index,stage,...(command==='game'?{game,expectedGame:remoteState.game}:{})},(err,r)=>{setTimeout(()=>{remotePending=false;renderRemote();if(err||!r?.ok)remoteError(r?.error||'Commande non transmise. Réessaie.');},350);});}
 function clearRemote(msg){remoteButtonsSignature=null;remoteRevealGate.reset();remoteActive=false;remoteSession=null;pairKey=null;remoteUI={};remoteState=null;sessionStorage.removeItem('alex-remote:'+remoteCode);$('remotePanel').classList.add('hidden');$('remoteSpectate').classList.add('hidden');$('roomCode').readOnly=false;if(!playerId){remoteOnly=false;show('join');}if(msg)error(msg);}
 function connectRemote(done){if(!pairKey&&!remoteSession){done();return;}const pairing=!!pairKey;$('remotePanel').classList.remove('hidden');$('remoteStatus').textContent='Connexion de la télécommande…';const data=pairing?{code:remoteCode,key:pairKey}:{code:remoteCode,token:remoteSession.token};socket.timeout(6000).emit(pairing?'remote:pair':'remote:resume',data,(err,r)=>{if(err||!r?.ok){if(!err)clearRemote();else remoteError('Connexion impossible. Recharge la page.');if(!err)error(r?.error||'Télécommande indisponible.');done();return;}remoteActive=true;remoteSession={token:r.token};sessionStorage.setItem('alex-remote:'+remoteCode,JSON.stringify(remoteSession));pairKey=null;history.replaceState(null,'','/play?code='+remoteCode);$('roomCode').value=remoteCode;$('roomCode').readOnly=true;$('remoteSpectate').classList.remove('hidden');renderRemote();done();});}
 $('remoteSpectate').onclick=()=>{remoteOnly=true;show('remoteOnly');};$('remoteJoin').onclick=()=>{if(remoteState?.phase!=='lobby'){error('Attends le retour au lobby pour rejoindre le jeu.');return;}remoteOnly=false;show('join');};
