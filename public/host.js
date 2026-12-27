@@ -172,7 +172,7 @@ $('copyLink').onclick=()=>navigator.clipboard.writeText(`${lanOrigin}/play?code=
 // Audio stays on the main screen, including when a phone is used as the remote.
 let audioContext=null, lastTick=null, soundEnabled=localStorage.getItem('qelp-sound')!=='off';
 const cueFiles={arrival:'arrivee',opening:'ouverture',round:'debut-manche',tick:'chrono',reveal:'revelation',podium:'podium-dark',recap:'podium'};
-const cueAssetVersions={arrival:5,opening:8,round:6,tick:4,reveal:5,podium:1,recap:7};
+const cueAssetVersions={arrival:5,opening:8,round:6,tick:4,reveal:6,podium:1,recap:7};
 const cueBuffers=new Map(),cueLoads=new Map(),activeCues=new Set(),cueVersions=new Map();
 let audioVersion=0, lastArrival=-Infinity;
 function loadCue(name){
@@ -258,11 +258,11 @@ function playCountdown(round){
 }
 function playRevealImpact(round){
  stopTick();stopCue('opening');stopCue('round');
- // The Dirty Groove bass entrance is 1.25s in, aligned with the visual verdict.
+ // Dark reveal: the measured main accent begins at 1.32s. Align it with the visual verdict.
  const delay=Number.isFinite(round.revealDelay)?Math.max(0,Math.min(1250,round.revealDelay)):1250;
  const started=performance.now();
  playCue('reveal',()=>state?.phase==='reveal'&&state.code===round.code&&state.index===round.index&&state.stage===round.stage,
-  ()=>1.25-delay/1000+(performance.now()-started)/1000);
+  ()=>1.32-delay/1000+(performance.now()-started)/1000);
 }
 function soundTransition(previous,next){
  if(!previous||previous.code!==next.code){
