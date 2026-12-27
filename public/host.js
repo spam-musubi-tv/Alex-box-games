@@ -172,7 +172,7 @@ $('copyLink').onclick=()=>navigator.clipboard.writeText(`${lanOrigin}/play?code=
 // Audio stays on the main screen, including when a phone is used as the remote.
 let audioContext=null, lastTick=null, soundEnabled=localStorage.getItem('qelp-sound')!=='off';
 const cueFiles={arrival:'arrivee',opening:'ouverture',round:'debut-manche',tick:'chrono',reveal:'revelation',podium:'podium-dark',recap:'podium'};
-const cueAssetVersions={arrival:4,opening:7,round:6,tick:4,reveal:5,podium:1,recap:7};
+const cueAssetVersions={arrival:5,opening:8,round:6,tick:4,reveal:5,podium:1,recap:7};
 const cueBuffers=new Map(),cueLoads=new Map(),activeCues=new Set(),cueVersions=new Map();
 let audioVersion=0, lastArrival=-Infinity;
 function loadCue(name){
