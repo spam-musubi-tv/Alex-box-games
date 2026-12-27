@@ -1,0 +1,27 @@
+/* Carte souvenir — independent of the animated results screen. */
+#souvenirBtn[hidden],#remoteSouvenirBtn[hidden]{display:none!important}
+.host-page.game-fit #finished .final-actions .souvenir-trigger,.player-page .souvenir-trigger{
+ background:var(--cream);color:var(--ink);border:1px solid var(--cream);box-shadow:3px 3px 0 var(--red);gap:10px;
+ font-family:var(--display);font-weight:700;font-style:italic;text-transform:uppercase;
+}
+.player-page .souvenir-trigger{display:inline-flex;align-items:center;justify-content:center;min-height:48px;font-size:23px;margin-top:22px;padding:12px 22px}
+.souvenir-glyph{font-family:"DM Sans",sans-serif;font-size:.77em;font-style:normal}
+#souvenirDialog{position:fixed;inset:0;margin:auto;box-sizing:border-box;padding:0;width:min(940px,calc(100vw - 44px));max-width:none;max-height:calc(100dvh - 40px);overflow:auto;border:1px solid var(--cream);background:var(--ink);color:var(--cream);box-shadow:7px 7px 0 var(--red);border-radius:0;text-align:left}
+#souvenirDialog::backdrop{background:rgba(14,13,12,.82)}
+#souvenirDialog .souvenir-inner{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:34px;padding:27px 32px;align-items:center}
+#souvenirDialog .souvenir-visual{display:flex;align-items:center;justify-content:center;width:100%;aspect-ratio:4/5;max-height:calc(100dvh - 100px);background:var(--ink);border:1px solid #6c6659;overflow:hidden}
+#souvenirDialog .souvenir-visual img{display:block;width:100%;height:100%;object-fit:contain}
+#souvenirDialog .souvenir-visual img[hidden]{display:none!important}
+#souvenirDialog .souvenir-copy{padding:30px 0 15px;min-width:0}
+#souvenirDialog .souvenir-copy h2{color:var(--cream);font:400 clamp(50px,5vw,82px)/.86 var(--poster);text-align:left;margin:0 0 24px;letter-spacing:-.02em}
+#souvenirDialog .souvenir-copy h2 span{display:inline-block;background:var(--red);color:var(--ink);padding:.08em .12em .025em;transform:rotate(-2.2deg)}
+#souvenirDialog .souvenir-meta{font:700 12px "DM Sans",sans-serif;letter-spacing:.11em;color:var(--cream);margin:0 0 22px}
+#souvenirDialog .souvenir-close{position:absolute;top:15px;right:15px;background:var(--ink);color:var(--cream);border:1px solid #8a8071;width:36px;height:36px;font:400 25px/1 "DM Sans",sans-serif;cursor:pointer;z-index:2}
+#souvenirDialog .souvenir-buttons{display:grid;gap:12px}
+#souvenirDialog .souvenir-buttons .btn{width:100%;text-align:left;justify-content:flex-start;border-radius:0;font:700 italic 24px/1.1 var(--display);text-transform:uppercase;min-height:58px;padding:12px 16px;box-shadow:none}
+#souvenirDialog .souvenir-buttons .primary{background:var(--lime);color:var(--ink);border-color:var(--lime)}
+#souvenirDialog .souvenir-buttons .secondary{background:transparent;color:var(--cream);border-color:var(--cream)}
+#souvenirDialog .souvenir-buttons .btn:disabled{opacity:.45;cursor:default}
+#souvenirDialog .souvenir-status{min-height:1.3em;font:400 13px/1.4 "DM Sans",sans-serif;color:var(--cream);margin:12px 0 0}
+#souvenirDialog .btn:active,#souvenirBtn:active,#remoteSouvenirBtn:active{transform:translate(2px,2px)}
+@media(max-width:700px){#souvenirDialog{width:calc(100vw - 20px);max-height:calc(100dvh - 24px)}#souvenirDialog .souvenir-inner{grid-template-columns:1fr;gap:15px;padding:18px 18px 12px}#souvenirDialog .souvenir-visual{max-height:52dvh;object-fit:contain;border:0}#souvenirDialog .souvenir-copy{padding:0}#souvenirDialog .souvenir-copy h2{font-size:clamp(34px,10vw,50px);margin:0 0 12px}#souvenirDialog .souvenir-meta{margin:0 0 10px}#souvenirDialog .souvenir-status{margin:5px 0 0}#souvenirDialog .souvenir-buttons{gap:7px}#souvenirDialog .souvenir-buttons .btn{min-height:42px;font-size:21px;padding:7px 13px}}

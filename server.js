@@ -160,12 +160,27 @@ function selectRoomGame(room,game){
   // Keep the remote locked until the desktop has loaded this game's settings.
   room.remoteUI={...room.remoteUI,canSelect:false,canStart:false};
 }
+// Freeze the public, shareable results only when the game is finished.
+function createSouvenir(room) {
+  const base={teamName:room.teamName,game:room.game,total:room.questions.length,playerCount:room.players.length,finishedAt:new Date().toISOString()};
+  if(room.game==='ten')return {...base,recap:tenRecap(room)};
+  const ranked=room.players.map(p=>({id:p.id,name:p.name,avatar:safeAvatar(p.avatar),score:room.allTime[p.id]||0})).sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name,'fr')||String(a.id).localeCompare(String(b.id)));
+  let rank=0;
+  const rows=ranked.map((p,i)=>{
+    if(i===0||p.score!==ranked[i-1].score)rank=i+1;
+    return {name:p.name,avatar:p.avatar,score:p.score,rank};
+  });
+  const top=rows.slice(0,5),firstCount=rows.filter(p=>p.rank===1).length;
+  const lastRank=top.at(-1)?.rank, omittedTies=rows.slice(5).filter(p=>p.rank===lastRank).length;
+  return {...base,top,firstCount,omittedTies};
+}
 function publicState(room, host = false) {
   const q = room.questions[room.index] || null;
   return {
     teamName: room.teamName, game: room.game, stage: room.stage, eligible: room.eligible.length, code: room.code, phase: room.phase, players: room.players.map(p => ({id:p.id, name:p.name, avatar:safeAvatar(p.avatar), connected:p.sockets.size>0})),
     question: q, index: room.index, total: room.questions.length, duration:room.duration,
     deadline: room.deadline, revealDelay: room.phase==='reveal' ? Math.max(0,(room.revealAt||0)-Date.now()) : 0, voted: room.stage === 'estimate' ? room.guesses.size : room.votes.size, results: room.phase === 'reveal' && room.game === 'most' ? tally(room) : [], summary: room.phase === 'reveal' ? room.summary : null,
+    ...(room.phase==='finished'&&room.souvenir?{souvenir:room.souvenir}:{}),
     ...(host ? {
       questions:room.questions, allTime:room.allTime, ...(room.game==='ten'&&room.phase==='finished'?{tenRecap:tenRecap(room)}:{}), remoteConnected:!!room.remoteSocket, remotePaired:!!room.remoteToken,
       // Participation only. Never expose a player's answer or estimate in the shared state.
@@ -379,7 +394,7 @@ io.on('connection', socket => {
     const room=validateHost(socket);
     if (!room || room.phase!=='lobby'||(data.game!==undefined&&data.game!==room.game)) return respond(ack,{ok:false,error:'Impossible de démarrer.'});
     if (room.players.filter(p=>p.sockets.size>0).length<2) return respond(ack,{ok:false,error:'Il faut au moins 2 joueurs.'});
-    room.tenHistory=[];respond(ack,{ok:true});launchQuestion(room,0);
+    room.tenHistory=[];room.souvenir=null;respond(ack,{ok:true});launchQuestion(room,0);
   });
   socket.on('host:reveal',(data={},ack)=>{
     const room=validateHost(socket);
@@ -390,13 +405,13 @@ io.on('connection', socket => {
     const room=validateHost(socket);
     if (!room || room.phase!=='reveal' || (data.index!==undefined&&data.index!==room.index)) return respond(ack,{ok:false,error:'Révèle d’abord les résultats.'});
     respond(ack,{ok:true});
-    if (room.index+1 >= room.questions.length) {room.phase='finished';emit(room);}
+    if (room.index+1 >= room.questions.length) {room.phase='finished';room.souvenir=createSouvenir(room);emit(room);}
     else launchQuestion(room,room.index+1);
   });
   socket.on('host:reset',(_data,ack)=>{
     const room=validateHost(socket);
     if (!room) return respond(ack,{ok:false,error:'Salle introuvable.'});
-    clearClock(room);room.phase='lobby';room.index=-1;room.votes.clear();room.guesses.clear();room.summary=null;room.eligible=[];room.deadline=null;room.allTime={};room.tenHistory=[];
+    clearClock(room);room.phase='lobby';room.index=-1;room.votes.clear();room.guesses.clear();room.summary=null;room.eligible=[];room.deadline=null;room.allTime={};room.tenHistory=[];room.souvenir=null;
     respond(ack,{ok:true});emit(room);
   });
   socket.on('disconnect',()=>{
