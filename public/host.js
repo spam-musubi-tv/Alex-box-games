@@ -20,7 +20,7 @@ const packChoices=[['classiques','Sans pression','Pour s’échauffer'],['droles
 let packPending=false;
 let pairing=false,pairRequested=false,pairGeneration=0,creating=false,startPending=false;
 function gameSelectAvailable(){return socket.connected&&state?.phase==='lobby'&&state.game===game&&loadedGame===game&&!loading&&!gameChangePending&&!startPending&&!introBusy&&!$('gameIntro').open;}
-function publishRemote(){if(socket.connected&&state&&roomOpened)socket.emit('remote:ui',{intro:$('gameIntro').open,canStart:introAvailable()&&!startPending&&!introBusy&&!packPending&&!gameChangePending,pack:$('pack').value,packCounts:packChoices.map(([key])=>packCount(key)),canSelect:gameSelectAvailable(),game:state.game,sound:soundEnabled});}
+function publishRemote(){if(socket.connected&&state&&roomOpened)socket.emit('remote:ui',{intro:$('gameIntro').open,canStart:introAvailable()&&!startPending&&!introBusy&&!packPending&&!gameChangePending,pack:$('pack').value,packCounts:packChoices.map(([key])=>cardCount(key)),canSelect:gameSelectAvailable(),game:state.game,sound:soundEnabled});}
 function issuePair(){const generation=++pairGeneration;$('remoteQr').hidden=true;$('pairStatus').textContent='Préparation du QR code…';socket.timeout(6000).emit('remote:issue',{origin:lanOrigin},(err,r)=>{if(generation!==pairGeneration||!pairing)return;if(err||!r?.ok){$('pairStatus').textContent=r?.error||'Connexion impossible. Réessaie.';return;}$('remoteQr').src=r.qr;$('remoteQr').hidden=false;$('pairStatus').textContent='En attente de connexion… (code valable 5 min)';});}
 function leavePair(){pairing=false;pairRequested=false;pairGeneration++;$('remoteQr').hidden=true;}
 function syncIntro(){
@@ -53,19 +53,23 @@ function saveLibrary(){
 }
 function updatePackCounts(){
   const labels={classiques:'Sans pression',droles:'Les dossiers',pimentees:'Zone rouge',toutes:'Toutes les questions de base',aucune:'Seulement les miennes'};
-  const counts=Object.fromEntries(Object.entries(packs).map(([key,questions])=>[key,new Set(questions.map(q=>q.trim()).filter(Boolean)).size]));
-  counts.toutes=new Set(Object.values(packs).flat().map(q=>q.trim()).filter(Boolean)).size;
-  counts.aucune=new Set(getCustom()).size;
-  for(const option of $('pack').options){const n=counts[option.value];option.textContent=labels[option.value]+(n===undefined?'':` (${n})`);}
+  for(const option of $('pack').options)option.textContent=`${labels[option.value]} (${packCount(option.value)})`;
 }
-function packCount(key){const list=key==='toutes'?Object.values(packs).flat():packs[key]||[];return new Set(list.map(q=>q.trim()).filter(Boolean)).size}
+// Number of questions a pack would actually play: base + custom (if ticked), no duplicates, 100 max.
+function packCount(key){
+  const base=key==='toutes'?Object.values(packs).flat():packs[key]||[];
+  const custom=key==='aucune'||$('includeCustom').checked?getCustom():[];
+  return Math.min(100,new Set([...base,...custom].map(q=>q.trim()).filter(Boolean)).size);
+}
+// The selected pack also reflects lines edited by hand in « Questions de cette partie ».
+function cardCount(key){return key===$('pack').value?Math.min(100,$('questions').value.split('\n').filter(q=>q.trim()).length):packCount(key)}
 function renderIntroPacks(){
   const root=$('introPacks');
   if(!root.children.length)for(const [key,name,hint] of packChoices){
     const b=document.createElement('button');b.type='button';b.className='pack-card';b.dataset.pack=key;
     b.innerHTML=`<strong>${name}</strong><small>${hint}</small><em></em>`;b.onclick=()=>choosePack(key);root.append(b);
   }
-  for(const b of root.children){b.setAttribute('aria-pressed',String($('pack').value===b.dataset.pack));b.querySelector('em').textContent=`${packCount(b.dataset.pack)} questions`;}
+  for(const b of root.children){b.setAttribute('aria-pressed',String($('pack').value===b.dataset.pack));b.querySelector('em').textContent=`${cardCount(b.dataset.pack)} questions`;}
 }
 // Changing the pack rebuilds the selection and sends it to the server before « On joue ! ».
 function choosePack(key){
