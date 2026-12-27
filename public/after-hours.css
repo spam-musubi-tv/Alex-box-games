@@ -1505,3 +1505,18 @@ body[data-game="guess"] #reveal:not(.hidden) .verdict-mark,body[data-game="guess
  }
  .player-page #vote .choice.selected:not(:disabled){transform:none}
 }
+
+/* Faster, more decisive podium impacts, synced to the dedicated rank sounds. */
+#finished.final-animate .final-podium-card{animation-duration:.29s}
+#finished.final-animate .final-podium-card.final-place-1{animation-duration:.42s}
+#finished.final-animate .final-podium-info{animation-duration:.22s;animation-delay:calc(var(--place-delay,0ms) + 35ms)}
+@keyframes final-place-reveal{
+ 0%{background:var(--ink);border-color:var(--dark-line);box-shadow:none;transform:none}
+ 22%{background:var(--fill);border-color:var(--ink);box-shadow:4px 4px 0 var(--final-shadow);transform:translateY(-4px)}
+ 100%{background:var(--fill);border-color:var(--ink);box-shadow:4px 4px 0 var(--final-shadow);transform:none}
+}
+@keyframes final-winner-reveal{
+ 0%{background:var(--ink);border-color:var(--dark-line);box-shadow:none;transform:none}
+ 20%{background:var(--fill);border-color:var(--ink);box-shadow:7px 7px 0 var(--cream);transform:translateY(-8px) scale(1.025)}
+ 100%{background:var(--fill);border-color:var(--ink);box-shadow:4px 4px 0 var(--cream);transform:none}
+}

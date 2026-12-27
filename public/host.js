@@ -155,10 +155,12 @@ $('againBtn').onclick=()=>action('host:reset');
 $('copyLink').onclick=()=>navigator.clipboard.writeText(`${lanOrigin}/play?code=${state.code}`).then(()=>{$('copyLink').textContent='✓ Lien copié';setTimeout(()=>$('copyLink').textContent='Copier le lien',1700)}).catch(()=>error('Copie indisponible : sélectionne le lien affiché.'));
 // Audio stays on the main screen, including when a phone is used as the remote.
 let audioContext=null, lastTick=null, soundEnabled=localStorage.getItem('qelp-sound')!=='off';
-const cueFiles={arrival:'arrivee',opening:'ouverture',round:'debut-manche',tick:'chrono',reveal:'revelation',podium:'podium'};
-const cueAssetVersions={arrival:4,opening:7,round:6,tick:4,reveal:5,podium:7};
+const cueFiles={arrival:'arrivee',opening:'ouverture',round:'debut-manche',tick:'chrono',reveal:'revelation',podium:'podium',podiumThird:'podium-troisieme',podiumSecond:'podium-deuxieme',podiumFirst:'podium-premier',podiumRest:'podium-classement'};
+const cueAssetVersions={arrival:4,opening:7,round:6,tick:4,reveal:5,podium:7,podiumThird:1,podiumSecond:1,podiumFirst:1,podiumRest:1};
 const cueBuffers=new Map(),cueLoads=new Map(),activeCues=new Set(),cueVersions=new Map();
 let audioVersion=0, lastArrival=-Infinity;
+const podiumCueTimers=new Set();
+function cancelPodiumCues(){for(const timer of podiumCueTimers)clearTimeout(timer);podiumCueTimers.clear();}
 function loadCue(name){
  if(cueBuffers.has(name))return Promise.resolve(cueBuffers.get(name));
  if(cueLoads.has(name))return cueLoads.get(name);
@@ -198,11 +200,11 @@ function fadeCue(cue){
  }catch{}
 }
 function stopAllSounds(){
- audioVersion++;
+ cancelPodiumCues();audioVersion++;
  for(const cue of activeCues)fadeCue(cue);
 }
 function stopTick(){stopCue('tick');}
-function playCue(name,valid=()=>true,offsetAtStart=()=>0){
+function playCue(name,valid=()=>true,offsetAtStart=()=>0,options={}){
  if(!soundEnabled||audioContext?.state!=='running')return false;
  const version=audioVersion,cueVersion=cueVersions.get(name)||0,requested=performance.now();
  const start=buffer=>{
@@ -212,7 +214,15 @@ function playCue(name,valid=()=>true,offsetAtStart=()=>0){
    const offset=Math.max(0,offsetAtStart());
    if(offset>=buffer.duration)return false;
    const source=audioContext.createBufferSource(),gain=audioContext.createGain();
-   source.buffer=buffer;gain.gain.value=.85;
+   source.buffer=buffer;
+   gain.gain.value=options.level??.85;
+   if(Number.isFinite(options.bedRiseAt)){
+    // Leave space for the individual podium hits, then restore the celebration.
+    const t=audioContext.currentTime,hold=Math.max(0,options.bedRiseAt-(performance.now()-requested)/1000);
+    gain.gain.setValueAtTime(gain.gain.value,t);
+    gain.gain.setValueAtTime(gain.gain.value,t+hold);
+    gain.gain.linearRampToValueAtTime(.85,t+hold+.55);
+   }
    source.connect(gain);gain.connect(audioContext.destination);
    const cue={name,source,gain,stopping:false};activeCues.add(cue);
    source.onended=()=>{activeCues.delete(cue);source.disconnect();gain.disconnect();};
@@ -262,14 +272,14 @@ function soundTransition(previous,next){
   }
  }
  if(next.phase==='voting'&&(previous.phase!=='voting'||previous.index!==next.index||previous.stage!==next.stage)){
-  stopTick();stopCue('arrival');stopCue('opening');stopCue('reveal');stopCue('round');stopCue('podium');lastTick=null;
+  stopTick();stopCue('arrival');stopCue('opening');stopCue('reveal');stopCue('round');stopCue('podium');cancelPodiumCues();for(const name of ['podiumThird','podiumSecond','podiumFirst','podiumRest'])stopCue(name);lastTick=null;
   const firstQuestion=previous.phase==='lobby'&&next.index===0;
   // The intro is a soundtrack to the first question, not a blocking prelude.
   if(next.deadline-Date.now()>5000)playCue(firstQuestion?'opening':'round',()=>state?.phase==='voting'&&state.code===next.code&&state.index===next.index&&state.stage===next.stage&&state.deadline-Date.now()>5000);
  }
  if(next.phase==='finished'&&previous.phase!=='finished'){
   stopCue('opening');stopCue('reveal');stopCue('round');stopTick();
-  playCue('podium',()=>state?.phase==='finished'&&state.code===next.code);
+  if(next.game==='ten')playCue('podium',()=>state?.phase==='finished'&&state.code===next.code);
  }
 }
 // The numeric readout animates once, only on the live transition into a reveal.
@@ -356,14 +366,42 @@ function finalRanking(players,scores){
  let rank=0;
  return ranked.map((p,i)=>{if(i===0||p.score!==ranked[i-1].score)rank=i+1;return {...p,rank};});
 }
-function podiumTiming(ranking,withSound){
- // Players tied on the same rank enter together, not as false 2nd/3rd places.
+function podiumTiming(ranking){
+ // Each distinct rank enters once. Tied players land on the same beat.
  const groups=[...new Set(ranking.slice(0,3).map(p=>p.rank))];
- const beats=withSound
-  ? groups.length===3?[5250,1440,0]:groups.length===2?[1440,0]:[1440]
-  : groups.length===3?[2500,1050,250]:groups.length===2?[1400,250]:[250];
+ const beats=groups.map((_,i)=>150+875*(groups.length-1-i));
  const byRank=new Map(groups.map((rank,i)=>[rank,beats[i]]));
- return {delays:ranking.slice(0,3).map(p=>byRank.get(p.rank)),restDelay:Math.max(0,...beats)+650};
+ return {delays:ranking.slice(0,3).map(p=>byRank.get(p.rank)),restDelay:Math.max(0,...beats)+900};
+}
+function startPodiumSequence(s,ranking,timing){
+ cancelPodiumCues();
+ if(!soundEnabled||audioContext?.state!=='running')return;
+ const version=audioVersion;
+ const valid=()=>audioVersion===version&&state?.phase==='finished'&&state.code===s.code&&state.index===s.index&&state.game===s.game;
+ const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+ const events=[],seen=new Set();
+ const names={1:'podiumFirst',2:'podiumSecond',3:'podiumThird'};
+ const levels={1:.78,2:.66,3:.61};
+ if(reduced){events.push({name:'podiumFirst',delay:0,level:.78});}
+ else{
+  ranking.slice(0,3).forEach((p,i)=>{
+   if(seen.has(p.rank))return;seen.add(p.rank);
+   events.push({name:names[p.rank],delay:timing.delays[i],level:levels[p.rank]});
+  });
+  if(ranking.length>3)events.push({name:'podiumRest',delay:timing.restDelay,level:.60});
+ }
+ const tail=Math.max(0,...events.map(e=>e.delay+(e.name==='podiumFirst'?1300:1050)));
+ playCue('podium',valid,()=>0,{level:.22,bedRiseAt:tail/1000});
+ const started=performance.now();
+ for(const event of events){
+  const timer=setTimeout(()=>{
+   podiumCueTimers.delete(timer);
+   // Ignore a stale background-tab callback rather than firing several hits at once.
+   if(!valid()||performance.now()-started-event.delay>300)return;
+   playCue(event.name,valid,()=>0,{level:event.level});
+  },event.delay);
+  podiumCueTimers.add(timer);
+ }
 }
 function renderTenRecap(recap,visible){
  const panel=$('tenRecap');
@@ -400,13 +438,12 @@ function renderFinal(s,entered){
  const unit=p=>s.game==='guess'?(p.score===1?'point':'points'):(p.score===1?'vote':'votes');
  const podiumCount=Math.min(3,ranking.length);
  podium.hidden=!hasRanking;podium.dataset.count=String(podiumCount);
- // The approved soundtrack has its opening accent, groove entrance around
- // 1.44s, and a new strong phrase around 5.25s. Muted sessions move faster.
- const withSound=soundEnabled&&audioContext?.state==='running'&&cueBuffers.has('podium');
- const timing=podiumTiming(ranking,withSound),placeDelays=timing.delays;
+ // The animation and the discrete audio cues share the exact same timeline.
+ const timing=podiumTiming(ranking),placeDelays=timing.delays;
  rest.style.animationDelay=timing.restDelay+'ms';
  podium.innerHTML=ranking.slice(0,3).map((p,i)=>`<article class="final-podium-card final-place-${p.rank}" data-slot="${i+1}" style="--place-delay:${placeDelays[i]}ms"><span class="final-podium-rank" aria-label="Place ${p.rank}">${String(p.rank).padStart(2,'0')}</span><div class="final-podium-info"><div class="final-podium-person"><span class="final-podium-avatar" aria-hidden="true">${playerAvatarMarkup(p.avatar)}</span><strong>${escapeHtml(p.name)}</strong></div><div class="final-podium-score"><b>${p.score}</b><span>${unit(p)}</span></div></div></article>`).join('');
  rest.hidden=ranking.length<=3;list.innerHTML=ranking.slice(3).map(p=>`<div class="final-list-row" role="listitem"><span class="final-list-rank">${String(p.rank).padStart(2,'0')}</span><span class="final-list-name">${playerAvatarMarkup(p.avatar)} ${escapeHtml(p.name)}</span><strong>${p.score} <span>${unit(p)}</span></strong></div>`).join('');
+ if(animate&&hasRanking)startPodiumSequence(s,ranking,timing);
 }
 // One anonymous participation slot per eligible player. Only the host knows
 // who has responded, never what they chose. A skip counts as a submitted vote.
