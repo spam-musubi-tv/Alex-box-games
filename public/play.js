@@ -11,9 +11,9 @@ function renderRemote(){
  $('remotePanel').classList.toggle('hidden',!remoteActive&&!pairKey&&!remoteSession);if(!remoteActive)return;
  $('remoteStatus').textContent=!socket.connected?'Reconnexion…':!remoteUI.desktopConnected?'Grand écran déconnecté':remoteState?.phase==='voting'?'Manche '+(remoteState.index+1)+' / '+remoteState.total:'Salle '+remoteCode;
  const root=$('remoteButtons');root.replaceChildren();
- const add=(label,command,disabled=false,secondary=false)=>{const b=document.createElement('button');b.type='button';b.className='btn '+(secondary?'secondary':'primary');b.textContent=label;b.disabled=disabled||remotePending||!socket.connected||!remoteUI.desktopConnected;b.onclick=()=>sendRemote(command);root.append(b);};
+ const add=(label,command,disabled=false,secondary=false)=>{const b=document.createElement('button');b.type='button';b.className='btn '+(secondary?'secondary':'primary');b.textContent=label;b.disabled=disabled||remotePending||!socket.connected||!remoteUI.desktopConnected;b.onclick=()=>sendRemote(command);if(command==='confirm')b.classList.add('remote-intro-confirm');root.append(b);};
  if(!remoteState)return;
- if(remoteState.phase==='lobby'){if(remoteUI.intro){add('Lancer la première manche →','confirm',!remoteUI.canStart);add('Retour au lobby','cancel',false,true);}else add('C’est parti ! →','intro',!remoteUI.canStart);}
+ if(remoteState.phase==='lobby'){if(remoteUI.intro){add('On joue !','confirm',!remoteUI.canStart);add('Retour au lobby','cancel',false,true);}else add('C’est parti ! →','intro',!remoteUI.canStart);}
  if(remoteState.phase==='voting')add(remoteState.game==='guess'&&remoteState.stage==='answer'?'Passer aux estimations →':'Révéler les résultats','reveal');
  if(remoteState.phase==='reveal')add(!remoteRevealGate.ready?'Révélation en cours…':remoteState.index+1>=remoteState.total?'Voir le classement final →':'Question suivante →','next',!remoteRevealGate.ready);
  if(remoteState.phase!=='lobby')add('Retour au lobby','reset',false,true);

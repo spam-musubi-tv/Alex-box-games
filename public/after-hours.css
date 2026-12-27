@@ -1305,3 +1305,12 @@ body[data-game="guess"] #reveal:not(.hidden) .verdict-mark,body[data-game="guess
 .player-page #vote #votedMessage:not([hidden]){
  margin:12px auto 0!important;
 }
+
+/* The first-round action uses the same condensed lettering as the main menu. */
+#gameIntro #introStart,
+.player-page #remotePanel .remote-intro-confirm{
+ font-family:var(--display);font-style:italic;font-weight:700;
+ font-size:clamp(1.35rem,3vw,1.8rem);text-transform:uppercase;
+ line-height:1;border-radius:0;min-height:48px;
+}
+#gameIntro #introStart{min-width:min(185px,100%);padding:14px 26px}
