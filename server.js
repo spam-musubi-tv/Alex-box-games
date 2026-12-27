@@ -10,6 +10,7 @@ const app = express();
 const server = http.createServer(app);
 const io = new Server(server, { cors: { origin: '*' } });
 const rooms = new Map();
+const PACKS = ['classiques','droles','pimentees','toutes'];
 const DEFAULT_QUESTIONS = [
  'Qui est le plus susceptible de se perdre avec un GPS ?',
  'Qui est le plus susceptible de participer à une émission de survie et de demander le code Wi-Fi dès son arrivée ?',
@@ -332,20 +333,21 @@ io.on('connection', socket => {
   });
   socket.on('remote:ui',(data={},ack)=>{
     const room=validateHost(socket);if(!room)return respond(ack,{ok:false});
-    room.remoteUI={intro:!!data.intro,canStart:!!data.canStart&&(data.game===undefined||data.game===room.game),canSelect:room.phase==='lobby'&&data.game===room.game&&!data.intro&&!!data.canSelect,sound:!!data.sound};
+    room.remoteUI={intro:!!data.intro,canStart:!!data.canStart&&(data.game===undefined||data.game===room.game),canSelect:room.phase==='lobby'&&data.game===room.game&&!data.intro&&!!data.canSelect,pack:PACKS.includes(data.pack)?data.pack:null,packCounts:Array.isArray(data.packCounts)?data.packCounts.slice(0,4).map(n=>Number(n)||0):[],sound:!!data.sound};
     if(room.remoteSocket)io.to(room.remoteSocket).emit('remote:ui',{...room.remoteUI,desktopConnected:true});respond(ack,{ok:true});
   });
   socket.on('remote:command',(data={},ack)=>{
     const room=rooms.get(socket.data.remoteRoom);
     if(!room||room.remoteSocket!==socket.id||!room.remoteToken||!room.hostSocket)return respond(ack,{ok:false,error:'Télécommande non connectée au grand écran.'});
-    if(!['game','intro','confirm','cancel','reveal','next','reset','sound'].includes(data.command))return respond(ack,{ok:false,error:'Commande inconnue.'});
+    if(!['pack','game','intro','confirm','cancel','reveal','next','reset','sound'].includes(data.command))return respond(ack,{ok:false,error:'Commande inconnue.'});
     if(data.phase!==room.phase||data.index!==room.index||data.stage!==room.stage)return respond(ack,{ok:false,error:'La partie a changé, réessaie.'});
-    if((['intro','confirm','cancel'].includes(data.command)&&room.phase!=='lobby')||(data.command==='reveal'&&room.phase!=='voting')||(data.command==='next'&&room.phase!=='reveal'))return respond(ack,{ok:false,error:'Commande indisponible.'});
+    if((['intro','confirm','cancel','pack'].includes(data.command)&&room.phase!=='lobby')||(data.command==='reveal'&&room.phase!=='voting')||(data.command==='next'&&room.phase!=='reveal'))return respond(ack,{ok:false,error:'Commande indisponible.'});
     if(data.command==='game'){
       if(room.phase!=='lobby'||room.remoteUI.intro||!room.remoteUI.canSelect||!Object.hasOwn(GAMES,data.game)||(data.expectedGame!==undefined&&data.expectedGame!==room.game))return respond(ack,{ok:false,error:'Sélection indisponible.'});
       selectRoomGame(room,data.game);respond(ack,{ok:true});emit(room);return;
     }
-    io.to(room.hostSocket).emit('remote:command',{command:data.command,phase:room.phase,index:room.index,stage:room.stage,code:room.code});respond(ack,{ok:true});
+    if(data.command==='pack'&&(!room.remoteUI.intro||!PACKS.includes(data.pack)))return respond(ack,{ok:false,error:'Sélection indisponible.'});
+    io.to(room.hostSocket).emit('remote:command',{command:data.command,...(data.command==='pack'?{pack:data.pack}:{}),phase:room.phase,index:room.index,stage:room.stage,code:room.code});respond(ack,{ok:true});
   });
   socket.on('player:join',(data={},ack)=>{
     const room=rooms.get(clean(data.code,4));

@@ -16,14 +16,17 @@ function renderRules(){
 }
 function introAvailable(){return !gameChangePending&&socket.connected&&state?.phase==='lobby'&&state.game===game&&!loading&&loadedGame===game&&state.players.filter(p=>p.connected).length>=2;}
 let introBusy=false,introStartGeneration=0,gameChangePending=null;
+const packChoices=[['classiques','Sans pression','Pour s’échauffer'],['droles','Les dossiers','Ça balance'],['pimentees','Zone rouge','Pimenté'],['toutes','Tout mélanger','Les trois packs']];
+let packPending=false;
 let pairing=false,pairRequested=false,pairGeneration=0,creating=false,startPending=false;
 function gameSelectAvailable(){return socket.connected&&state?.phase==='lobby'&&state.game===game&&loadedGame===game&&!loading&&!gameChangePending&&!startPending&&!introBusy&&!$('gameIntro').open;}
-function publishRemote(){if(socket.connected&&state&&roomOpened)socket.emit('remote:ui',{intro:$('gameIntro').open,canStart:introAvailable()&&!startPending&&!introBusy&&!gameChangePending,canSelect:gameSelectAvailable(),game:state.game,sound:soundEnabled});}
+function publishRemote(){if(socket.connected&&state&&roomOpened)socket.emit('remote:ui',{intro:$('gameIntro').open,canStart:introAvailable()&&!startPending&&!introBusy&&!packPending&&!gameChangePending,pack:$('pack').value,packCounts:packChoices.map(([key])=>packCount(key)),canSelect:gameSelectAvailable(),game:state.game,sound:soundEnabled});}
 function issuePair(){const generation=++pairGeneration;$('remoteQr').hidden=true;$('pairStatus').textContent='Préparation du QR code…';socket.timeout(6000).emit('remote:issue',{origin:lanOrigin},(err,r)=>{if(generation!==pairGeneration||!pairing)return;if(err||!r?.ok){$('pairStatus').textContent=r?.error||'Connexion impossible. Réessaie.';return;}$('remoteQr').src=r.qr;$('remoteQr').hidden=false;$('pairStatus').textContent='En attente de connexion… (code valable 5 min)';});}
 function leavePair(){pairing=false;pairRequested=false;pairGeneration++;$('remoteQr').hidden=true;}
 function syncIntro(){
  const available=introAvailable();
- $('introStart').disabled=introBusy||!available;
+ $('introStart').disabled=introBusy||packPending||!available;
+ for(const b of $('introPacks').children)b.disabled=introBusy||packPending;
  $('introStatus').textContent=introBusy?'Lancement de la partie…':available?'':'Il faut au moins deux joueurs connectés pour commencer.';
 }
 function closeIntro(){if($('gameIntro').open)$('gameIntro').close();}
@@ -31,7 +34,7 @@ $('introCancel').onclick=closeIntro;
 $('gameIntro').addEventListener('close',publishRemote);
 $('gameIntro').addEventListener('cancel',e=>{if(introBusy)e.preventDefault()});
 $('introStart').onclick=()=>{
- if(introBusy||!introAvailable()||!$('gameIntro').open)return;
+ if(introBusy||packPending||!introAvailable()||!$('gameIntro').open)return;
  introBusy=true;const generation=++introStartGeneration;
  $('introCancel').disabled=true;syncIntro();publishRemote();
  // Start the server immediately. Audio follows the first voting state.
@@ -55,10 +58,31 @@ function updatePackCounts(){
   counts.aucune=new Set(getCustom()).size;
   for(const option of $('pack').options){const n=counts[option.value];option.textContent=labels[option.value]+(n===undefined?'':` (${n})`);}
 }
+function packCount(key){const list=key==='toutes'?Object.values(packs).flat():packs[key]||[];return new Set(list.map(q=>q.trim()).filter(Boolean)).size}
+function renderIntroPacks(){
+  const root=$('introPacks');
+  if(!root.children.length)for(const [key,name,hint] of packChoices){
+    const b=document.createElement('button');b.type='button';b.className='pack-card';b.dataset.pack=key;
+    b.innerHTML=`<strong>${name}</strong><small>${hint}</small><em></em>`;b.onclick=()=>choosePack(key);root.append(b);
+  }
+  for(const b of root.children){b.setAttribute('aria-pressed',String($('pack').value===b.dataset.pack));b.querySelector('em').textContent=`${packCount(b.dataset.pack)} questions`;}
+}
+// Changing the pack rebuilds the selection and sends it to the server before « On joue ! ».
+function choosePack(key){
+  if(!$('gameIntro').open||introBusy||packPending||key===$('pack').value||!packChoices.some(([k])=>k===key))return;
+  $('pack').value=key;prepare();packPending=true;renderIntroPacks();syncIntro();publishRemote();
+  let questions=$('questions').value.split('\n').filter(q=>q.trim());const n=Number($('roundLimit').value);if(n>0)questions=questions.slice(0,n);
+  socket.timeout(6000).emit('host:settings',{game,questions:questions.join('\n'),duration:Number($('duration').value)},(err,r)=>{
+    packPending=false;syncIntro();publishRemote();
+    if(err||!r?.ok){closeIntro();error(r?.error||'Connexion impossible. Réessaie.');}
+  });
+}
 function selectedBase(){return $('pack').value==='toutes'?Object.values(packs).flat():packs[$('pack').value]||[]}
 function prepare(){
   saveLibrary();updatePackCounts();const questions=[...selectedBase(),...($('pack').value==='aucune'||$('includeCustom').checked?getCustom():[])];
-  $('questions').value=[...new Set(questions)].slice(0,100).join('\n');updateCount();
+  const unique=[...new Set(questions)];
+  if($('pack').value==='toutes')for(let i=unique.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[unique[i],unique[j]]=[unique[j],unique[i]];}
+  $('questions').value=unique.slice(0,100).join('\n');updateCount();
 }
 function updateCount(){const n=$('questions').value.split('\n').filter(x=>x.trim()).length;$('questionCount').textContent=`${n} question${n>1?'s':''} dans cette partie (100 max)`}
 function newParty(){
@@ -123,7 +147,7 @@ $('exportLibrary').onclick=()=>{saveLibrary();const data=JSON.stringify({version
 $('importLibrary').onclick=()=>$('importFile').click();
 $('importFile').onchange=async e=>{try{const data=JSON.parse(await e.target.files[0].text());if(!Array.isArray(data.questions))throw Error('Fichier invalide');$('customQuestions').value=data.questions.filter(x=>typeof x==='string').slice(0,100).join('\n');prepare()}catch{error('Impossible de lire ce fichier de questions.')}e.target.value=''};
 $('newPartyBtn').onclick=newParty;$('freshBtn').onclick=newParty;$('globalNewPartyBtn').onclick=newParty;
-$('backLobbyBtn').onclick=()=>{if(confirm('Arrêter la partie en cours et revenir à la salle d’attente ? Les votes et le classement seront remis à zéro, mais les joueurs restent connectés.'))action('host:reset')};
+$('backLobbyBtn').onclick=()=>{if(confirm('Arrêter la partie en cours et revenir au lobby ? Les votes et le classement seront remis à zéro, mais les joueurs restent connectés.'))action('host:reset')};
 
 const screenMotion=createScreenMotion();
 function show(section){for(const id of sections)$(id).classList.toggle('hidden',id!==section);window.fitGame(section, ['voting','reveal'].includes(section));if(section==='finished')document.body.classList.add('game-fit');document.body.classList.toggle('final-stage',section==='finished');screenMotion($(section),JSON.stringify([section,state?.code, ...(['voting','reveal','finished'].includes(section)?[state?.game,state?.index,state?.stage]:[])]));}
@@ -162,7 +186,7 @@ $('startBtn').onclick=()=>{
   $('introIcon').setAttribute('href', '/art/game-icons.svg#game-icon-' + game);
   const r=rules[game];$('introTitle').textContent=names[game];$('introRules').textContent=r.text;$('introExample').textContent='Exemple : '+r.example;
   if(teamDialog.open)closeTeamDialog();
-  $('gameIntro').dataset.game=game;syncIntro();$('gameIntro').showModal();publishRemote();
+  $('gameIntro').dataset.game=game;renderIntroPacks();syncIntro();$('gameIntro').showModal();publishRemote();
  },true);
 };
 $('revealBtn').onclick=()=>{if(state)action('host:reveal',{index:state.index,stage:state.stage});};
@@ -615,5 +639,5 @@ socket.on('host:state',s=>{
  window.scheduleGameFit();previousPhase=phase;publishRemote();
 });
 
-socket.on('remote:command',d=>{if(!state||d.code!==state.code||d.phase!==state.phase||d.index!==state.index||d.stage!==state.stage||pairing)return;switch(d.command){case 'intro':$('startBtn').click();break;case 'confirm':if($('gameIntro').open)$('introStart').click();break;case 'cancel':if($('gameIntro').open)closeIntro();break;case 'reveal':$('revealBtn').click();break;case 'next':$('nextBtn').click();break;case 'reset':closeIntro();action('host:reset');break;case 'sound':$('soundBtn').click();break;}publishRemote();});
-socket.on('disconnect',()=>{closeTeamDialog();introStartGeneration++;resetVoteAvatars();stopAllSounds();lastTick=null;revealGate.reset();resetVerdictMotion();state=null;introBusy=false;startPending=false;gameChangePending=null;$('introCancel').disabled=false;closeIntro();});
+socket.on('remote:command',d=>{if(!state||d.code!==state.code||d.phase!==state.phase||d.index!==state.index||d.stage!==state.stage||pairing)return;switch(d.command){case 'intro':$('startBtn').click();break;case 'confirm':if($('gameIntro').open)$('introStart').click();break;case 'cancel':if($('gameIntro').open)closeIntro();break;case 'pack':choosePack(d.pack);break;case 'reveal':$('revealBtn').click();break;case 'next':$('nextBtn').click();break;case 'reset':closeIntro();action('host:reset');break;case 'sound':$('soundBtn').click();break;}publishRemote();});
+socket.on('disconnect',()=>{closeTeamDialog();introStartGeneration++;resetVoteAvatars();stopAllSounds();lastTick=null;revealGate.reset();resetVerdictMotion();state=null;introBusy=false;startPending=false;packPending=false;gameChangePending=null;$('introCancel').disabled=false;closeIntro();});

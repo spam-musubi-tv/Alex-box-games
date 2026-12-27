@@ -1562,3 +1562,17 @@ body[data-game="guess"] #reveal:not(.hidden) .verdict-mark,body[data-game="guess
 /* Téléphone : « Rejoindre la partie » reste visible au-dessus de la grille d'icônes. */
 .player-page #join .join-actions{position:sticky;bottom:0;z-index:5;padding:12px 0 calc(12px + env(safe-area-inset-bottom));background:var(--ink)}
 .player-page #join .join-actions #joinBtn{min-height:48px;padding:9px 16px;font-size:1.15rem}
+
+/* Choix de l'ambiance au lancement (grand écran et télécommande). */
+.intro-packs h3{font-family:var(--display);font-style:italic;font-weight:700;text-transform:uppercase;font-size:1.35rem;margin:20px 0 10px}
+.pack-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:6px}
+.remote-packs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;grid-column:1/-1}
+.pack-card{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:12px;border:0;border-radius:0;background:var(--cream);color:var(--ink);box-shadow:2px 3px 0 #9f8c72;text-align:left;cursor:pointer}
+.pack-card strong{font:italic 700 1.3rem/1.05 var(--display)}
+.pack-card small{font-size:.8rem}
+.pack-card em{font-style:normal;font-weight:700;font-size:.72rem;background:var(--ink);color:var(--cream);padding:3px 7px;margin-top:auto}
+.pack-card[aria-pressed="true"]{background:var(--lime);box-shadow:3px 4px 0 var(--red)}
+.pack-card[aria-pressed="true"] strong::after{content:" ✓"}
+.pack-card:disabled{cursor:wait;opacity:.7}
+.pack-card:focus-visible{outline:2px solid var(--red);outline-offset:3px}
+@media(max-width:620px){.pack-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}

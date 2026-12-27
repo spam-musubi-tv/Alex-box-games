@@ -8,16 +8,16 @@ npm ci
 npm start
 ```
 
-Ouvrir http://localhost:3000/host pour animer. Les amis scannent le QR code ou ouvrent /play sur le même réseau Wi-Fi. Choisir l'adresse réseau dans la salle d’attente si nécessaire. Pour un hébergement public, utiliser le domaine HTTPS du service et un seul processus Node (les salles sont en mémoire). Le port est configurable via PORT.
+Ouvrir http://localhost:3000/host pour animer. Les amis scannent le QR code ou ouvrent /play sur le même réseau Wi-Fi. Choisir l'adresse réseau dans le lobby si nécessaire. Pour un hébergement public, utiliser le domaine HTTPS du service et un seul processus Node (les salles sont en mémoire). Le port est configurable via PORT.
 
 ## Jouer
-- Créer une salle puis choisir l'un des trois jeux dans la salle d’attente.
+- Créer une salle puis choisir l'un des trois jeux dans le lobby.
 - Sélectionner un pack, éventuellement ajouter des questions, mélanger et limiter le nombre de manches (0 = toutes).
 - Le Coupable idéal : vote nominatif, classement des personnes désignées.
 - Le Détail qui tue : note de 0 à 10 ou passer, moyenne et histogramme anonymes. Pas de gagnant individuel.
 - Les Aveux : oui/non/passer, puis estimation du nombre de oui (soi compris). 100 points si l'estimation est exacte, 75 à 1 d'écart, 50 à 2 d'écart, 0 au-delà. Les réponses manquantes ne comptent pas comme non. Seuls les totaux et points sont affichés, jamais les confessions individuelles. Attention : les petits groupes peuvent parfois déduire les réponses des autres.
 - Fin du compte à rebours : un joueur connecté qui n'a pas répondu vote pour lui-même (Le Coupable idéal) ou valide la position de son curseur, 10 s'il ne l'a pas touché (Le Détail qui tue) ; l'estimation suit la même règle, à la moitié des joueurs par défaut (Les Aveux). Le bouton « Révéler » de l'animateur n'ajoute aucune réponse.
-- Retour à la salle d’attente : conserve les joueurs et le code, réinitialise les scores.
+- Retour au lobby : conserve les joueurs et le code, réinitialise les scores.
 - Les bibliothèques personnalisées sont sauvegardées dans le navigateur hôte, séparément par jeu. Les anciennes questions personnalisées restent accessibles si le domaine et le navigateur restent identiques. Les salles disparaissent au redémarrage du serveur.
 
 ## Vérification
@@ -32,7 +32,7 @@ La nouvelle couche de présentation se trouve dans `public/after-hours.css` (cha
 Le lancement reste identique : `npm ci`, puis `npm start`. Pour comparer les éditions sans écraser ton projet, utilise un port différent (par exemple `PORT=3001 npm start`).
 
 ### Vérifications
-- `npm test` : réussi (trois jeux, scores, confidentialité des données publiques, continuité de la salle d’attente).
+- `npm test` : réussi (trois jeux, scores, confidentialité des données publiques, continuité du lobby).
 - `node tests/remote.js` : réussi (appairage, commandes, reconnexion, révocation).
 - Le moteur serveur, les scripts clients, les questions, les tests et les dépendances sont inchangés. Tous les identifiants HTML utilisés par les scripts sont préservés.
 - Les mises en page comprennent des adaptations mobiles et conservent le mécanisme de mise à l'échelle existant. Le rendu réel en navigateur et les parties sur le réseau n'ont pas pu être vérifiés : le navigateur local et les dépendances npm nécessaires au lancement ne sont pas disponibles dans cet environnement. À valider après installation.
