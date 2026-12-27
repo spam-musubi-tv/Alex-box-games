@@ -516,6 +516,56 @@ $('teamNameForm').addEventListener('submit',e=>{
   setTeamEditBusy(false);teamStatus.textContent=response?.error||'Enregistrement non confirmé. Réessaie.';teamInput.focus();
  });
 });
+let lobbyRosterCode=null,lobbyEmpty=null;
+const lobbyChips=new Map();
+function stampLobbySticker(node,delay){
+ if(!node.animate||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
+ node.animate([
+  {opacity:.55,transform:'translateY(-5px) scale(1.075) rotate(-3deg)'},
+  {opacity:1,transform:'translateY(0) scale(.99) rotate(.6deg)',offset:.52},
+  {opacity:1,transform:'none'}
+ ],{duration:320,delay,easing:'cubic-bezier(.18,.8,.25,1)',fill:'backwards'});
+}
+function renderLobbyRoster(s,previous,visible){
+ const root=$('players');
+ if(lobbyRosterCode!==s.code){
+  root.replaceChildren();lobbyChips.clear();lobbyEmpty=null;lobbyRosterCode=s.code;
+ }
+ const current=new Set(s.players.map(p=>p.id));
+ for(const [id,card] of lobbyChips){
+  if(!current.has(id)){card.node.remove();lobbyChips.delete(id);}
+ }
+ if(!s.players.length){
+  if(!lobbyEmpty){
+   lobbyEmpty=document.createElement('span');lobbyEmpty.className='muted';
+   lobbyEmpty.textContent='La bande n’est pas encore arrivée !';root.append(lobbyEmpty);
+  }
+  return;
+ }
+ if(lobbyEmpty){lobbyEmpty.remove();lobbyEmpty=null;}
+ const live=visible&&previous?.phase==='lobby'&&previous.code===s.code;
+ const known=new Set(previous?.players.map(p=>p.id)||[]);
+ let arrivals=0;
+ s.players.forEach((p,index)=>{
+  let card=lobbyChips.get(p.id);
+  const fresh=!card;
+  if(fresh){
+   const node=document.createElement('span'),avatar=document.createElement('span'),name=document.createElement('span'),presence=document.createElement('i');
+   node.className='chip';avatar.className='chip-avatar';presence.className='presence';
+   node.append(avatar);node.append(name);node.append(presence);
+   card={node,avatar,name,presence,avatarValue:null,nameValue:null,connected:null};
+   lobbyChips.set(p.id,card);
+  }
+  if(fresh||card.avatarValue!==p.avatar){card.avatar.innerHTML=playerAvatarMarkup(p.avatar);card.avatarValue=p.avatar;}
+  if(fresh||card.nameValue!==p.name){card.name.textContent=p.name;card.nameValue=p.name;}
+  if(fresh||card.connected!==p.connected){
+   card.node.classList.toggle('offline',!p.connected);
+   card.presence.setAttribute('aria-label',p.connected?'Connecté':'Déconnecté');card.connected=p.connected;
+  }
+  if(root.children[index]!==card.node)root.insertBefore(card.node,root.children[index]||null);
+  if(fresh&&live&&!known.has(p.id)&&p.connected)stampLobbySticker(card.node,Math.min(arrivals++*40,160));
+ });
+}
 socket.on('host:state',s=>{
  if(!roomOpened)return;
  if(s.phase!=='finished'){finalSignature=null;finalKey=null;}
@@ -528,7 +578,7 @@ socket.on('host:state',s=>{
   show(pairing?'pairing':'lobby');$('sessionControls').classList.toggle('hidden',pairing);$('bigCode').textContent=s.code;
   updateJoin();
   $('playerCount').textContent=s.players.length;
-  $('players').innerHTML=s.players.map(p=>`<span class="chip ${p.connected?'':'offline'}"><span class="chip-avatar">${playerAvatarMarkup(p.avatar)}</span><span>${escapeHtml(p.name)}</span><i class="presence" aria-label="${p.connected?'Connecté':'Déconnecté'}"></i></span>`).join('')||'<span class="muted">La bande n’est pas encore arrivée !</span>';
+  renderLobbyRoster(s,previous,!pairing);
   if(gameChangePending&&gameChangePending===s.game)gameChangePending=null;
   $('startBtn').disabled=loading||!!gameChangePending||s.players.filter(p=>p.connected).length<2;
   if((!loading&&(!settingsLoaded||loadedGame!==s.game))||(loading&&game!==s.game)){
