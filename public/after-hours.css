@@ -1561,3 +1561,4 @@ body[data-game="guess"] #reveal:not(.hidden) .verdict-mark,body[data-game="guess
 
 /* Téléphone : « Rejoindre la partie » reste visible au-dessus de la grille d'icônes. */
 .player-page #join .join-actions{position:sticky;bottom:0;z-index:5;padding:12px 0 calc(12px + env(safe-area-inset-bottom));background:var(--ink)}
+.player-page #join .join-actions #joinBtn{min-height:48px;padding:9px 16px;font-size:1.15rem}
