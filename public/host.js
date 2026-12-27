@@ -438,7 +438,7 @@ socket.on('host:state',s=>{
  }else if(phase==='reveal'){
   $('revealIndex').textContent=`QUESTION ${s.index+1} / ${s.total}`;
   $('revealQuestion').textContent=s.question;
-  $('nextBtn').textContent=s.index+1>=s.total?'Voir le classement final':'Question suivante →';
+  $('nextBtn').textContent=s.index+1>=s.total?'Voir le classement':'La suite !';
   revealGate.update(s,()=>{
     verdictSignature=null;$('revealOutcome').hidden=true;$('revealSuspense').hidden=false;$('nextBtn').disabled=true;
     if(previous?.phase==='voting'&&previous.code===s.code&&previous.index===s.index)playRevealImpact(s);
