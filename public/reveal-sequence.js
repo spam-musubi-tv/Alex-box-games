@@ -1,6 +1,12 @@
 /* A single visual reveal per room/round; updates and reconnections never restart it. */
 (function(root){
   const keyOf=s=>s&&s.phase==='reveal'?JSON.stringify([s.code,s.game,s.index,s.stage]):null;
+  // Shared reveal timing: phones show the final answer just after the TV.
+  function verdictMotionDuration(s){
+    if(s?.game==='ten'&&Number.isFinite(s.summary?.average))return 900;
+    if(s?.game==='guess'&&Number.isInteger(s.summary?.yes)&&s.summary.yes>0)return 1100;
+    return 0;
+  }
   function createRevealGate(){
     let key=null, timer=null, ready=false;
     const reset=()=>{
@@ -25,5 +31,6 @@
     };
   }
   root.createRevealGate=createRevealGate;
-  if(typeof module!=='undefined'&&module.exports)module.exports={createRevealGate,keyOf};
+  root.verdictMotionDuration=verdictMotionDuration;
+  if(typeof module!=='undefined'&&module.exports)module.exports={createRevealGate,keyOf,verdictMotionDuration};
 })(globalThis);

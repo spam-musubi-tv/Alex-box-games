@@ -15,7 +15,7 @@ function renderRemote(){
  if(!remoteState)return;
  if(remoteState.phase==='lobby'){if(remoteUI.intro){add('On joue !','confirm',!remoteUI.canStart);add('Retour au lobby','cancel',false,true);}else add('C’est parti ! →','intro',!remoteUI.canStart);}
  if(remoteState.phase==='voting')add(remoteState.game==='guess'&&remoteState.stage==='answer'?'Passer aux estimations →':'Révéler les résultats','reveal');
- if(remoteState.phase==='reveal')add(!remoteRevealGate.ready?'Révélation en cours…':remoteState.index+1>=remoteState.total?'Voir le classement':'La suite !','next',!remoteRevealGate.ready);
+ if(remoteState.phase==='reveal')add(!remoteRevealGate.ready?'Révélation en cours…':remoteState.index+1>=remoteState.total?(remoteState.game==='ten'?'Terminer la partie':'Voir le classement'):'La suite !','next',!remoteRevealGate.ready);
  if(remoteState.phase!=='lobby')add('Retour au lobby','reset',false,true);
  add(remoteUI.sound?'Son activé':'Son coupé','sound',false,true);
  window.scheduleGameFit();
@@ -104,7 +104,7 @@ function renderWaitingPass(s){
  if($('waitingPlayers').textContent!==countText)$('waitingPlayers').textContent=countText;
 }
 socket.on('room:state',s=>{
- if(remoteActive&&s.code===remoteCode){remoteState=s;remoteRevealGate.update(s,null,renderRemote,200);renderRemote();}if(!room||s.code!==room||!playerId)return;state=s;if(s.phase!=='reveal'){mobileRevealGate.reset();revealPoints=null;}document.body.dataset.game=s.game;$('teamName').textContent=s.teamName||'La team du soir !';$('teamName').classList.toggle('hidden',s.phase==='lobby');
+ if(remoteActive&&s.code===remoteCode){remoteState=s;remoteRevealGate.update(s,null,renderRemote,200+verdictMotionDuration(s));renderRemote();}if(!room||s.code!==room||!playerId)return;state=s;if(s.phase!=='reveal'){mobileRevealGate.reset();revealPoints=null;}document.body.dataset.game=s.game;$('teamName').textContent=s.teamName||'La team du soir !';$('teamName').classList.toggle('hidden',s.phase==='lobby');
  if(s.phase==='lobby'){choiceId=null;questionIndex=-1;
   renderWaitingPass(s);show('waiting');
  }else if(s.phase==='voting'){
@@ -124,7 +124,7 @@ socket.on('room:state',s=>{
   },()=>{
    if(!state||state.phase!=='reveal')return;
    renderMobileVerdict(state);$('mobileRevealPending').hidden=true;$('mobileRevealOutcome').hidden=false;window.scheduleGameFit();
-  },200);
+  },200+verdictMotionDuration(s));
   if(mobileRevealGate.ready)renderMobileVerdict(s);
   show('results');
  }else if(s.phase==='finished')show('finished');

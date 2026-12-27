@@ -1425,3 +1425,31 @@ body[data-game="guess"] #reveal:not(.hidden) .verdict-mark,body[data-game="guess
  #finished .ten-cards{grid-template-columns:1fr}
  #finished .ten-overall h2{min-width:0}
 }
+
+/* Each game has its own restrained reveal motion; the poster layout stays fixed. */
+.host-page.game-fit #reveal #winner{animation:none}
+.host-page.game-fit[data-game="most"] #reveal .reveal-fresh #winner{
+ animation:verdict-placard .25s cubic-bezier(.15,.83,.3,1) both;
+}
+@keyframes verdict-placard{
+ 0%{opacity:0;transform:translateY(-13px) scale(1.09) rotate(-4deg);box-shadow:none}
+ 55%{opacity:1;transform:translateY(2px) scale(.985) rotate(-2deg);box-shadow:8px 8px 0 var(--cream)}
+ 100%{opacity:1;transform:rotate(-2deg);box-shadow:6px 6px 0 var(--cream)}
+}
+.host-page.game-fit[data-game="ten"] #reveal .reveal-fresh #winner,
+.host-page.game-fit[data-game="guess"] #reveal .reveal-fresh #winner{
+ animation:verdict-readout-in .2s ease-out both;
+}
+@keyframes verdict-readout-in{from{opacity:0}to{opacity:1}}
+.host-page.game-fit #reveal .reveal-counting #winnerValue{font-variant-numeric:tabular-nums}
+.host-page.game-fit[data-game="ten"] #reveal #winner:has(.winner-unit:not([hidden])) #winnerValue{min-width:2.55ch;text-align:right}
+.host-page.game-fit[data-game="guess"] #reveal #winnerValue{min-width:1.55ch;text-align:center}
+.host-page.game-fit #reveal .reveal-counting #results,
+.host-page.game-fit #reveal .reveal-counting .reveal-detail{visibility:hidden}
+.host-page.game-fit #reveal .reveal-counting #results .result,
+.host-page.game-fit #reveal .reveal-counting #results .bar,
+.host-page.game-fit #reveal .reveal-counting .guess-results,
+.host-page.game-fit #reveal .reveal-counting .guess-segment{animation:none}
+@media(prefers-reduced-motion:reduce){
+ .host-page.game-fit #reveal .reveal-fresh #winner{animation:none!important}
+}
