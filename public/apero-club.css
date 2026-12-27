@@ -113,7 +113,7 @@ h1{font-size:clamp(3.8rem,9vw,8.5rem)}
 .mobile-timer{color:var(--cobalt)!important;font-variant-numeric:tabular-nums}
 .mobile-question{line-height:1.02;letter-spacing:-.01em}
 .ten-score{border-radius:6px;box-shadow:3px 3px 0 var(--ink)}
-.ten-score span,.ten-scale,.ten-skip{color:#68574a}
+.ten-score span,.ten-scale{color:#68574a}
 .ten-range{background:linear-gradient(to right,var(--game) var(--rating,100%),#ded3c0 var(--rating,100%))}
 .guess-range{background:linear-gradient(to right,#a7bc41 var(--rating,0%),#ded3c0 var(--rating,0%))}
 .guess-person.filled{color:#547018}

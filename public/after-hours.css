@@ -204,7 +204,7 @@ h2,h3{font-family:var(--display)}
 .ten-range{background:linear-gradient(to right,var(--game) var(--rating,100%),#4a433a var(--rating,100%));border-color:var(--cream)}
 .ten-range::-webkit-slider-thumb{background:var(--cream);border-color:var(--ink)}
 .ten-range::-moz-range-thumb{background:var(--cream);border-color:var(--ink)}
-.ten-scale,.ten-skip{color:var(--dark-muted)}
+.ten-scale{color:var(--dark-muted)}
 .ten-mood{color:var(--cream)}
 .guess-person{color:#655c4d}
 .guess-person.filled{color:var(--lime)}
@@ -1576,3 +1576,21 @@ body[data-game="guess"] #reveal:not(.hidden) .verdict-mark,body[data-game="guess
 .pack-card:disabled{cursor:wait;opacity:.7}
 .pack-card:focus-visible{outline:2px solid var(--red);outline-offset:3px}
 @media(max-width:620px){.pack-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* v1.2 — reliability controls, same After Hours visual language. */
+.connection-status{position:sticky;top:0;z-index:20;border:1px solid var(--lime);padding:10px 12px;color:var(--lime);background:var(--ink);font-weight:700;font-size:.88rem;margin:10px 0}
+.connection-status[hidden],.remove-offline-player[hidden]{display:none!important}
+.host-page .chip.offline{opacity:1}
+.host-page .chip.offline .chip-avatar,.host-page .chip.offline>span:not(.chip-avatar){opacity:.55}
+.remove-offline-player{border:1px solid var(--ink);background:transparent;color:var(--ink);font:inherit;font-size:.72rem;padding:4px 6px;cursor:pointer}
+.remove-offline-player:hover,.remove-offline-player:focus-visible{background:var(--red);color:var(--ink)}
+.network-manual{margin:12px 0 8px;text-align:left}
+#applyNetwork{font-size:.8rem;padding:8px 10px}
+.player-page #vote .choice{min-height:48px}
+.player-page #vote .player-choice .player-avatar{flex-shrink:0}
+.player-page #vote .choice-grid:has(> :nth-child(9)){grid-template-columns:repeat(2,minmax(0,1fr))}
+.player-page #vote .choice-grid:has(> :nth-child(9)) .player-choice{gap:7px;min-height:52px;font-size:clamp(13px,3.8vw,16px)}
+.player-page #vote .choice-grid:has(> :nth-child(9)) .player-choice .player-avatar{width:32px;height:32px}
+.player-page #vote:has(#choices > :nth-child(9)) > .center{position:sticky;top:0;z-index:3;background:var(--ink);padding:5px 0}
+.player-page #vote .choice:disabled{opacity:.55;cursor:not-allowed}

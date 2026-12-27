@@ -4,6 +4,8 @@
  function fit(){
   frame=0;if(!active||active.classList.contains('hidden'))return;
   active.style.zoom='1';active.style.width='';
+  // Phones keep accessible touch targets; the user can scroll if content exceeds the viewport.
+  if(document.body.classList.contains('player-page'))return;
   const main=active.parentElement, rect=active.getBoundingClientRect();
   const bottom=parseFloat(getComputedStyle(main).paddingBottom)||0;
   const available=Math.max(1,window.innerHeight-rect.top-bottom-12);

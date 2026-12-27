@@ -1,10 +1,12 @@
 const socket=io();const $=id=>document.getElementById(id);
 const sections=['join','remoteOnly','waiting','vote','results','finished'];
 let room=null,playerId=null,state=null,choiceId=null,questionIndex=-1;
+let joining=false,rejoining=false,eligibleForRound=true;
 const mobileRevealGate=createRevealGate(),remoteRevealGate=createRevealGate();let revealPoints=null;
 const remoteCode=new URLSearchParams(location.search).get('code');
 let pairKey=new URLSearchParams(location.hash.slice(1)).get('remote');
 let remoteSession=null;try{remoteSession=JSON.parse(sessionStorage.getItem('alex-remote:'+remoteCode)||'null')}catch{}
+const remoteModeKey='alex-remote-mode:'+remoteCode;
 let remoteActive=false,remoteState=null,remoteUI={},remotePending=false,remoteOnly=false,remoteButtonsSignature=null;
 function remoteError(msg){$('remoteStatus').textContent=msg;}
 function renderRemote(){
@@ -46,16 +48,41 @@ function renderRemote(){
  window.scheduleGameFit();
 }
 function sendRemote(command,game,pack){if(command==='game'&&(remoteState?.phase!=='lobby'||!remoteUI.canSelect||remoteUI.intro))return;if(!remoteState||remotePending||!socket.connected)return;if(command==='reset'&&!confirm('Revenir au lobby et remettre le classement à zéro ?'))return;remotePending=true;renderRemote();const {phase,index,stage}=remoteState;socket.timeout(4000).emit('remote:command',{command,phase,index,stage,...(command==='game'?{game,expectedGame:remoteState.game}:{}),...(command==='pack'?{pack}:{})},(err,r)=>{setTimeout(()=>{remotePending=false;renderRemote();if(err||!r?.ok)remoteError(r?.error||'Commande non transmise. Réessaie.');},350);});}
-function clearRemote(msg){remoteButtonsSignature=null;remoteRevealGate.reset();remoteActive=false;remoteSession=null;pairKey=null;remoteUI={};remoteState=null;sessionStorage.removeItem('alex-remote:'+remoteCode);$('remotePanel').classList.add('hidden');$('remoteSpectate').classList.add('hidden');$('roomCode').readOnly=false;if(!playerId){remoteOnly=false;show('join');}if(msg)error(msg);}
-function connectRemote(done){if(!pairKey&&!remoteSession){done();return;}const pairing=!!pairKey;$('remotePanel').classList.remove('hidden');$('remoteStatus').textContent='Connexion de la télécommande…';const data=pairing?{code:remoteCode,key:pairKey}:{code:remoteCode,token:remoteSession.token};socket.timeout(6000).emit(pairing?'remote:pair':'remote:resume',data,(err,r)=>{if(err||!r?.ok){if(!err)clearRemote();else remoteError('Connexion impossible. Recharge la page.');if(!err)error(r?.error||'Télécommande indisponible.');done();return;}remoteActive=true;remoteSession={token:r.token};sessionStorage.setItem('alex-remote:'+remoteCode,JSON.stringify(remoteSession));pairKey=null;history.replaceState(null,'','/play?code='+remoteCode);$('roomCode').value=remoteCode;$('roomCode').readOnly=true;$('remoteSpectate').classList.remove('hidden');renderRemote();done();});}
-$('remoteSpectate').onclick=()=>{remoteOnly=true;show('remoteOnly');};$('remoteJoin').onclick=()=>{if(remoteState?.phase!=='lobby'){error('Attends le retour au lobby pour rejoindre le jeu.');return;}remoteOnly=false;show('join');};
+function clearRemote(msg){remoteButtonsSignature=null;remoteRevealGate.reset();remoteActive=false;remoteSession=null;pairKey=null;remoteUI={};remoteState=null;sessionStorage.removeItem('alex-remote:'+remoteCode);sessionStorage.removeItem(remoteModeKey);$('remotePanel').classList.add('hidden');$('remoteSpectate').classList.add('hidden');$('roomCode').readOnly=false;if(!playerId){remoteOnly=false;show('join');}if(msg)error(msg);}
+function connectRemote(done){if(!pairKey&&!remoteSession){done();return;}const pairing=!!pairKey;$('remotePanel').classList.remove('hidden');$('remoteStatus').textContent='Connexion de la télécommande…';const data=pairing?{code:remoteCode,key:pairKey}:{code:remoteCode,token:remoteSession.token};socket.timeout(6000).emit(pairing?'remote:pair':'remote:resume',data,(err,r)=>{if(err||!r?.ok){if(!err)clearRemote();else remoteError('Connexion impossible. Recharge la page.');if(!err)error(r?.error||'Télécommande indisponible.');done();return;}remoteActive=true;remoteOnly=sessionStorage.getItem(remoteModeKey)==='spectate';remoteSession={token:r.token};sessionStorage.setItem('alex-remote:'+remoteCode,JSON.stringify(remoteSession));pairKey=null;history.replaceState(null,'','/play?code='+remoteCode);$('roomCode').value=remoteCode;$('roomCode').readOnly=true;$('remoteSpectate').classList.remove('hidden');if(remoteOnly)show('remoteOnly');renderRemote();done();});}
+$('remoteSpectate').onclick=()=>{remoteOnly=true;sessionStorage.setItem(remoteModeKey,'spectate');show('remoteOnly');};$('remoteJoin').onclick=()=>{if(remoteState?.phase!=='lobby'){error('Attends le retour au lobby pour rejoindre le jeu.');return;}remoteOnly=false;sessionStorage.removeItem(remoteModeKey);show('join');};
 socket.on('remote:ui',s=>{remoteUI=s;renderRemote();});socket.on('remote:revoked',()=>clearRemote('Télécommande déconnectée.'));
 socket.on('disconnect',()=>{remoteUI.desktopConnected=false;renderRemote();});
 let lastStampedVote=null,choiceListSignature=null;
+function savedPlayer(){try{return JSON.parse(localStorage.getItem('qelp-player')||'null')}catch{return null}}
+function syncConnection(message){
+ const unavailable=!socket.connected||rejoining;
+ const banner=$('connectionStatus');
+ banner.textContent=message||(!socket.connected?'Connexion perdue. Reconnexion automatique…':'Reprise de ta session…');
+ banner.hidden=!unavailable;
+ $('joinBtn').disabled=unavailable||joining;
+ $('vote').inert=unavailable;
+ $('join').inert=unavailable;
+ window.scheduleGameFit();
+}
+function resetPlayerSession(){
+ room=null;playerId=null;state=null;questionIndex=-1;choiceId=null;lastStampedVote=null;
+ localStorage.removeItem('qelp-player');
+ $('teamName').classList.add('hidden');
+ show('join');watchAvatars();
+}
+function rememberPlayer(data){
+ remoteOnly=false;sessionStorage.removeItem(remoteModeKey);
+ room=data.code;playerId=data.playerId;
+ localStorage.setItem('qelp-player',JSON.stringify({code:room,playerId,playerToken:data.playerToken,name:data.name,avatar:data.avatar}));
+ localStorage.setItem('qelp-last-name',data.name);
+ $('playerName').value=data.name;
+ history.replaceState(null,'','/play?code='+room);
+}
 function refreshChoiceSelection(){
  for(const button of $('choices').children){
   const selected=choiceId!==null&&button.dataset.id===String(choiceId);
-  button.classList.toggle('selected',selected);button.setAttribute('aria-pressed',String(selected));
+  button.classList.toggle('selected',selected);button.setAttribute('aria-pressed',String(selected));button.disabled=!eligibleForRound;
  }
 }
 function stampAcceptedVote(element,key,choice){
@@ -75,26 +102,26 @@ function refreshVoteMessage(){
 function setSliderConfirmation(button,confirmed,pending,action,done){
  const text=confirmed?done:pending?'Validation…':action;
  if(button.textContent!==text)button.textContent=text;
- button.disabled=pending||confirmed;
+ button.disabled=pending||confirmed||!eligibleForRound||!socket.connected||rejoining;
  button.classList.toggle('is-confirmed',confirmed);
 }
 let tenDraft=10,tenEdited=false,tenPending=false;
 function tenLabel(n){return n===10?"Toujours un 10 !":n>=8?"Ça passe largement":n>=6?"On peut négocier":n>=4?"Ça devient compliqué":n>=2?"Gros red flag":"C’est mort."}
-function refreshTen(){const r=$("tenRange");if(!r)return;r.value=tenDraft;$("tenValue").textContent=tenDraft;$("tenMood").textContent=tenLabel(tenDraft);r.style.setProperty("--rating",tenDraft*10+"%");setSliderConfirmation($("tenConfirm"),choiceId===tenDraft,tenPending,"Valider ma note","Note enregistrée");refreshVoteMessage();}
-function renderTen(s,key){const root=$("choices");if(!$("tenRange")){root.innerHTML=`<div class="ten-selector"><div class="ten-score"><output id="tenValue" for="tenRange">10</output><span>/10</span></div><p id="tenMood" class="ten-mood"></p><input id="tenRange" class="ten-range" type="range" min="0" max="10" step="1" value="10" aria-label="Ta note sur 10"><div class="ten-scale"><span>0 · Éliminatoire</span><span>5</span><span>10 · Toujours parfait</span></div><button type="button" class="btn primary full" id="tenConfirm">Valider ma note</button></div>`;$("tenRange").oninput=e=>{tenEdited=true;tenDraft=Number(e.target.value);socket.emit("player:draft",{value:tenDraft,index:state.index,stage:state.stage});refreshTen()};}
- const submit=value=>{if(tenPending)return;tenPending=true;refreshTen();socket.emit("player:vote",{targetId:value,stage:s.stage,index:s.index},reply=>{if(questionIndex!==key)return;tenPending=false;if(reply?.ok){choiceId=value;refreshVoteMessage();}else error(reply?.error||"Erreur de connexion.");refreshTen();if(reply?.ok&&tenDraft===value)stampAcceptedVote($("tenConfirm"),key,value)})};$("tenConfirm").onclick=()=>submit(tenDraft);refreshTen();}
+function refreshTen(){const r=$("tenRange");if(!r)return;r.disabled=!eligibleForRound;r.value=tenDraft;$("tenValue").textContent=tenDraft;$("tenMood").textContent=tenLabel(tenDraft);r.style.setProperty("--rating",tenDraft*10+"%");setSliderConfirmation($("tenConfirm"),choiceId===tenDraft,tenPending,"Valider ma note","Note enregistrée");refreshVoteMessage();}
+function renderTen(s,key){const root=$("choices");if(!$("tenRange")){root.innerHTML=`<div class="ten-selector"><div class="ten-score"><output id="tenValue" for="tenRange">10</output><span>/10</span></div><p id="tenMood" class="ten-mood"></p><input id="tenRange" class="ten-range" type="range" min="0" max="10" step="1" value="10" aria-label="Ta note sur 10"><div class="ten-scale"><span>0 · Éliminatoire</span><span>5</span><span>10 · Toujours parfait</span></div><button type="button" class="btn primary full" id="tenConfirm">Valider ma note</button></div>`;$("tenRange").oninput=e=>{if(!socket.connected||rejoining||!eligibleForRound)return;tenEdited=true;tenDraft=Number(e.target.value);socket.emit("player:draft",{value:tenDraft,index:state.index,stage:state.stage,roundId:state.roundId});refreshTen()};}
+ const submit=value=>{if(tenPending||!eligibleForRound||!socket.connected||rejoining)return;tenPending=true;refreshTen();socket.timeout(5000).emit("player:vote",{targetId:value,stage:s.stage,index:s.index,roundId:s.roundId},(err,reply)=>{if(questionIndex!==key)return;tenPending=false;if(reply?.ok){choiceId=value;refreshVoteMessage();}else error(reply?.error||"Erreur de connexion.");refreshTen();if(reply?.ok&&tenDraft===value)stampAcceptedVote($("tenConfirm"),key,value)})};$("tenConfirm").onclick=()=>submit(tenDraft);refreshTen();}
 
 // Combien parmi nous : estimation anonyme, sans avatars individuels.
 let guessDraft=0,guessEdited=false,guessPending=false;
 function guessLabel(n,max){return n===0?'Personne ? Vraiment ?':n===max?'Toute la team est impliquée !':n===1?'Un seul coupable ?':n*2===max?'La moitié de la team !':n+' suspects…'}
-function refreshGuess(){const r=$('guessRange');if(!r)return;const max=Number(r.max);guessDraft=Math.min(max,Math.max(0,guessDraft));r.value=guessDraft;$('guessValue').textContent=guessDraft;$('guessMood').textContent=guessLabel(guessDraft,max);r.style.setProperty('--rating',(max?guessDraft/max*100:0)+'%');for(const [i,p] of Array.from($('guessPeople').children).entries())p.classList.toggle('filled',i<guessDraft);setSliderConfirmation($('guessConfirm'),choiceId===guessDraft,guessPending,'Valider mon estimation','Estimation enregistrée');refreshVoteMessage();}
-function renderGuess(s,key){const max=s.eligible;const root=$('choices');if(!$('guessRange')||Number($('guessRange').max)!==max){root.innerHTML=`<div class="ten-selector guess-selector"><div class="ten-score"><output id="guessValue" for="guessRange"></output><span>/${max}</span></div><div class="guess-people" id="guessPeople" aria-hidden="true">${Array.from({length:max},()=>'<span class="guess-person"></span>').join('')}</div><p id="guessMood" class="ten-mood"></p><input id="guessRange" class="ten-range guess-range" type="range" min="0" max="${max}" step="1" aria-label="Nombre de personnes ayant répondu oui"><div class="ten-scale"><span>0 · Personne</span><span>${max} · Tout le monde</span></div><button type="button" class="btn primary full" id="guessConfirm">Valider mon estimation</button></div>`;$('guessRange').oninput=e=>{guessEdited=true;guessDraft=Number(e.target.value);socket.emit('player:draft',{value:guessDraft,index:state.index,stage:state.stage});refreshGuess()};}
-$('guessConfirm').onclick=()=>{if(guessPending)return;const value=guessDraft;guessPending=true;refreshGuess();socket.emit('player:vote',{targetId:value,stage:s.stage,index:s.index},reply=>{if(questionIndex!==key)return;guessPending=false;if(reply?.ok){choiceId=value;refreshVoteMessage();}else error(reply?.error||'Erreur de connexion.');refreshGuess();if(reply?.ok&&guessDraft===value)stampAcceptedVote($('guessConfirm'),key,value)})};refreshGuess();}
+function refreshGuess(){const r=$('guessRange');if(!r)return;r.disabled=!eligibleForRound;const max=Number(r.max);guessDraft=Math.min(max,Math.max(0,guessDraft));r.value=guessDraft;$('guessValue').textContent=guessDraft;$('guessMood').textContent=guessLabel(guessDraft,max);r.style.setProperty('--rating',(max?guessDraft/max*100:0)+'%');for(const [i,p] of Array.from($('guessPeople').children).entries())p.classList.toggle('filled',i<guessDraft);setSliderConfirmation($('guessConfirm'),choiceId===guessDraft,guessPending,'Valider mon estimation','Estimation enregistrée');refreshVoteMessage();}
+function renderGuess(s,key){const max=s.eligible;const root=$('choices');if(!$('guessRange')||Number($('guessRange').max)!==max){root.innerHTML=`<div class="ten-selector guess-selector"><div class="ten-score"><output id="guessValue" for="guessRange"></output><span>/${max}</span></div><div class="guess-people" id="guessPeople" aria-hidden="true">${Array.from({length:max},()=>'<span class="guess-person"></span>').join('')}</div><p id="guessMood" class="ten-mood"></p><input id="guessRange" class="ten-range guess-range" type="range" min="0" max="${max}" step="1" aria-label="Nombre de personnes ayant répondu oui"><div class="ten-scale"><span>0 · Personne</span><span>${max} · Tout le monde</span></div><button type="button" class="btn primary full" id="guessConfirm">Valider mon estimation</button></div>`;$('guessRange').oninput=e=>{if(!socket.connected||rejoining||!eligibleForRound)return;guessEdited=true;guessDraft=Number(e.target.value);socket.emit('player:draft',{value:guessDraft,index:state.index,stage:state.stage,roundId:state.roundId});refreshGuess()};}
+$('guessConfirm').onclick=()=>{if(guessPending||!eligibleForRound||!socket.connected||rejoining)return;const value=guessDraft;guessPending=true;refreshGuess();socket.timeout(5000).emit('player:vote',{targetId:value,stage:s.stage,index:s.index,roundId:s.roundId},(err,reply)=>{if(questionIndex!==key)return;guessPending=false;if(reply?.ok){choiceId=value;refreshVoteMessage();}else error(reply?.error||'Erreur de connexion.');refreshGuess();if(reply?.ok&&guessDraft===value)stampAcceptedVote($('guessConfirm'),key,value)})};refreshGuess();}
 
 const screenMotion=createScreenMotion();
 function show(id){for(const section of sections)$(section).classList.toggle('hidden',section!==id);window.fitGame(id,!remoteActive&&['vote','results','finished','waiting'].includes(id));screenMotion($(id),JSON.stringify([id,state?.code,...(['vote','results','finished'].includes(id)?[state?.game,state?.index,state?.stage]:[])]));}
 function error(message){$('error').textContent=message;$('error').classList.remove('hidden');setTimeout(()=>$('error').classList.add('hidden'),5000)}
-function action(event,data,done=()=>{}){socket.emit(event,data,reply=>{if(!reply?.ok)error(reply?.error||'Erreur de connexion.');else done(reply)})}
+function action(event,data,done=()=>{}){if(!socket.connected||rejoining){error('Connexion en cours. Réessaie dans un instant.');return;}socket.timeout(5000).emit(event,data,(err,reply)=>{if(err||!reply?.ok)error(reply?.error||'Connexion interrompue. Réessaie.');else done(reply)})}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 $('roomCode').value=new URLSearchParams(location.search).get('code')||'';
 $('playerName').value=localStorage.getItem('qelp-last-name')||'';
@@ -116,17 +143,45 @@ function applyAvailability(data){if(data?.code!==$('roomCode').value.trim())retu
 function watchAvatars(){taken.clear();renderAvatars();socket.emit('avatars:watch',{code:$('roomCode').value.trim()},applyAvailability);}
 $('roomCode').addEventListener('input',watchAvatars);
 socket.on('avatars:state',applyAvailability);
-function join(){const code=$('roomCode').value.trim(),name=$('playerName').value.trim();const saved=JSON.parse(localStorage.getItem('qelp-player')||'null');action('player:join',{code,name,avatar,playerId:saved?.code===code?saved.playerId:null},data=>{room=data.code;playerId=data.playerId;localStorage.setItem('qelp-player',JSON.stringify({code:room,playerId,name:data.name,avatar:data.avatar}));localStorage.setItem('qelp-last-name',data.name);history.replaceState(null,'',`/play?code=${room}`)})}
+function join(){
+ if(joining||rejoining||!socket.connected)return;
+ const code=$('roomCode').value.trim(),name=$('playerName').value.trim(),saved=savedPlayer();
+ const credential=saved?.code===code&&saved.playerToken?{playerId:saved.playerId,playerToken:saved.playerToken}:{};
+ joining=true;syncConnection();
+ socket.timeout(6000).emit('player:join',{code,name,avatar,...credential},(err,data)=>{
+  joining=false;syncConnection();
+  if(err||!data?.ok){if(data?.sessionExpired&&saved?.code===code){localStorage.removeItem('qelp-player');watchAvatars();}error(data?.error||'Connexion impossible. Réessaie.');return;}
+  rememberPlayer(data);
+ });
+}
 $('joinBtn').onclick=join;
 $('playerName').addEventListener('keydown',e=>{if(e.key==='Enter')join()});
-socket.on('connect',()=>{connectRemote(()=>{watchAvatars();const saved=JSON.parse(localStorage.getItem('qelp-player')||'null');const code=new URLSearchParams(location.search).get('code');if(saved&&(!code||code===saved.code)){action('player:join',saved,data=>{room=data.code;playerId=data.playerId})}})});
-function tick(){if(state?.phase==='voting')$('mobileTimer').textContent=Math.max(0,Math.ceil((state.deadline-Date.now())/1000))}setInterval(tick,250);
+function resumePlayer(){
+ if(!socket.connected)return;
+ watchAvatars();
+ const saved=savedPlayer(),code=new URLSearchParams(location.search).get('code');
+ if(!remoteOnly&&saved&&(!code||code===saved.code)){
+  if(!saved.playerToken){resetPlayerSession();rejoining=false;syncConnection();return;}
+  socket.timeout(6000).emit('player:join',saved,(err,data)=>{
+   if(!socket.connected)return;
+   if(err){syncConnection('Reprise non confirmée. Nouvel essai dans un instant…');setTimeout(()=>{if(socket.connected&&rejoining)resumePlayer();},2000);return;}
+   rejoining=false;syncConnection();
+   if(!data?.ok){if(data?.sessionExpired)resetPlayerSession();error(data?.error||'Impossible de reprendre la session.');return;}
+   rememberPlayer(data);
+  });
+ }else{rejoining=false;syncConnection();}
+}
+socket.on('connect',()=>{rejoining=true;syncConnection();connectRemote(resumePlayer);});
+socket.on('disconnect',()=>{joining=false;rejoining=false;tenPending=false;guessPending=false;tenEdited=false;guessEdited=false;syncConnection();});
+syncConnection('Connexion au jeu…');
+let clockOffset=0;
+function tick(){if(state?.phase==='voting')$('mobileTimer').textContent=Math.max(0,Math.ceil((state.deadline-Date.now()-clockOffset)/1000))}setInterval(tick,250);
 function renderMobileVerdict(s){
  const points=$('mobileRoundPoints');
  points.hidden=s.game!=='guess'||revealPoints===null;
  points.textContent=s.game==='guess'&&revealPoints!==null?`+${revealPoints} point${revealPoints===1?'':'s'}`:'';
  if(s.game==='ten')$('mobileWinner').textContent=s.summary.average===null?'Aucune note':s.summary.average.toFixed(1).replace('.',',')+' / 10';
- else if(s.game==='guess')$('mobileWinner').textContent=s.summary.yes+' OUI';
+ else if(s.game==='guess')$('mobileWinner').textContent=s.summary.yes+s.summary.no?s.summary.yes+' OUI':'Aucune réponse';
  else{const max=Math.max(0,...s.results.map(r=>r.votes));$('mobileWinner').textContent=s.results.filter(r=>r.votes===max&&max>0).map(r=>r.name).join(' & ')||'Personne !';}
 }
 function renderWaitingPass(s){
@@ -146,13 +201,13 @@ function renderWaitingPass(s){
  if($('waitingPlayers').textContent!==countText)$('waitingPlayers').textContent=countText;
 }
 socket.on('room:state',s=>{
- if(remoteActive&&s.code===remoteCode){remoteState=s;remoteRevealGate.update(s,null,renderRemote,200+verdictMotionDuration(s));renderRemote();}if(!room||s.code!==room||!playerId)return;state=s;if(s.phase!=='reveal'){mobileRevealGate.reset();revealPoints=null;}document.body.dataset.game=s.game;$('teamName').textContent=s.teamName||'La team du soir !';$('teamName').classList.toggle('hidden',s.phase==='lobby');
+ if(remoteActive&&s.code===remoteCode){remoteState=s;remoteRevealGate.update(s,null,renderRemote,200+verdictMotionDuration(s));renderRemote();}if(!room||s.code!==room||!playerId)return;state=s;if(Number.isFinite(s.serverNow))clockOffset=s.serverNow-Date.now();if(s.phase!=='reveal'){mobileRevealGate.reset();revealPoints=null;}document.body.dataset.game=s.game;$('teamName').textContent=s.teamName||'La team du soir !';$('teamName').classList.toggle('hidden',s.phase==='lobby');
  if(s.phase==='lobby'){choiceId=null;questionIndex=-1;lastStampedVote=null;
   renderWaitingPass(s);show('waiting');
  }else if(s.phase==='voting'){
   show('vote');$('mobileIndex').textContent=`QUESTION ${s.index+1} / ${s.total}`;$('mobileQuestion').textContent=s.question;
-  const key=s.game+':'+s.index+':'+s.stage;
-  if(questionIndex!==key){lastStampedVote=null;choiceListSignature=null;choiceId=null;questionIndex=key;tenDraft=10;tenEdited=false;tenPending=false;guessDraft=Math.floor(s.eligible/2);guessEdited=false;guessPending=false;$("choices").innerHTML="";}
+  const key=s.roundId+':'+s.stage;
+  if(questionIndex!==key){window.scrollTo(0,0);lastStampedVote=null;choiceListSignature=null;choiceId=null;questionIndex=key;eligibleForRound=true;tenDraft=10;tenEdited=false;tenPending=false;guessDraft=Math.floor(s.eligible/2);guessEdited=false;guessPending=false;$("choices").innerHTML="";}
   $('choicePrompt').textContent=s.game==='most'?'Choisis une personne':s.game==='ten'?'C’est combien maintenant ?':s.stage==='answer'?'Est-ce ton cas ? (réponse privée)':'Combien ont répondu OUI, toi compris ?';
   const options=s.game==='most'?s.players.map(p=>[p.id,p.name,p.avatar]):s.game==='ten'?Array.from({length:11},(_,i)=>[i,String(i)]):s.stage==='answer'?[['yes','Oui'],['no','Non']]:Array.from({length:s.eligible+1},(_,i)=>[i,String(i)]);
   if(s.game==='ten'){renderTen(s,key);}else if(s.game==='guess'&&s.stage==='estimate'){renderGuess(s,key);}else{
@@ -162,7 +217,7 @@ socket.on('room:state',s=>{
    for(const [id,label,icon] of options){
     const btn=document.createElement('button');btn.className='choice';btn.type='button';
     if(s.game==='most'){btn.classList.add('player-choice');const name=document.createElement('span');name.className='player-choice-name';name.textContent=label;btn.append(playerAvatarNode(icon),name);}else btn.textContent=label;
-    btn.onclick=()=>{action('player:vote',{targetId:id,stage:s.stage,index:s.index},()=>{if(questionIndex!==key)return;choiceId=id;refreshChoiceSelection();refreshVoteMessage();stampAcceptedVote($('votedMessage'),key,id)})};
+    btn.onclick=()=>{if(!eligibleForRound)return;action('player:vote',{targetId:id,stage:s.stage,index:s.index,roundId:s.roundId},()=>{if(questionIndex!==key)return;choiceId=id;refreshChoiceSelection();refreshVoteMessage();stampAcceptedVote($('votedMessage'),key,id)})};
     btn.dataset.id=String(id);$('choices').append(btn);
    }
   }
@@ -182,6 +237,6 @@ socket.on('room:state',s=>{
  window.scheduleGameFit();
 });
 
-socket.on('room:closed',data=>{mobileRevealGate.reset();revealPoints=null;room=null;playerId=null;clearRemote();state=null;choiceId=null;questionIndex=-1;lastStampedVote=null;$('teamName').classList.add('hidden');localStorage.removeItem('qelp-player');show('join');watchAvatars();error(data?.message||'Cette soirée est terminée. Rejoins une nouvelle salle.');});
+socket.on('room:closed',data=>{mobileRevealGate.reset();revealPoints=null;room=null;playerId=null;clearRemote();resetPlayerSession();rejoining=false;syncConnection();error(data?.message||'Cette soirée est terminée. Rejoins une nouvelle salle.');});
 
-socket.on('player:private',p=>{if(!state||p.index!==state.index||p.stage!==state.stage)return;if(state.phase==='voting'){choiceId=p.choice;if(state.game==='ten'){if(!tenEdited&&Number.isInteger(p.choice??p.draft))tenDraft=p.choice??p.draft;refreshTen();}else if(state.game==='guess'&&state.stage==='estimate'){if(!guessEdited&&Number.isInteger(p.choice??p.draft))guessDraft=p.choice??p.draft;refreshGuess();}else refreshChoiceSelection();refreshVoteMessage();}if(state.game==='guess'&&state.phase==='reveal'){revealPoints=Number.isInteger(p.roundPoints)?p.roundPoints:null;if(mobileRevealGate.ready){renderMobileVerdict(state);window.scheduleGameFit();}}});
+socket.on('player:private',p=>{if(!state||p.roundId!==state.roundId||p.index!==state.index||p.stage!==state.stage)return;if(state.phase==='voting'){eligibleForRound=p.eligible!==false;choiceId=p.choice;if(!eligibleForRound)$('choicePrompt').textContent='Tu pourras voter à la prochaine manche.';if(state.game==='ten'){if(!tenEdited&&Number.isInteger(p.draft??p.choice))tenDraft=p.draft??p.choice;refreshTen();}else if(state.game==='guess'&&state.stage==='estimate'){if(!guessEdited&&Number.isInteger(p.draft??p.choice))guessDraft=p.draft??p.choice;refreshGuess();}else refreshChoiceSelection();refreshVoteMessage();}if(state.game==='guess'&&state.phase==='reveal'){revealPoints=Number.isInteger(p.roundPoints)?p.roundPoints:null;if(mobileRevealGate.ready){renderMobileVerdict(state);window.scheduleGameFit();}}});

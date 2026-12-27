@@ -10,36 +10,37 @@ const h=peer('h'),a=peer('a'),b=peer('b');const {code}=h.send('host:create');
 const pa=a.send('player:join',{code,name:'A',avatar:'🐯'}).playerId;
 assert.equal(b.send('player:join',{code,name:'B',avatar:'invalid'}).ok,false);
 const pb=b.send('player:join',{code,name:'B',avatar:'🤠'}).playerId;
-const state=()=>events.filter(x=>x.e==='host:state').at(-1).s;const ok=(p,e,d)=>assert.equal(p.send(e,d).ok,true,e);const vote=(p,v)=>ok(p,'player:vote',{targetId:v,index:state().index,stage:state().stage});
+const state=()=>events.filter(x=>x.e==='host:state').at(-1).s;const ok=(p,e,d)=>assert.equal(p.send(e,d).ok,true,e);const vote=(p,v)=>ok(p,'player:vote',{targetId:v,index:state().index,roundId:state().roundId,stage:state().stage});
 function start(game){ok(h,'host:game',{game});ok(h,'host:settings',{questions:'Test'});ok(h,'host:start');}
 assert.equal(state().players[0].avatar,'🐯');assert.equal(state().players[1].avatar,'🤠');start('most');vote(a,pb);vote(b,pb);assert.equal(state().results[0].votes,2);ok(h,'host:next');assert.equal(state().phase,'finished');ok(h,'host:reset');
 start('ten');vote(a,0);vote(b,10);assert.equal(state().summary.average,5);assert.equal(state().summary.counts[0],1);ok(h,'host:reset');
-start('guess');vote(a,'yes');vote(b,'no');assert.equal(state().stage,'estimate');assert.equal(state().summary,null);assert.equal(a.send('player:vote',{targetId:'yes',stage:'answer',index:0}).ok,false);vote(a,1);vote(b,2);assert.equal(state().summary.yes,1);assert.equal(state().summary.no,1);assert.equal(state().allTime[pa],100);assert.equal(state().allTime[pb],75);assert.equal(Object.hasOwn(state().summary,'scores'),false);ok(h,'host:next');ok(h,'host:reset');assert.equal(state().players.length,2);assert.equal(state().phase,'lobby');// End of countdown: missing answers are filled in.
+start('guess');vote(a,'yes');vote(b,'no');assert.equal(state().stage,'estimate');assert.equal(state().summary,null);assert.equal(a.send('player:vote',{targetId:'yes',stage:'answer',index:0}).ok,false);vote(a,1);vote(b,2);assert.equal(state().summary.yes,1);assert.equal(state().summary.no,1);assert.equal(state().allTime[pa],100);assert.equal(state().allTime[pb],75);assert.equal(Object.hasOwn(state().summary,'scores'),false);ok(h,'host:next');ok(h,'host:reset');assert.equal(state().players.length,2);assert.equal(state().phase,'lobby');// No fabricated answers at end of countdown.
 start('most');
 vote(a,pb);
 expire();
-assert.equal(state().results.find(r=>r.id===pb).votes,2);
+assert.equal(state().results.find(r=>r.id===pb).votes,1);
 ok(h,'host:reset');
 start('ten');
-a.send('player:draft',{value:6,index:0,stage:'vote'});
+a.send('player:draft',{value:6,index:0,roundId:state().roundId,stage:'vote'});
 expire();
 assert.equal(state().summary.counts[6],1);
-assert.equal(state().summary.counts[10],1);
+assert.equal(state().summary.counts[10],0);
+assert.equal(state().summary.count,1);
 ok(h,'host:reset');
 // A note moved after validation counts at the end of the countdown.
 start('ten');
 vote(a,10);
-a.send('player:draft',{value:3,index:0,stage:'vote'});
+a.send('player:draft',{value:3,index:0,roundId:state().roundId,stage:'vote'});
 expire();
 assert.equal(state().summary.counts[3],1);
 ok(h,'host:reset');
-// Les Aveux: estimates are filled in when the countdown ends.
+// Les Aveux: only a real draft is counted on expiry.
 start('guess');
 vote(a,'yes');
 vote(b,'no');
-a.send('player:draft',{value:2,index:0,stage:'estimate'});
+a.send('player:draft',{value:2,index:0,roundId:state().roundId,stage:'estimate'});
 expire();
 assert.equal(state().allTime[pa],75);
-assert.equal(state().allTime[pb],100);
+assert.equal(state().allTime[pb]||0,0);
 ok(h,'host:reset');
 console.log('PASS: three games, scoring, privacy of public payload, lobby continuity');

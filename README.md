@@ -1,6 +1,9 @@
-# The Alex Box Games — Vol. 1
+# The Alex Box Games — Vol. 1 · After Hours (v1.2.0)
+
+Trois jeux de soirée multijoueurs, avec écran animateur, téléphones et télécommande. La version 1.2 conserve les questions, illustrations, avatars, sons, polices locales et l'identité After Hours.
 
 ## Installation
+
 Node.js 18 ou plus récent. Dans le dossier du projet :
 
 ```sh
@@ -8,32 +11,44 @@ npm ci
 npm start
 ```
 
-Ouvrir http://localhost:3000/host pour animer. Les amis scannent le QR code ou ouvrent /play sur le même réseau Wi-Fi. Choisir l'adresse réseau dans le lobby si nécessaire. Pour un hébergement public, utiliser le domaine HTTPS du service et un seul processus Node (les salles sont en mémoire). Le port est configurable via PORT.
+Ouvre http://localhost:3000/host pour animer. Les amis scannent le QR code ou ouvrent /play sur le même réseau Wi-Fi. Choisis l'adresse réseau dans le lobby si nécessaire. Si la détection réseau est indisponible, saisis une adresse complète (par exemple http://192.168.1.20:3000) dans les options de connexion. Tu peux aussi saisir l'adresse sur l'écran d'appairage de la télécommande. L'adresse doit correspondre à un serveur réellement accessible par les téléphones.
+
+Pour un hébergement public, utilise le domaine HTTPS du service et un seul processus Node (les salles sont en mémoire). Le port est configurable via PORT.
 
 ## Jouer
-- Créer une salle puis choisir l'un des trois jeux dans le lobby.
-- Sélectionner un pack, éventuellement ajouter des questions, mélanger et limiter le nombre de manches (0 = toutes).
-- Le Coupable idéal : vote nominatif, classement des personnes désignées.
-- Le Détail qui tue : note de 0 à 10 ou passer, moyenne et histogramme anonymes. Pas de gagnant individuel.
-- Les Aveux : oui/non/passer, puis estimation du nombre de oui (soi compris). 100 points si l'estimation est exacte, 75 à 1 d'écart, 50 à 2 d'écart, 0 au-delà. Les réponses manquantes ne comptent pas comme non. Seuls les totaux et points sont affichés, jamais les confessions individuelles. Attention : les petits groupes peuvent parfois déduire les réponses des autres.
-- Fin du compte à rebours : un joueur connecté qui n'a pas répondu vote pour lui-même (Le Coupable idéal) ou valide la position de son curseur, 10 s'il ne l'a pas touché (Le Détail qui tue) ; l'estimation suit la même règle, à la moitié des joueurs par défaut (Les Aveux). Le bouton « Révéler » de l'animateur n'ajoute aucune réponse.
-- Retour au lobby : conserve les joueurs et le code, réinitialise les scores.
-- Les bibliothèques personnalisées sont sauvegardées dans le navigateur hôte, séparément par jeu. Les anciennes questions personnalisées restent accessibles si le domaine et le navigateur restent identiques. Les salles disparaissent au redémarrage du serveur.
+
+- Crée une salle et choisis l'un des trois jeux. Sélectionne un pack, ajoute éventuellement tes propres questions, mélange et limite le nombre de manches (0 = toutes).
+- **Le Coupable idéal** : vote nominatif, classement des personnes désignées.
+- **Le Détail qui tue** : note de 0 à 10, moyenne et histogramme anonymes. Pas de gagnant individuel.
+- **Les Aveux** : oui/non, puis estimation du nombre de oui (soi compris). 100 points si l'estimation est exacte, 75 à 1 d'écart, 50 à 2 d'écart, 0 au-delà. Seuls les totaux et points sont affichés, jamais les confessions individuelles. Attention : les petits groupes peuvent parfois déduire les réponses des autres.
+- Il n'existe aucun bouton ou commande de jeu permettant de passer une question. Le joueur doit choisir une réponse. Une absence de réponse à l'expiration du chrono n'est jamais transformée en vote, note ou confession.
+- À la fin du compte à rebours, le dernier curseur réellement déplacé (note ou estimation) est pris en compte, même s'il n'a pas été validé. Un curseur laissé à sa position initiale sans validation n'est pas compté. Une révélation manuelle par l'animateur ne valide que les réponses explicitement enregistrées. Les réponses manquantes ne comptent pas comme non ; si aucune confession n'a été enregistrée, aucun point n'est attribué pour cette manche.
+- Retour au lobby : conserve les joueurs et le code, réinitialise les scores. Un joueur déconnecté peut être retiré du lobby par l'animateur pour libérer son pseudo et son avatar.
+- Les bibliothèques personnalisées sont sauvegardées dans le navigateur hôte, séparément par jeu. Les anciennes questions personnalisées restent accessibles si le domaine et le navigateur restent identiques.
+- Les salles sont conservées en mémoire : elles disparaissent au redémarrage du serveur. Une salle vide sans animateur expire après 30 minutes ; une salle avec des participants encore connectés mais sans animateur expire après deux heures (renouvelées selon les connexions/déconnexions). Reprendre l'accès animateur annule l'expiration.
+- La reconnexion d'un joueur utilise un jeton privé distinct de son identifiant visible. Si la session est supprimée ou expirée, le joueur doit rejoindre de nouveau. Une nouvelle installation de cette version nécessite de créer une nouvelle salle.
+
+## Version 1.2 — changements
+
+- Identité joueur sécurisée : les identifiants visibles ne permettent plus d'usurper une session ; les votes périmés d'une ancienne manche sont refusés.
+- Suppression du fonctionnement « passer », y compris côté serveur. Les absences de réponses ne créent plus de réponses automatiques fictives.
+- Indicateur de reconnexion sur le grand écran et le téléphone ; commandes désactivées pendant la reprise.
+- Suppression d'un participant déconnecté depuis le lobby ; expiration des salles abandonnées.
+- Écran de vote mobile défilant pour les grands groupes : les choix ne sont plus rapetissés pour tenir dans la hauteur du téléphone.
+- Détection réseau protégée et saisie manuelle de l'adresse si nécessaire.
+- Design After Hours préservé ; la couche CSS d'origine reçoit uniquement les styles nécessaires aux nouveaux contrôles et à la lisibilité mobile.
 
 ## Vérification
-`npm test` teste les vrais gestionnaires serveur avec un transport simulé, sans dépendances externes. Le test couvre les trois jeux, les calculs, les données publiques et la conservation des joueurs. Le test ne remplace pas un essai sur plusieurs navigateurs avec Socket.IO réel. L'installation des dépendances n'a pas abouti dans l'environnement de préparation ; aucun test visuel ou réseau réel n'a donc été effectué.
 
-## Édition alternative — After Hours
+`npm test` exécute les trois suites de tests serveur (moteur des trois jeux, télécommande, fiabilité). Elles testent les vrais gestionnaires avec un transport simulé, notamment :
+- scores et confidentialité, transitions entre jeux ;
+- appairage, révocation, commandes autorisées et reconnexion de la télécommande ;
+- authentification du joueur, refus de passer, absence de votes fictifs, validation des brouillons, rejet des événements périmés, reconnexion, retrait, expiration et détection réseau indisponible.
 
-Nouvelle identité conforme à la direction artistique validée : noir texturé, crème, vermillon, vert acide et illustration sérigraphique originale. Le titre de l'accueil est un vrai texte HTML ; les boutons ouvrent les mêmes routes /host et /play. Les écrans animateur, lobby, terminal de jeu, résultats, classement, mobile et télécommande ont été relookés.
+Les essais automatisés en navigateur Chromium local utilisent plusieurs clients Socket.IO réels. Ils ne remplacent pas un test avec de vrais téléphones (Safari iOS, Android), un véritable réseau Wi-Fi, ni l'écoute des effets sonores sur l'écran de soirée.
 
-La nouvelle couche de présentation se trouve dans `public/after-hours.css` (chargée après `style.css` et `apero-club.css`). Les polices sont locales et leurs licences OFL figurent dans `public/fonts`. L'illustration est dans `public/art/side-eye.webp`. L'en-tête utilise la nouvelle signature typographique. Les animations respectent la préférence de mouvement réduit.
+## Identité After Hours
 
-Le lancement reste identique : `npm ci`, puis `npm start`. Pour comparer les éditions sans écraser ton projet, utilise un port différent (par exemple `PORT=3001 npm start`).
+La couche de présentation est dans `public/after-hours.css` (chargée après `style.css` et `apero-club.css`). Les polices sont locales, avec leurs licences OFL dans `public/fonts`. Les animations respectent la préférence de mouvement réduit.
 
-### Vérifications
-- `npm test` : réussi (trois jeux, scores, confidentialité des données publiques, continuité du lobby).
-- `node tests/remote.js` : réussi (appairage, commandes, reconnexion, révocation).
-- Le moteur serveur, les scripts clients, les questions, les tests et les dépendances sont inchangés. Tous les identifiants HTML utilisés par les scripts sont préservés.
-- Les mises en page comprennent des adaptations mobiles et conservent le mécanisme de mise à l'échelle existant. Le rendu réel en navigateur et les parties sur le réseau n'ont pas pu être vérifiés : le navigateur local et les dépendances npm nécessaires au lancement ne sont pas disponibles dans cet environnement. À valider après installation.
-
+Pour comparer les éditions sans écraser ton projet, utilise un port différent (par exemple `PORT=3001 npm start`).

@@ -111,7 +111,6 @@ body[data-game=ten]{--game:#f18e7e}body[data-game=guess]{--game:#a8cfa5}
 .ten-range::-moz-range-thumb{width:30px;height:30px;border-radius:50%;border:2px solid var(--ink);background:#fff6e8;box-shadow:2px 2px 0 var(--ink);}
 .ten-range:focus-visible{outline:3px solid #69495c;outline-offset:6px;}
 .ten-scale{display:flex;justify-content:space-between;font-size:11px;color:#68545d;gap:4px;}
-.ten-skip{border:0;background:transparent;color:#68545d;text-decoration:underline;padding:8px;}
 
 /* Combien parmi nous : silhouettes anonymes, 10 par ligne. */
 .guess-people{display:flex;flex-wrap:wrap;justify-content:center;gap:5px 3px;width:100%;max-width:340px;margin:0 auto;}
