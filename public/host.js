@@ -49,7 +49,7 @@ function saveLibrary(){
   localStorage.setItem(configKey(),JSON.stringify({pack:$('pack').value,include:$('includeCustom').checked,duration:$('duration').value,roundLimit:$('roundLimit').value}));
 }
 function updatePackCounts(){
-  const labels={classiques:'Classiques',droles:'Drôles',pimentees:'Pimentées',toutes:'Toutes les questions de base',aucune:'Seulement les miennes'};
+  const labels={classiques:'Sans pression',droles:'Les dossiers',pimentees:'Zone rouge',toutes:'Toutes les questions de base',aucune:'Seulement les miennes'};
   const counts=Object.fromEntries(Object.entries(packs).map(([key,questions])=>[key,new Set(questions.map(q=>q.trim()).filter(Boolean)).size]));
   counts.toutes=new Set(Object.values(packs).flat().map(q=>q.trim()).filter(Boolean)).size;
   counts.aucune=new Set(getCustom()).size;
