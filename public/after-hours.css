@@ -1317,3 +1317,37 @@ body[data-game="guess"] #reveal:not(.hidden) .verdict-mark,body[data-game="guess
 #gameIntro #introStart{min-width:min(185px,100%);padding:14px 26px}
 
 .host-page #reveal #nextBtn{padding:14px 26px;min-width:min(185px,100%)}
+
+/* Center the reveal inside the actual space left by the brand, team and remote. */
+.player-page .phone:has(> #results:not(.hidden)){
+ display:flex;flex-direction:column;
+ box-sizing:border-box;min-height:100vh;min-height:100dvh;
+}
+.player-page .phone:has(> #results:not(.hidden)) > :is(.brand,#remotePanel,#teamName,#error){
+ flex:0 0 auto;
+}
+.player-page .phone:has(> #results:not(.hidden)) > #results{
+ flex:0 0 auto;align-self:center;
+ width:100%;max-width:100%;
+ margin-block:auto;margin-inline:auto;
+ padding:clamp(16px,3.8vh,34px) 5px!important;
+ box-sizing:border-box;
+}
+.player-page #results .mobile-verdict-mark{margin:0 auto clamp(12px,2.4vh,20px)}
+.player-page #results #mobileRevealOutcome{width:100%;min-width:0}
+.player-page #results #mobileWinner{
+ max-width:calc(100% - 8px);
+ margin:clamp(22px,4.5vh,38px) auto!important;
+ overflow-wrap:anywhere;line-height:1;
+}
+.player-page #results .mobile-verdict-hint{
+ margin:0 auto;font-size:clamp(.95rem,4vw,1.1rem);line-height:1.4;
+ color:var(--dark-muted);
+}
+.player-page[data-game="guess"] #results #mobileWinner{
+ margin:clamp(15px,3vh,26px) auto clamp(13px,2.6vh,22px)!important;
+}
+@media(max-height:650px){
+ .player-page .phone:has(> #results:not(.hidden)) > #results{padding:14px 5px!important}
+ .player-page #results #mobileWinner{margin:18px auto!important}
+}
