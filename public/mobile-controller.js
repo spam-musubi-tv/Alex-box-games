@@ -55,10 +55,19 @@
     if(el&&!el.hidden)run(el,[{opacity:0},{offset:.4,opacity:0,transform:'translateY(5px)'},{opacity:1,transform:'none'}],330);
    }
   }
-  function rating(){run(get('tenValue'),[{opacity:.6,transform:'translateY(4px)'},{opacity:1,transform:'none'}],130);}
+  function rating(before,after){
+   if(before===after)return;
+   // Position follows the native slider immediately; animate only the impact,
+   // so rapid changes never queue or delay the number or the filled segments.
+   run(get('tenValue'),[{transform:'scale(.94) translateY(3px)'},{offset:.55,transform:'scale(1.035)'},{transform:'none'}],140);
+   const segments=get('tenInputSegments')?.children;
+   const first=after>before?Math.max(0,after*2-2):after*2;
+   for(let i=first;i<first+2;i++)run(segments?.[i],[{transform:'scaleY(1.23)',filter:'brightness(1.45)'},{transform:'none',filter:'none'}],135);
+  }
   function confirm(el,selected){
    if(selected)run(selected,[{transform:'translateY(4px) scale(.97)'},{offset:.55,transform:'translateY(2px) scale(1.015)'},{transform:'translateY(2px)'}],240);
-   if(el)run(el,[{opacity:.55,transform:'scale(1.05) translateY(-4px)'},{offset:.45,opacity:1,transform:'scale(.985)'},{opacity:1,transform:'none'}],280);
+   if(el?.id==='tenConfirm')run(el,[{transform:'scale(.96) translateY(3px)'},{offset:.55,transform:'scale(1.015) translateY(-2px)'},{transform:'none'}],250);
+   else if(el)run(el,[{opacity:.55,transform:'scale(1.05) translateY(-4px)'},{offset:.45,opacity:1,transform:'scale(.985)'},{opacity:1,transform:'none'}],280);
    haptics.confirm();
   }
   return {show,verdict,rating,confirm,haptics,cancel};

@@ -656,7 +656,7 @@ function renderVerdict(s){
    if(!Number.isFinite(r.average)){
     results.innerHTML='<div class="ten-reveal-empty" role="status">Aucune note</div>';
    }else{
-    results.innerHTML='<div id="tenRevealScoreArea" class="ten-reveal-score-area" aria-live="polite" aria-atomic="true"><span id="tenRevealValue" class="ten-reveal-value"></span></div><div class="ten-reveal-segments" aria-hidden="true">'+Array.from({length:20},()=>'<span class="ten-reveal-segment"></span>').join('')+'</div><div class="ten-reveal-scale"><span>0 · Éliminatoire</span><span>10 · Toujours parfait</span></div>';
+    results.innerHTML='<div id="tenRevealScoreArea" class="ten-reveal-score-area" aria-live="polite" aria-atomic="true"><span id="tenRevealValue" class="ten-reveal-value"></span></div><div class="ten-reveal-segments" aria-hidden="true">'+Array.from({length:20},()=>'<span class="ten-reveal-segment"></span>').join('')+'</div>';
     setTenRevealScore(r.average);
     $('tenRevealScoreArea').setAttribute('aria-label','Note de '+r.average.toFixed(1).replace('.',',')+' sur 10');
    }
