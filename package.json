@@ -1,6 +1,6 @@
 {
   "name": "the-alex-box-games",
-  "version": "1.2.5",
+  "version": "1.2.6",
   "private": true,
   "description": "The Alex Box Games - trois jeux de soirée multijoueurs",
   "scripts": {

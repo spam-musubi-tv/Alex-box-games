@@ -1683,3 +1683,50 @@ body[data-game="guess"] #reveal:not(.hidden) .verdict-mark,body[data-game="guess
  .host-page.game-fit[data-game="guess"] #reveal{--reveal-question-space:18px;--reveal-index-space:18px}
 }
 @media(prefers-reduced-motion:reduce){.ballot-card{transform:rotateY(180deg)!important}}
+
+
+/* Les Aveux — private mobile estimate, matching the anonymous reveal cards. */
+.player-page #vote .guess-card-selector{
+ grid-column:1/-1;display:grid;gap:16px;padding:4px 2px;text-align:center;
+}
+.guess-card-controls{display:flex;align-items:center;justify-content:center;margin:17px 0 24px}
+.guess-estimation-card{width:142px;aspect-ratio:.87;perspective:650px;flex-shrink:0}
+.guess-estimation-inner{
+ position:relative;width:100%;height:100%;transform-style:preserve-3d;
+ transform:rotateY(0deg);will-change:transform;
+}
+.guess-estimation-inner.is-flipped{transform:rotateY(180deg)}
+.guess-estimation-side{
+ position:absolute;inset:0;display:grid;place-items:center;backface-visibility:hidden;
+ -webkit-backface-visibility:hidden;border:1px solid #a89c87;box-shadow:3px 4px 0 #11100e;
+}
+.guess-estimation-front{
+ overflow:hidden;background:transparent;border:0;color:var(--ink);
+ font:400 clamp(4.5rem,24vw,6.8rem)/1 var(--poster);font-variant-numeric:tabular-nums;
+}
+.guess-deck-tile{
+ position:absolute;inset:0;display:grid;place-items:center;background:var(--lime);
+ border:1px solid var(--lime);color:var(--ink);will-change:transform;
+}
+.guess-deck-tile[hidden]{display:none!important}
+.guess-estimation-back{transform:rotateY(180deg);background:#28241f;border-color:#817664}
+.player-page .guess-estimation-back .brand.afterhours-brand{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+ font-size:33px;width:100%;padding:0;margin:0;border:0;transform:rotate(-5deg);
+}
+.guess-estimation-back .brand .wordmark-the{font-size:.52em;align-self:center;margin:0}
+.guess-estimation-back .brand .wordmark-main{font-size:.92em;letter-spacing:-.03em}
+.guess-estimation-back .brand .wordmark-end{font-size:1.04em;padding:.13em .16em .08em}
+.player-page .guess-card-selector #guessRange{height:16px;margin:12px 0 7px}
+.player-page .guess-card-selector .ten-scale{margin-top:0;font-size:12px}
+.player-page .guess-card-selector #guessConfirm{margin-top:10px}
+@media(max-height:680px){
+ .guess-estimation-card{width:125px}
+ .guess-estimation-front{font-size:5.2rem}
+ .player-page .guess-estimation-back .brand.afterhours-brand{font-size:29px}
+ .guess-card-controls{margin:8px 0 12px}
+ .player-page #vote .guess-card-selector{gap:10px}
+}
+@media(prefers-reduced-motion:reduce){
+ .guess-estimation-inner{transition:none!important}
+}

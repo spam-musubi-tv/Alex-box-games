@@ -111,12 +111,80 @@ function refreshTen(){const r=$("tenRange");if(!r)return;r.disabled=!eligibleFor
 function renderTen(s,key){const root=$("choices");if(!$("tenRange")){root.innerHTML=`<div class="ten-selector"><div class="ten-score"><output id="tenValue" for="tenRange">10</output><span>/10</span></div><p id="tenMood" class="ten-mood"></p><input id="tenRange" class="ten-range" type="range" min="0" max="10" step="1" value="10" aria-label="Ta note sur 10"><div class="ten-scale"><span>0 · Éliminatoire</span><span>5</span><span>10 · Toujours parfait</span></div><button type="button" class="btn primary full" id="tenConfirm">Valider ma note</button></div>`;$("tenRange").oninput=e=>{if(!socket.connected||rejoining||!eligibleForRound)return;tenEdited=true;tenDraft=Number(e.target.value);socket.emit("player:draft",{value:tenDraft,index:state.index,stage:state.stage,roundId:state.roundId});refreshTen()};}
  const submit=value=>{if(tenPending||!eligibleForRound||!socket.connected||rejoining)return;tenPending=true;refreshTen();socket.timeout(5000).emit("player:vote",{targetId:value,stage:s.stage,index:s.index,roundId:s.roundId},(err,reply)=>{if(questionIndex!==key)return;tenPending=false;if(reply?.ok){choiceId=value;refreshVoteMessage();}else error(reply?.error||"Erreur de connexion.");refreshTen();if(reply?.ok&&tenDraft===value)stampAcceptedVote($("tenConfirm"),key,value)})};$("tenConfirm").onclick=()=>submit(tenDraft);refreshTen();}
 
-// Combien parmi nous : estimation anonyme, sans avatars individuels.
+// Les Aveux : une seule carte privée, pilotée par le curseur natif.
 let guessDraft=0,guessEdited=false,guessPending=false;
-function guessLabel(n,max){return n===0?'Personne ? Vraiment ?':n===max?'Toute la team est impliquée !':n===1?'Un seul coupable ?':n*2===max?'La moitié de la team !':n+' suspects…'}
-function refreshGuess(){const r=$('guessRange');if(!r)return;r.disabled=!eligibleForRound;const max=Number(r.max);guessDraft=Math.min(max,Math.max(0,guessDraft));r.value=guessDraft;$('guessValue').textContent=guessDraft;$('guessMood').textContent=guessLabel(guessDraft,max);r.style.setProperty('--rating',(max?guessDraft/max*100:0)+'%');for(const [i,p] of Array.from($('guessPeople').children).entries())p.classList.toggle('filled',i<guessDraft);setSliderConfirmation($('guessConfirm'),choiceId===guessDraft,guessPending,'Valider mon estimation','Estimation enregistrée');refreshVoteMessage();}
-function renderGuess(s,key){const max=s.eligible;const root=$('choices');if(!$('guessRange')||Number($('guessRange').max)!==max){root.innerHTML=`<div class="ten-selector guess-selector"><div class="ten-score"><output id="guessValue" for="guessRange"></output><span>/${max}</span></div><div class="guess-people" id="guessPeople" aria-hidden="true">${Array.from({length:max},()=>'<span class="guess-person"></span>').join('')}</div><p id="guessMood" class="ten-mood"></p><input id="guessRange" class="ten-range guess-range" type="range" min="0" max="${max}" step="1" aria-label="Nombre de personnes ayant répondu oui"><div class="ten-scale"><span>0 · Personne</span><span>${max} · Tout le monde</span></div><button type="button" class="btn primary full" id="guessConfirm">Valider mon estimation</button></div>`;$('guessRange').oninput=e=>{if(!socket.connected||rejoining||!eligibleForRound)return;guessEdited=true;guessDraft=Number(e.target.value);socket.emit('player:draft',{value:guessDraft,index:state.index,stage:state.stage,roundId:state.roundId});refreshGuess()};}
-$('guessConfirm').onclick=()=>{if(guessPending||!eligibleForRound||!socket.connected||rejoining)return;const value=guessDraft;guessPending=true;refreshGuess();socket.timeout(5000).emit('player:vote',{targetId:value,stage:s.stage,index:s.index,roundId:s.roundId},(err,reply)=>{if(questionIndex!==key)return;guessPending=false;if(reply?.ok){choiceId=value;refreshVoteMessage();}else error(reply?.error||'Erreur de connexion.');refreshGuess();if(reply?.ok&&guessDraft===value)stampAcceptedVote($('guessConfirm'),key,value)})};refreshGuess();}
+const guessCardMotion=new WeakMap();
+function updateGuessCard(value,confirmed,{animateValue=false,animateFlip=false}={}){
+ const inner=$('guessCardInner'),tile=$('guessCardNew'),old=$('guessCardOld'),output=$('guessValue');
+ if(!inner||!tile||!old||!output)return;
+ let m=guessCardMotion.get(inner);
+ if(!m){m={value:null,confirmed:null,slide:null,out:null,direction:0};guessCardMotion.set(inner,m);}
+ const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+ const stopSlide=()=>{
+  const incoming=m.slide,outgoing=m.out;m.slide=null;m.out=null;m.direction=0;
+  incoming?.cancel();outgoing?.cancel();old.hidden=true;
+ };
+ if(m.value!==value){
+  const before=m.value,dir=before===null?0:Math.sign(value-before);
+  output.textContent=String(value);
+  if(animateValue&&!reduced&&dir!==0&&!confirmed&&!m.confirmed&&tile.animate){
+   // A fast sweep updates the moving card in place; no animation queue.
+   // Reverse immediately when the user's thumb changes direction.
+   if(!m.slide||m.slide.playState!=='running'||m.direction!==dir){
+    stopSlide();old.textContent=String(before);old.hidden=false;m.direction=dir;
+    const distance=sign=>`translateY(calc(${sign*100}% + ${sign*10}px))`;
+    const motion={duration:150,easing:'cubic-bezier(.15,.8,.25,1)',fill:'both'};
+    m.out=old.animate([{transform:'translateY(0)'},{transform:distance(-dir)}],motion);
+    const incoming=tile.animate([{transform:distance(dir)},{transform:'translateY(0)'}],motion);
+    m.slide=incoming;
+    incoming.onfinish=()=>{if(m.slide===incoming)stopSlide();};
+   }
+  }else stopSlide();
+  m.value=value;
+ }
+ if(m.confirmed!==confirmed){
+  if(confirmed)stopSlide();
+  inner.style.transition=animateFlip&&!reduced&&m.confirmed!==null?'transform 320ms cubic-bezier(.3,0,.2,1)':'none';
+  inner.classList.toggle('is-flipped',confirmed);
+  m.confirmed=confirmed;
+ }
+}
+function refreshGuess(motion={}){
+ const r=$('guessRange');if(!r)return;
+ r.disabled=!eligibleForRound;
+ const max=Number(r.max);guessDraft=Math.min(max,Math.max(0,guessDraft));r.value=guessDraft;
+ r.style.setProperty('--rating',(max?guessDraft/max*100:0)+'%');
+ const confirmed=eligibleForRound&&choiceId===guessDraft;
+ updateGuessCard(guessDraft,confirmed,motion);
+ setSliderConfirmation($('guessConfirm'),confirmed,guessPending,'Valider mon estimation','Estimation enregistrée');
+ refreshVoteMessage();
+}
+function renderGuess(s,key){
+ const max=s.eligible,root=$('choices');
+ if(!$('guessRange')||Number($('guessRange').max)!==max){
+  root.innerHTML=`<div class="guess-card-selector guess-selector"><div class="guess-card-controls"><div class="guess-estimation-card"><div class="guess-estimation-inner" id="guessCardInner"><div class="guess-estimation-side guess-estimation-front" aria-hidden="true"><div class="guess-deck-tile" id="guessCardOld" hidden></div><div class="guess-deck-tile" id="guessCardNew"><output id="guessValue" for="guessRange"></output></div></div><div class="guess-estimation-side guess-estimation-back" aria-hidden="true"></div></div></div></div><input id="guessRange" class="ten-range guess-range" type="range" min="0" max="${max}" step="1" aria-label="Nombre de personnes ayant répondu oui"><div class="ten-scale"><span>0 · Personne</span><span>${max} · Tout le monde</span></div><button type="button" class="btn primary full" id="guessConfirm" aria-live="polite">Valider mon estimation</button></div>`;
+  root.querySelector('.guess-estimation-back').append(document.querySelector('.phone > .brand').cloneNode(true));
+  $('guessRange').oninput=e=>{
+   if(!socket.connected||rejoining||!eligibleForRound)return;
+   guessEdited=true;guessDraft=Number(e.target.value);
+   socket.emit('player:draft',{value:guessDraft,index:state.index,stage:state.stage,roundId:state.roundId});
+   refreshGuess({animateValue:true,animateFlip:true});
+  };
+ }
+ $('guessConfirm').onclick=()=>{
+  if(guessPending||!eligibleForRound||!socket.connected||rejoining||choiceId===guessDraft)return;
+  const value=guessDraft;guessPending=true;refreshGuess();
+  socket.timeout(5000).emit('player:vote',{targetId:value,stage:s.stage,index:s.index,roundId:s.roundId},(err,reply)=>{
+   if(questionIndex!==key||state?.phase!=='voting'||state.roundId!==s.roundId||state.stage!==s.stage)return;
+   guessPending=false;
+   if(reply?.ok){choiceId=value;refreshVoteMessage();}else error(reply?.error||'Erreur de connexion.');
+   // Turn the card only after the actual acknowledgement, and only if
+   // the confirmed estimate is still the value on the slider.
+   refreshGuess({animateFlip:reply?.ok===true});
+  });
+ };
+ refreshGuess();
+}
 
 const screenMotion=createScreenMotion();
 function show(id){for(const section of sections)$(section).classList.toggle('hidden',section!==id);window.fitGame(id,!remoteActive&&['vote','results','finished','waiting'].includes(id));screenMotion($(id),JSON.stringify([id,state?.code,...(['vote','results','finished'].includes(id)?[state?.game,state?.index,state?.stage]:[])]));}
@@ -239,4 +307,4 @@ socket.on('room:state',s=>{
 
 socket.on('room:closed',data=>{mobileRevealGate.reset();revealPoints=null;room=null;playerId=null;clearRemote();resetPlayerSession();rejoining=false;syncConnection();error(data?.message||'Cette soirée est terminée. Rejoins une nouvelle salle.');});
 
-socket.on('player:private',p=>{if(!state||p.roundId!==state.roundId||p.index!==state.index||p.stage!==state.stage)return;if(state.phase==='voting'){eligibleForRound=p.eligible!==false;choiceId=p.choice;if(!eligibleForRound)$('choicePrompt').textContent='Tu pourras voter à la prochaine manche.';if(state.game==='ten'){if(!tenEdited&&Number.isInteger(p.draft??p.choice))tenDraft=p.draft??p.choice;refreshTen();}else if(state.game==='guess'&&state.stage==='estimate'){if(!guessEdited&&Number.isInteger(p.draft??p.choice))guessDraft=p.draft??p.choice;refreshGuess();}else refreshChoiceSelection();refreshVoteMessage();}if(state.game==='guess'&&state.phase==='reveal'){revealPoints=Number.isInteger(p.roundPoints)?p.roundPoints:null;if(mobileRevealGate.ready){renderMobileVerdict(state);window.scheduleGameFit();}}});
+socket.on('player:private',p=>{if(!state||p.roundId!==state.roundId||p.index!==state.index||p.stage!==state.stage)return;if(state.phase==='voting'){eligibleForRound=p.eligible!==false;choiceId=p.choice;if(!eligibleForRound)$('choicePrompt').textContent='Tu pourras voter à la prochaine manche.';if(state.game==='ten'){if(!tenEdited&&Number.isInteger(p.draft??p.choice))tenDraft=p.draft??p.choice;refreshTen();}else if(state.game==='guess'&&state.stage==='estimate'){if(!guessEdited&&Number.isInteger(p.draft??p.choice))guessDraft=p.draft??p.choice;refreshGuess({animateFlip:guessPending});}else refreshChoiceSelection();refreshVoteMessage();}if(state.game==='guess'&&state.phase==='reveal'){revealPoints=Number.isInteger(p.roundPoints)?p.roundPoints:null;if(mobileRevealGate.ready){renderMobileVerdict(state);window.scheduleGameFit();}}});
