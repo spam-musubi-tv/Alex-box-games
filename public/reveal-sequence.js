@@ -87,6 +87,20 @@
     const hit=440+scores.length*115+180,buttonAt=hit+250;
     return {avatars,scores,hit,buttonAt,duration:buttonAt+110};
   }
+  // The final poster has one shared headliner beat, not three podium places.
+  const CONCERT_HIT_MS=1500,CONCERT_ACTION_MS=1820;
+  function finalRanking(players,scores){
+    const ranked=players.map(p=>({name:p.name,avatar:p.avatar,id:p.id,score:scores[p.id]||0})).sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name,'fr')||String(a.id).localeCompare(String(b.id)));
+    let rank=0;
+    return ranked.map((p,i)=>{if(i===0||p.score!==ranked[i-1].score)rank=i+1;return {...p,rank};});
+  }
+  function concertFinalPlan(ranking){
+    const leaders=ranking.filter(p=>p.rank===1),rest=ranking.filter(p=>p.rank!==1);
+    const batch=Math.max(1,Math.ceil(rest.length/6));
+    const delays=rest.map((_,i)=>160+Math.floor((rest.length-1-i)/batch)*180);
+    const dense=ranking.length>12;
+    return {leaders,rest,delays,dense,rows:Math.max(1,Math.ceil(rest.length/(dense?3:2))),hit:CONCERT_HIT_MS,actions:CONCERT_ACTION_MS};
+  }
   // Shared reveal timing: phones show the final answer just after the TV.
   function verdictMotionDuration(s){
     if(s?.game==='ten'&&Number.isFinite(s.summary?.average)&&initialTenRating(s.question)!==null)return 1200;
@@ -264,11 +278,13 @@
   root.initialTenRating=initialTenRating;
   root.tenRatingAtTime=tenRatingAtTime;
   root.tenRevealCue=tenRevealCue;
+  root.finalRanking=finalRanking;
+  root.concertFinalPlan=concertFinalPlan;
   root.mostStickerOrder=mostStickerOrder;
   root.mostRevealPlan=mostRevealPlan;
   root.guessRevealPlan=guessRevealPlan;
   root.GUESS_TOTAL_STAMP_MS=GUESS_TOTAL_STAMP_MS;
   root.GUESS_NEXT_FADE_MS=GUESS_NEXT_FADE_MS;
   root.guessBallotOrder=guessBallotOrder;
-  if(typeof module!=='undefined'&&module.exports)module.exports={createRevealGate,keyOf,verdictMotionDuration,initialTenRating,tenRatingAtTime,tenRevealCue,mostStickerOrder,mostRevealPlan,guessRevealPlan,guessBallotOrder,createScreenMotion,stampConfirmation,createQuestionMotion,isQuestionEntrance,questionCueTiming,QUESTION_ENTRY_MS,QUESTION_IMPACT_MS,createGameEntryMotion,isGameEntry,gameEntryCueTiming,GAME_ENTRY_MS,GAME_TEAR_MS,GUESS_TOTAL_PAUSE_MS,GUESS_TOTAL_STAMP_MS,GUESS_NEXT_DELAY_MS,GUESS_NEXT_FADE_MS};
+  if(typeof module!=='undefined'&&module.exports)module.exports={createRevealGate,keyOf,verdictMotionDuration,initialTenRating,tenRatingAtTime,tenRevealCue,finalRanking,concertFinalPlan,CONCERT_HIT_MS,CONCERT_ACTION_MS,mostStickerOrder,mostRevealPlan,guessRevealPlan,guessBallotOrder,createScreenMotion,stampConfirmation,createQuestionMotion,isQuestionEntrance,questionCueTiming,QUESTION_ENTRY_MS,QUESTION_IMPACT_MS,createGameEntryMotion,isGameEntry,gameEntryCueTiming,GAME_ENTRY_MS,GAME_TEAR_MS,GUESS_TOTAL_PAUSE_MS,GUESS_TOTAL_STAMP_MS,GUESS_NEXT_DELAY_MS,GUESS_NEXT_FADE_MS};
 })(globalThis);

@@ -1867,3 +1867,104 @@ body[data-game="guess"] #reveal:not(.hidden) .verdict-mark,body[data-game="guess
  .sticker-results .most-sticker .vote-tag{font-size:42px}
 }
 @media(prefers-reduced-motion:reduce){.sticker-results .most-sticker,.sticker-results .vote-tag{animation:none!important}}
+
+/* Finale electropunk — affiche de concert (v1.2.16). */
+.host-page.game-fit #finished.concert-final{max-width:1140px;width:100%;margin:0 auto;text-align:left;--concert-red:#fc4c31}
+#finished.concert-final .final-hero{display:block;padding:19px 0 16px}
+#finished.concert-final .final-art{display:none}
+.host-page.game-fit #finished.concert-final .final-copy .eyebrow{margin:0 0 10px;color:var(--lime);font-size:12px}
+.host-page.game-fit #finished.concert-final .final-copy h1{display:flex;flex-direction:row;align-items:baseline;gap:.18em;font-size:clamp(35px,5vw,68px);line-height:.9;letter-spacing:-.02em}
+#finished.concert-final .final-copy h1 .accent{padding:.10em .14em .025em;transform:rotate(-1.7deg)}
+#finished.concert-final .final-podium[data-count]{display:flex;justify-content:center;align-items:center;gap:26px;max-width:none;width:100%;margin:0;padding:16px 0 23px;border-top:1px solid var(--dark-line);border-bottom:1px solid var(--dark-line)}
+#finished.concert-final .concert-headliner{display:flex;align-items:center;justify-content:center;gap:29px;min-width:0;flex:0 1 auto;padding:0 12px;transform-origin:50% 50%}
+.concert-headliner .concert-avatar{display:grid;place-items:center;flex:none;width:162px;height:162px;filter:drop-shadow(1.5px 0 var(--cream)) drop-shadow(-1.5px 0 var(--cream)) drop-shadow(0 1.5px var(--cream)) drop-shadow(0 -1.5px var(--cream)) drop-shadow(7px 7px var(--red))}
+.concert-headliner .player-avatar{width:100%;height:100%;background-color:transparent}
+.concert-headliner .concert-artist{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
+.concert-headliner .concert-rank{font:400 25px/1 var(--poster);color:var(--cream)}
+.concert-headliner .concert-name{font:400 clamp(58px,8.5vw,118px)/.93 var(--poster);color:var(--cream);text-transform:uppercase;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:-.024em;text-shadow:5px 5px var(--red);margin:2px 0 5px}
+.concert-headliner .concert-score{display:flex;align-items:baseline;gap:9px;color:var(--lime);font:400 53px/.86 var(--poster);white-space:nowrap}
+.concert-headliner .concert-score span{font:700 19px/1 var(--display);text-transform:uppercase;letter-spacing:.04em}
+#finished.concert-final .final-podium[data-count="2"] .concert-headliner{flex:1;gap:16px;padding:0 7px}
+#finished.concert-final .final-podium[data-count="2"] .concert-avatar{width:132px;height:132px}
+#finished.concert-final .final-podium[data-count="2"] .concert-name{font-size:clamp(44px,6.1vw,82px)}
+#finished.concert-final .final-podium[data-count="2"] .concert-score{font-size:45px}
+#finished.concert-final .final-rest{border:0;margin:0;padding:15px 0 0}
+#finished.concert-final .final-rest h2{display:none}
+.host-page.game-fit #finished.concert-final #leaderboard{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:column;grid-template-rows:repeat(var(--rows),minmax(0,1fr));gap:0 40px;width:100%;max-width:920px;margin:0 auto}
+#finished.concert-final .concert-row{display:flex;align-items:center;gap:13px;border-bottom:1px solid #f2e6d230;min-width:0;min-height:44px;padding:4px 0;color:var(--cream);transform-origin:0 50%}
+.concert-row .concert-place{font:400 30px/.85 var(--poster);flex:none;width:37px;text-align:right;color:var(--red)}
+.concert-row .concert-small-avatar{width:37px;height:37px;display:grid;place-items:center;flex:none;filter:drop-shadow(1px 0 var(--cream)) drop-shadow(-1px 0 var(--cream)) drop-shadow(0 1px var(--cream)) drop-shadow(0 -1px var(--cream))}
+.concert-row .player-avatar{width:100%;height:100%;background-color:transparent}
+.concert-row .concert-player{font:700 25px/1 var(--display);color:var(--cream);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.concert-row .concert-points{font:400 30px/.85 var(--poster);color:var(--cream);text-align:right;white-space:nowrap;flex:none;padding-right:3px}
+#finished.concert-final .final-actions{justify-content:center;margin-top:24px;gap:10px}
+#finished.concert-final .final-actions .btn{font-size:20px;padding:11px 17px;min-height:42px}
+#finished.concert-final.dense-concert .final-hero{padding:14px 0 12px}
+.host-page.game-fit #finished.concert-final.dense-concert .final-copy h1{font-size:clamp(35px,4.1vw,56px)}
+#finished.concert-final.dense-concert .final-podium[data-count]{padding:6px 0 10px}
+#finished.concert-final.dense-concert .concert-headliner{gap:20px}
+#finished.concert-final.dense-concert .concert-avatar{width:113px;height:113px;filter:drop-shadow(1px 0 var(--cream)) drop-shadow(-1px 0 var(--cream)) drop-shadow(0 1px var(--cream)) drop-shadow(0 -1px var(--cream)) drop-shadow(5px 5px var(--red))}
+#finished.concert-final.dense-concert .concert-name{font-size:clamp(45px,6.7vw,85px);text-shadow:4px 4px var(--red)}
+#finished.concert-final.dense-concert .concert-rank{font-size:20px}
+#finished.concert-final.dense-concert .concert-score{font-size:36px}
+#finished.concert-final.dense-concert .concert-score span{font-size:15px}
+#finished.concert-final.dense-concert .final-rest{padding:5px 0 0}
+.host-page.game-fit #finished.concert-final.dense-concert #leaderboard{grid-template-columns:repeat(3,minmax(0,1fr));gap:0 26px;max-width:100%}
+#finished.concert-final.dense-concert .concert-row{min-height:28px;height:28px;padding:1px 0;gap:7px}
+.dense-concert .concert-row .concert-place{font-size:23px;width:27px}
+.dense-concert .concert-row .concert-small-avatar{width:26px;height:26px}
+.dense-concert .concert-row .concert-player{font-size:18px}
+.dense-concert .concert-row .concert-points{font-size:23px}
+#finished.concert-final.dense-concert .final-actions{margin-top:14px}
+
+#finished.concert-final .concert-headliner .concert-name{white-space:normal;overflow-wrap:anywhere;min-width:0}
+#finished.concert-final .concert-name.long-name{font-size:clamp(35px,5.2vw,72px);line-height:.98}
+#finished.concert-final .final-podium[data-count="2"] .concert-name.long-name{font-size:clamp(30px,3.8vw,52px)}
+#finished.concert-final.multi-headliners .final-podium[data-count],
+#finished.concert-final.many-headliners .final-podium[data-count]{display:grid;grid-template-columns:repeat(var(--leader-cols),minmax(0,1fr));gap:10px 18px}
+#finished.concert-final.multi-headliners .concert-headliner{gap:10px;padding:4px;justify-content:center}
+#finished.concert-final.multi-headliners .concert-avatar{width:82px;height:82px;filter:drop-shadow(1px 0 var(--cream)) drop-shadow(-1px 0 var(--cream)) drop-shadow(0 1px var(--cream)) drop-shadow(0 -1px var(--cream)) drop-shadow(4px 4px var(--red))}
+#finished.concert-final.multi-headliners .concert-name{font-size:clamp(32px,3.9vw,54px);text-shadow:3px 3px var(--red)}
+#finished.concert-final.multi-headliners .concert-name.long-name{font-size:clamp(25px,2.8vw,39px)}
+#finished.concert-final.multi-headliners .concert-rank{font-size:18px}
+#finished.concert-final.multi-headliners .concert-score{font-size:31px}
+#finished.concert-final.multi-headliners .concert-score span{font-size:13px}
+#finished.concert-final.many-headliners .final-podium[data-count]{gap:7px 12px}
+#finished.concert-final.many-headliners .concert-headliner{gap:8px;padding:3px 0;justify-content:flex-start;min-height:62px}
+#finished.concert-final.many-headliners .concert-avatar{width:49px;height:49px;filter:drop-shadow(1px 0 var(--cream)) drop-shadow(-1px 0 var(--cream)) drop-shadow(0 1px var(--cream)) drop-shadow(0 -1px var(--cream)) drop-shadow(2px 2px var(--red))}
+#finished.concert-final.many-headliners .concert-name{font-size:clamp(20px,2.3vw,31px);text-shadow:2px 2px var(--red);margin:1px 0 3px}
+#finished.concert-final.many-headliners .concert-name.long-name{font-size:clamp(17px,1.65vw,23px)}
+#finished.concert-final.many-headliners .concert-rank{font-size:12px}
+#finished.concert-final.many-headliners .concert-score{font-size:21px;gap:4px}
+#finished.concert-final.many-headliners .concert-score span{font-size:10px}
+#finished.concert-final .concert-player{min-width:0}
+#finished.concert-final.concert-animate .concert-row{animation:concert-row-in 140ms cubic-bezier(.15,.83,.3,1) var(--concert-delay) both}
+#finished.concert-final.concert-animate .concert-headliner{animation:concert-headliner-hit 210ms cubic-bezier(.15,.83,.3,1) var(--concert-hit) both}
+#finished.concert-final.concert-animate .final-actions{animation:concert-actions-in 110ms linear var(--concert-actions) both}
+@keyframes concert-row-in{from{visibility:hidden;opacity:0;transform:translateX(-8px)}to{visibility:visible;opacity:1;transform:none}}
+@keyframes concert-headliner-hit{from{visibility:hidden;opacity:0;transform:translateY(-9px) scale(1.09) rotate(-1.6deg)}to{visibility:visible;opacity:1;transform:none}}
+@keyframes concert-actions-in{from{visibility:hidden;opacity:0}to{visibility:visible;opacity:1}}
+@media(max-width:850px){
+ .host-page.game-fit #finished.concert-final .final-copy h1{flex-wrap:wrap;font-size:clamp(32px,6.4vw,48px)}
+ #finished.concert-final .final-podium[data-count]{flex-wrap:wrap;gap:15px}
+ #finished.concert-final .concert-headliner{gap:14px}
+ #finished.concert-final .concert-avatar{width:115px;height:115px}
+ #finished.concert-final .concert-name{font-size:clamp(40px,7vw,72px)}
+ #finished.concert-final .final-podium[data-count="2"] .concert-headliner{min-width:240px}
+ #finished.concert-final .final-podium[data-count="2"] .concert-avatar{width:82px;height:82px}
+ #finished.concert-final .final-podium[data-count="2"] .concert-name{font-size:clamp(32px,5.4vw,54px)}
+ #finished.concert-final.multi-headliners .final-podium[data-count],
+ #finished.concert-final.many-headliners .final-podium[data-count]{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .host-page.game-fit #finished.concert-final.dense-concert #leaderboard{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row;grid-template-rows:none}
+}
+@media(max-width:560px){
+ #finished.concert-final .final-podium[data-count="2"] .concert-headliner{flex:1 1 100%;min-width:0}
+ #finished.concert-final.multi-headliners .final-podium[data-count],
+ #finished.concert-final.many-headliners .final-podium[data-count]{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #finished.concert-final.multi-headliners .concert-headliner{gap:6px;min-width:0}
+ #finished.concert-final.multi-headliners .concert-avatar{width:55px;height:55px}
+ #finished.concert-final.multi-headliners .concert-name{font-size:clamp(22px,6vw,32px)}
+ .host-page.game-fit #finished.concert-final #leaderboard,.host-page.game-fit #finished.concert-final.dense-concert #leaderboard{grid-template-columns:minmax(0,1fr);grid-auto-flow:row;grid-template-rows:none}
+ #finished.concert-final .final-actions{flex-direction:column;align-items:stretch}
+}
+@media(prefers-reduced-motion:reduce){#finished.concert-final .concert-row,#finished.concert-final .concert-headliner,#finished.concert-final .final-actions{animation:none!important}}

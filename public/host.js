@@ -213,7 +213,7 @@ $('backLobbyBtn').onclick=()=>{if(confirm('Arrêter la partie en cours et reveni
 
 const screenMotion=createScreenMotion(),questionMotion=createQuestionMotion();
 const gameEntryMotion=typeof createGameEntryMotion==='function'?createGameEntryMotion():{play:()=>({reduced:true}),reset:()=>{}};
-function show(section){for(const id of sections)$(id).classList.toggle('hidden',id!==section);window.fitGame(section, ['voting','reveal'].includes(section));if(section==='finished')document.body.classList.add('game-fit');document.body.classList.toggle('final-stage',section==='finished');screenMotion($(section),JSON.stringify([section,state?.code, ...(['voting','reveal','finished'].includes(section)?[state?.game,state?.index,state?.stage]:[])]),section!=='voting');}
+function show(section){for(const id of sections)$(id).classList.toggle('hidden',id!==section);window.fitGame(section, ['voting','reveal'].includes(section)||(section==='finished'&&state?.game!=='ten'&&window.innerWidth>=700));if(section==='finished')document.body.classList.add('game-fit');document.body.classList.toggle('final-stage',section==='finished');screenMotion($(section),JSON.stringify([section,state?.code, ...(['voting','reveal','finished'].includes(section)?[state?.game,state?.index,state?.stage]:[])]),section!=='voting');}
 function error(message){$('error').textContent=message;$('error').classList.remove('hidden');setTimeout(()=>$('error').classList.add('hidden'),5000)}
 function action(event,data={},callback=()=>{}) {if(!socket.connected||hostRejoining){error('Connexion en cours. Réessaie dans un instant.');return;}socket.timeout(6000).emit(event,data,(err,response)=>{if(err||!response?.ok){if(event==='host:settings'){startPending=false;publishRemote();}error(response?.error||'Une erreur est survenue.');}else callback(response)})}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -277,8 +277,8 @@ $('againBtn').onclick=()=>action('host:reset');
 $('copyLink').onclick=()=>navigator.clipboard.writeText(`${lanOrigin}/play?code=${state.code}`).then(()=>{$('copyLink').textContent='✓ Lien copié';setTimeout(()=>$('copyLink').textContent='Copier le lien',1700)}).catch(()=>error('Copie indisponible : sélectionne le lien affiché.'));
 // Audio stays on the main screen, including when a phone is used as the remote.
 let audioContext=null, lastTick=null, soundEnabled=localStorage.getItem('qelp-sound')!=='off';
-const cueFiles={paper:'affiche-arrachee',arrival:'arrivee',opening:'ouverture',round:'debut-manche',tick:'chrono',reveal:'revelation',tenUp:'ten-montee',tenDown:'ten-descente',tenStable:'ten-stable',guessCard:'aveux-carte',guessFinal:'aveux-impact',mostAvatar:'coupable-fchak',mostVote:'coupable-tik',mostVerdict:'coupable-skrang',podium:'podium-dark',recap:'podium'};
-const cueAssetVersions={paper:1,arrival:5,opening:8,round:6,tick:4,reveal:6,tenUp:1,tenDown:1,tenStable:1,guessCard:2,guessFinal:2,mostAvatar:1,mostVote:1,mostVerdict:1,podium:1,recap:7};
+const cueFiles={paper:'affiche-arrachee',arrival:'arrivee',opening:'ouverture',round:'debut-manche',tick:'chrono',reveal:'revelation',tenUp:'ten-montee',tenDown:'ten-descente',tenStable:'ten-stable',guessCard:'aveux-carte',guessFinal:'aveux-impact',mostAvatar:'coupable-fchak',mostVote:'coupable-tik',mostVerdict:'coupable-skrang',podium:'final-electropunk',recap:'podium'};
+const cueAssetVersions={paper:1,arrival:5,opening:8,round:6,tick:4,reveal:6,tenUp:1,tenDown:1,tenStable:1,guessCard:2,guessFinal:2,mostAvatar:1,mostVote:1,mostVerdict:1,podium:2,recap:7};
 const tenRevealCues=new Set(['tenUp','tenDown','tenStable']);
 const guessRevealCues=new Set(['guessCard','guessFinal']);
 const mostRevealCues=new Set(['mostAvatar','mostVote','mostVerdict']);
@@ -290,7 +290,7 @@ function loadCue(name){
  if(!audioContext)return Promise.resolve(null);
  const context=audioContext;
  const version=cueAssetVersions[name];
- const pending=fetch('/sounds/'+cueFiles[name]+((name==='paper'||tenRevealCues.has(name)||guessRevealCues.has(name)||mostRevealCues.has(name))?'.wav':'.mp3')+'?v='+version).then(response=>{
+ const pending=fetch('/sounds/'+cueFiles[name]+((name==='paper'||name==='podium'||tenRevealCues.has(name)||guessRevealCues.has(name)||mostRevealCues.has(name))?'.wav':'.mp3')+'?v='+version).then(response=>{
   if(!response.ok)throw Error('Sound unavailable');
   return response.arrayBuffer();
  }).then(data=>context.decodeAudioData(data)).then(buffer=>{
@@ -677,26 +677,13 @@ function renderVerdict(s){
    }
  }
 }
-// Final poster: top three places, shared ranks for equal scores, then the remaining list.
+// Concert poster: shared first places, every remaining player in rank order.
 let finalSignature=null,finalKey=null;
-function finalRanking(players,scores){
- const ranked=players.map(p=>({name:p.name,avatar:p.avatar,id:p.id,score:scores[p.id]||0})).sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name,'fr')||String(a.id).localeCompare(String(b.id)));
- let rank=0;
- return ranked.map((p,i)=>{if(i===0||p.score!==ranked[i-1].score)rank=i+1;return {...p,rank};});
-}
-function podiumTiming(ranking){
- // Measured musical attack times in podium-dark.mp3: 0.235, 0.940,
- // 1.875 (the groove enters), 2.815 seconds. One rank per accent.
- const groups=[...new Set(ranking.slice(0,3).map(p=>p.rank))];
- const beats=groups.length===3?[1875,940,235]:groups.length===2?[1875,940]:[235];
- const byRank=new Map(groups.map((rank,i)=>[rank,beats[i]]));
- return {delays:ranking.slice(0,3).map(p=>byRank.get(p.rank)),restDelay:groups.length<=1?940:2815};
-}
-function startPodiumSequence(s){
- const version=audioVersion,started=performance.now();
+function startConcertSequence(s,started){
+ const version=audioVersion;
  const valid=()=>audioVersion===version&&state?.phase==='finished'&&state.code===s.code&&state.index===s.index&&state.game===s.game;
- // Single continuous 25-second soundtrack. If decoding finishes slightly
- // late, skip to the corresponding instant rather than drifting from the cards.
+ // The approved soundtrack is continuous. Its measured impact is at 1.50s.
+ // Seek past any decode latency rather than shifting the cue from the visual clock.
  playCue('podium',valid,()=>Math.max(0,(performance.now()-started)/1000));
 }
 function renderTenRecap(recap,visible){
@@ -722,24 +709,49 @@ function renderFinal(s,entered){
  if(signature===finalSignature)return;
  const animate=entered&&key!==finalKey;finalKey=key;finalSignature=signature;
  const section=$('finished'),podium=$('finalPodium'),rest=$('finalRest'),list=$('leaderboard');
- const hasRanking=ranking.length>0;
+ const hasRanking=ranking.length>0,plan=concertFinalPlan(ranking);
+ const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
  section.classList.toggle('final-ten-recap',isTen);
+ section.classList.toggle('concert-final',hasRanking);
+ section.classList.toggle('dense-concert',hasRanking&&plan.dense);
+ section.classList.toggle('multi-headliners',plan.leaders.length>=3&&plan.leaders.length<=6);
+ section.classList.toggle('many-headliners',plan.leaders.length>6);
+ section.classList.toggle('concert-animate',animate&&hasRanking&&!reduced);
+ section.classList.remove('final-animate');
  renderTenRecap(s.tenRecap,isTen);
- section.classList.toggle('final-no-ranking',!hasRanking);section.classList.toggle('final-animate',animate&&hasRanking);
+ section.classList.toggle('final-no-ranking',!hasRanking);
  $('finalGameName').textContent=names[s.game]||'Fin de la partie';
  $('finalTitleLine').textContent=isTen?'LE':hasRanking?'LES COMPTES':'PARTIE';
  $('finalTitleAccent').textContent=isTen?'BILAN.':hasRanking?'SONT FAITS.':'TERMINÉE.';
  $('finishText').textContent=isTen?'':s.game==='guess'?'':s.game==='most'?'':'Fin de la partie.';
  $('finishText').hidden=!$('finishText').textContent;
  const unit=p=>s.game==='guess'?(p.score===1?'point':'points'):(p.score===1?'vote':'votes');
- const podiumCount=Math.min(3,ranking.length);
- podium.hidden=!hasRanking;podium.dataset.count=String(podiumCount);
- // The animation follows the accents of the continuous musical track.
- const timing=podiumTiming(ranking),placeDelays=timing.delays;
- rest.style.animationDelay=timing.restDelay+'ms';
- podium.innerHTML=ranking.slice(0,3).map((p,i)=>`<article class="final-podium-card final-place-${p.rank}" data-slot="${i+1}" style="--place-delay:${placeDelays[i]}ms"><span class="final-podium-rank" aria-label="Place ${p.rank}">${String(p.rank).padStart(2,'0')}</span><div class="final-podium-info"><div class="final-podium-person"><span class="final-podium-avatar" aria-hidden="true">${playerAvatarMarkup(p.avatar)}</span><strong>${escapeHtml(p.name)}</strong></div><div class="final-podium-score"><b>${p.score}</b><span>${unit(p)}</span></div></div></article>`).join('');
- rest.hidden=ranking.length<=3;list.innerHTML=ranking.slice(3).map(p=>`<div class="final-list-row" role="listitem"><span class="final-list-rank">${String(p.rank).padStart(2,'0')}</span><span class="final-list-name">${playerAvatarMarkup(p.avatar)} ${escapeHtml(p.name)}</span><strong>${p.score} <span>${unit(p)}</span></strong></div>`).join('');
- if(animate&&hasRanking)startPodiumSequence(s);
+ podium.hidden=!hasRanking;podium.dataset.count=String(plan.leaders.length);
+ podium.style.setProperty('--leader-cols',String(plan.leaders.length<=3?plan.leaders.length:plan.leaders.length<=4?2:plan.leaders.length<=6?3:6));
+ section.style.setProperty('--concert-hit',plan.hit+'ms');
+ section.style.setProperty('--concert-actions',plan.actions+'ms');
+ rest.style.removeProperty('animation-delay');
+ podium.replaceChildren(...plan.leaders.map(p=>{
+  const card=document.createElement('article');card.className='concert-headliner';
+  const avatar=document.createElement('div');avatar.className='concert-avatar';avatar.append(playerAvatarNode(p.avatar));
+  const artist=document.createElement('div');artist.className='concert-artist';
+  const rank=document.createElement('span');rank.className='concert-rank';rank.textContent='1re place';
+  const name=document.createElement('strong');name.className='concert-name';name.textContent=p.name;name.title=p.name;
+  if(p.name.length>12)name.classList.add('long-name');
+  const score=document.createElement('div');score.className='concert-score';score.textContent=p.score;
+  const label=document.createElement('span');label.textContent=unit(p);score.append(label);
+  artist.append(rank,name,score);card.append(avatar,artist);return card;
+ }));
+ rest.hidden=!plan.rest.length;list.style.setProperty('--rows',plan.rows);
+ list.replaceChildren(...plan.rest.map((p,i)=>{
+  const row=document.createElement('div');row.className='concert-row';row.setAttribute('role','listitem');row.style.setProperty('--concert-delay',plan.delays[i]+'ms');
+  const rank=document.createElement('span');rank.className='concert-place';rank.textContent=p.rank;rank.setAttribute('aria-label','Place '+p.rank);
+  const avatar=document.createElement('span');avatar.className='concert-small-avatar';avatar.append(playerAvatarNode(p.avatar));
+  const name=document.createElement('span');name.className='concert-player';name.textContent=p.name;name.title=p.name;
+  const score=document.createElement('strong');score.className='concert-points';score.textContent=p.score;score.setAttribute('aria-label',p.score+' '+unit(p));
+  row.append(rank,avatar,name,score);return row;
+ }));
+ if(animate&&hasRanking)startConcertSequence(s,performance.now());
 }
 // One anonymous participation slot per eligible player. Only the host knows
 // who has responded, never what they chose.
