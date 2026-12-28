@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');
-const {initialTenRating,tenRatingAtTime,verdictMotionDuration}=require('../public/reveal-sequence');
+const {initialTenRating,tenRatingAtTime,verdictMotionDuration,tenRevealCue}=require('../public/reveal-sequence');
 const {ten}=require('../games');
 for(const q of Object.values(ten).flat())assert.notEqual(initialTenRating(q),null,q);
 for(const [q,expected] of [
@@ -37,4 +37,8 @@ assert.equal(verdictMotionDuration({game:'ten',question:"C'est un 4 mais…",sum
 assert.equal(verdictMotionDuration({game:'ten',question:'Sans note de départ',summary:{average:5}}),0);
 assert.equal(verdictMotionDuration({game:'ten',question:"C'est un 4 mais…",summary:{average:null}}),0);
 assert.equal(verdictMotionDuration({game:'guess',summary:{yes:2}}),1100);
-console.log('PASS: all built-in question ratings, custom formats, no invented starting score, monotone reveal up/down/same, exact landing and shared timing');
+for(const [initial,final,expected] of [
+  [4,8,'tenUp'],[10,2,'tenDown'],[4,4,'tenStable'],[2.5,2.54,'tenStable'],
+  [0,10,'tenUp'],[10,0,'tenDown'],[null,5,null],[5,null,null],[5,NaN,null],
+])assert.equal(tenRevealCue(initial,final),expected);
+console.log('PASS: all built-in question ratings, custom formats, no invented starting score, monotone reveal up/down/same, exact landing, sound direction and shared timing');

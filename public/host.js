@@ -239,8 +239,9 @@ $('againBtn').onclick=()=>action('host:reset');
 $('copyLink').onclick=()=>navigator.clipboard.writeText(`${lanOrigin}/play?code=${state.code}`).then(()=>{$('copyLink').textContent='✓ Lien copié';setTimeout(()=>$('copyLink').textContent='Copier le lien',1700)}).catch(()=>error('Copie indisponible : sélectionne le lien affiché.'));
 // Audio stays on the main screen, including when a phone is used as the remote.
 let audioContext=null, lastTick=null, soundEnabled=localStorage.getItem('qelp-sound')!=='off';
-const cueFiles={arrival:'arrivee',opening:'ouverture',round:'debut-manche',tick:'chrono',reveal:'revelation',podium:'podium-dark',recap:'podium'};
-const cueAssetVersions={arrival:5,opening:8,round:6,tick:4,reveal:6,podium:1,recap:7};
+const cueFiles={arrival:'arrivee',opening:'ouverture',round:'debut-manche',tick:'chrono',reveal:'revelation',tenUp:'ten-montee',tenDown:'ten-descente',tenStable:'ten-stable',podium:'podium-dark',recap:'podium'};
+const cueAssetVersions={arrival:5,opening:8,round:6,tick:4,reveal:6,tenUp:1,tenDown:1,tenStable:1,podium:1,recap:7};
+const tenRevealCues=new Set(['tenUp','tenDown','tenStable']);
 const cueBuffers=new Map(),cueLoads=new Map(),activeCues=new Set(),cueVersions=new Map();
 let audioVersion=0, lastArrival=-Infinity;
 function loadCue(name){
@@ -249,7 +250,7 @@ function loadCue(name){
  if(!audioContext)return Promise.resolve(null);
  const context=audioContext;
  const version=cueAssetVersions[name];
- const pending=fetch('/sounds/'+cueFiles[name]+'.mp3?v='+version).then(response=>{
+ const pending=fetch('/sounds/'+cueFiles[name]+(tenRevealCues.has(name)?'.wav':'.mp3')+'?v='+version).then(response=>{
   if(!response.ok)throw Error('Sound unavailable');
   return response.arrayBuffer();
  }).then(data=>context.decodeAudioData(data)).then(buffer=>{
@@ -286,6 +287,7 @@ function stopAllSounds(){
  for(const cue of activeCues)fadeCue(cue);
 }
 function stopTick(){stopCue('tick');}
+function stopTenRevealCues(){for(const name of tenRevealCues)stopCue(name);}
 function playCue(name,valid=()=>true,offsetAtStart=()=>0){
  if(!soundEnabled||audioContext?.state!=='running')return false;
  const version=audioVersion,cueVersion=cueVersions.get(name)||0,requested=performance.now();
@@ -332,12 +334,15 @@ function playRevealImpact(round){
  playCue('reveal',()=>state?.phase==='reveal'&&state.code===round.code&&state.index===round.index&&state.stage===round.stage,
   ()=>1.32-delay/1000+(performance.now()-started)/1000);
 }
-function playTenRevealImpact(round,duration,started){
- stopTick();stopCue('opening');stopCue('round');
- // Existing reveal cue: its main accent is at 1.32s. Let that accent land
- // with the score and final segment, without replaying on reconnect.
- playCue('reveal',()=>state?.phase==='reveal'&&state.code===round.code&&state.roundId===round.roundId&&state.stage===round.stage,
-  ()=>1.32-duration/1000+(performance.now()-started)/1000);
+function playTenRevealImpact(round,duration,started,initial,final){
+ stopTick();stopCue('opening');stopCue('round');stopCue('reveal');stopTenRevealCues();
+ const name=tenRevealCue(initial,final);
+ if(!name)return;
+ // Each edited WAV has its last impact at 1.20s. Use the same monotonic
+ // clock as the gauge; if decoding finishes late, skip the elapsed audio.
+ // Keep the original cue for reveals with no known initial score.
+ playCue(name,()=>state?.phase==='reveal'&&state.code===round.code&&state.roundId===round.roundId&&state.stage===round.stage,
+  ()=>1.20-duration/1000+(performance.now()-started)/1000);
 }
 function soundTransition(previous,next){
  if(!previous||previous.code!==next.code){
@@ -353,13 +358,13 @@ function soundTransition(previous,next){
   }
  }
  if(next.phase==='voting'&&(previous.phase!=='voting'||previous.index!==next.index||previous.stage!==next.stage)){
-  stopTick();stopCue('arrival');stopCue('opening');stopCue('reveal');stopCue('round');stopCue('podium');stopCue('recap');lastTick=null;
+  stopTick();stopCue('arrival');stopCue('opening');stopCue('reveal');stopTenRevealCues();stopCue('round');stopCue('podium');stopCue('recap');lastTick=null;
   const firstQuestion=previous.phase==='lobby'&&next.index===0;
   // The intro is a soundtrack to the first question, not a blocking prelude.
   if(next.deadline-gameNow()>5000)playCue(firstQuestion?'opening':'round',()=>state?.phase==='voting'&&state.code===next.code&&state.index===next.index&&state.stage===next.stage&&state.deadline-gameNow()>5000);
  }
  if(next.phase==='finished'&&previous.phase!=='finished'){
-  stopCue('opening');stopCue('reveal');stopCue('round');stopTick();
+  stopCue('opening');stopCue('reveal');stopTenRevealCues();stopCue('round');stopTick();
   if(next.game==='ten')playCue('recap',()=>state?.phase==='finished'&&state.code===next.code);
  }
 }
@@ -424,7 +429,7 @@ function animateTenVerdict(s,duration){
  area.setAttribute('aria-live','off');area.removeAttribute('aria-label');value.setAttribute('aria-hidden','true');
  outcome.classList.add('reveal-counting');$('nextBtn').disabled=true;
  setTenRevealScore(initial);
- playTenRevealImpact(s,duration,start);
+ playTenRevealImpact(s,duration,start,initial,final);
  function frame(){
   if(generation!==verdictMotionGeneration)return;
   const elapsed=Math.max(0,performance.now()-start);

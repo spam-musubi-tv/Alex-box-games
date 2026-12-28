@@ -1,4 +1,4 @@
-# The Alex Box Games — Vol. 1 · After Hours (v1.2.2)
+# The Alex Box Games — Vol. 1 · After Hours (v1.2.3)
 
 Trois jeux de soirée multijoueurs, avec écran animateur, téléphones et télécommande. La version 1.2 conserve les questions, illustrations, avatars, sons, polices locales et l'identité After Hours.
 
@@ -27,6 +27,12 @@ Pour un hébergement public, utilise le domaine HTTPS du service et un seul proc
 - Les bibliothèques personnalisées sont sauvegardées dans le navigateur hôte, séparément par jeu. Les anciennes questions personnalisées restent accessibles si le domaine et le navigateur restent identiques.
 - Les salles sont conservées en mémoire : elles disparaissent au redémarrage du serveur. Une salle vide sans animateur expire après 30 minutes ; une salle avec des participants encore connectés mais sans animateur expire après deux heures (renouvelées selon les connexions/déconnexions). Reprendre l'accès animateur annule l'expiration.
 - La reconnexion d'un joueur utilise un jeton privé distinct de son identifiant visible. Si la session est supprimée ou expirée, le joueur doit rejoindre de nouveau. Une nouvelle installation de cette version nécessite de créer une nouvelle salle.
+
+## Version 1.2.3
+
+- Trois effets sonores originaux pour Le Détail qui tue : métal en montée, glissando de basse en descente, double percussion métallique si la note ne change pas.
+- Les accents finaux sont calés à 1,20 seconde, exactement à la fin de la jauge. Les sons sont préchargés et joués uniquement sur l’écran animateur. Le bouton Son et la télécommande restent compatibles.
+- Sans note de départ, sans résultat ou avec mouvement réduit, le reveal direct conserve le son précédent. Une reconnexion ne relance pas le son. Les autres jeux gardent leurs effets.
 
 ## Version 1.2.2
 

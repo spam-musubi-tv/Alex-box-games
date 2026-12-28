@@ -21,6 +21,13 @@
     if(from!==to&&rating===to)return Number((to-Math.sign(to-from)*.1).toFixed(1));
     return rating;
   }
+  // Choose the signature by the displayed scores, not hidden decimal precision.
+  // An unknown starting score (or no votes) cannot be classified as unchanged.
+  function tenRevealCue(initial,target){
+    if(!Number.isFinite(initial)||!Number.isFinite(target))return null;
+    const from=Number(initial.toFixed(1)),to=Number(target.toFixed(1));
+    return to>from?'tenUp':to<from?'tenDown':'tenStable';
+  }
   // Shared reveal timing: phones show the final answer just after the TV.
   function verdictMotionDuration(s){
     if(s?.game==='ten'&&Number.isFinite(s.summary?.average)&&initialTenRating(s.question)!==null)return 1200;
@@ -77,5 +84,6 @@
   root.verdictMotionDuration=verdictMotionDuration;
   root.initialTenRating=initialTenRating;
   root.tenRatingAtTime=tenRatingAtTime;
-  if(typeof module!=='undefined'&&module.exports)module.exports={createRevealGate,keyOf,verdictMotionDuration,initialTenRating,tenRatingAtTime,createScreenMotion,stampConfirmation};
+  root.tenRevealCue=tenRevealCue;
+  if(typeof module!=='undefined'&&module.exports)module.exports={createRevealGate,keyOf,verdictMotionDuration,initialTenRating,tenRatingAtTime,tenRevealCue,createScreenMotion,stampConfirmation};
 })(globalThis);
