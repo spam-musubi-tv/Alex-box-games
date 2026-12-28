@@ -1,0 +1,19 @@
+{
+  "name": "the-alex-box-games",
+  "version": "1.2.20",
+  "private": true,
+  "description": "The Alex Box Games - trois jeux de soirée multijoueurs",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node tests/logic.js && node tests/remote.js && node tests/reliability.js && node tests/reveal.js && node tests/team-questions.js && node tests/mobile-controller.js && node tests/remote-controller.js && node tests/souvenir.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "socket.io": "^4.8.1",
+    "qrcode": "^1.5.4"
+  }
+}
