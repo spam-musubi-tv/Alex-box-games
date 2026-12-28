@@ -96,3 +96,22 @@ for(const first of [true,false])for(const reduced of [true,false])for(const elap
  assert(Math.abs(landed-(reduced?0:QUESTION_IMPACT_MS))<.001);
 }
 console.log('PASS: new question only, 340 ms visual stamp, existing opening and round audio aligned at 88 ms');
+
+// The opening transition is strictly first-round, never an update or reconnect.
+const {isGameEntry,gameEntryCueTiming,GAME_ENTRY_MS,GAME_TEAR_MS}=require('../public/reveal-sequence');
+assert.equal(GAME_ENTRY_MS,550);assert.equal(GAME_TEAR_MS,213);
+for(const game of ['most','ten','guess']){
+ const first={code:'test',game,index:0,phase:'voting',roundId:'r1',stage:game==='guess'?'answer':'vote'};
+ assert(isGameEntry(lobby,first));
+ assert(!isGameEntry(null,first));
+ assert(!isGameEntry(first,{...first,voted:12}));
+ assert(!isGameEntry(first,{...first,stage:'estimate'}));
+ assert(!isGameEntry({...first,phase:'reveal'},{...first,index:1,roundId:'r2'}));
+ assert(!isGameEntry(lobby,{...first,code:'other'}));
+}
+for(const [cue,target] of [['paper',213],['opening',550]])for(const elapsed of [0,20,180,213,250,450,550]){
+ const {offset,delay}=gameEntryCueTiming(cue,elapsed);
+ assert(offset>=0&&delay>=0);
+ assert(Math.abs(elapsed+1000*(delay-offset)-target)<.001);
+}
+console.log('PASS: first-game entrance only, 550 ms paper strip, 213 ms tear onset, preserved opening cue after tear');

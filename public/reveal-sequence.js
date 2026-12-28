@@ -140,6 +140,63 @@
     }
     return {play,reset};
   }
+  // The game entry only plays on a live lobby -> first question transition.
+  // Never on round two, stage changes, remote snapshots, or reconnect.
+  const GAME_ENTRY_MS=550, GAME_TEAR_MS=213;
+  const entryNames={most:'LE COUPABLE IDÉAL',ten:'LE DÉTAIL QUI TUE',guess:'LES AVEUX'};
+  function isGameEntry(previous,next){
+    return !!previous&&!!next&&previous.code===next.code&&previous.phase==='lobby'&&
+      next.phase==='voting'&&next.index===0&&Object.prototype.hasOwnProperty.call(entryNames,next.game)&&isQuestionEntrance(previous,next);
+  }
+  function gameEntryCueTiming(cue,elapsed=0){
+    const target=cue==='paper'?GAME_TEAR_MS:GAME_ENTRY_MS;
+    const delta=(target-Math.max(0,elapsed))/1000;
+    return {offset:Math.max(0,-delta),delay:Math.max(0,delta)};
+  }
+  function createGameEntryMotion(doc=root.document){
+    let strip=null,tracks=[],ripTimer=null,finishTimer=null,generation=0;
+    function reset(){
+      generation++;
+      clearTimeout(ripTimer);clearTimeout(finishTimer);ripTimer=finishTimer=null;
+      for(const a of tracks)a.cancel();tracks=[];
+      strip?.remove();strip=null;
+    }
+    function play(voting,game){
+      reset();
+      const started=root.performance.now();
+      if(!voting?.animate||!doc?.body||!Object.prototype.hasOwnProperty.call(entryNames,game)||
+         root.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return {started,reduced:true};
+      const token=generation;
+      strip=doc.createElement('div');strip.className='game-entry-strip';strip.dataset.game=game;
+      strip.setAttribute('aria-hidden','true');
+      strip.innerHTML='<div class="entry-paper"></div><div class="entry-print"></div><div class="entry-content"><span class="entry-icon"><svg viewBox="0 0 120 100" aria-hidden="true" focusable="false"><use href="/art/game-icons.svg#game-icon-'+game+'"></use></svg></span><span class="entry-title"></span></div>';
+      strip.querySelector('.entry-title').textContent=entryNames[game];
+      doc.body.append(strip);
+      // A stale stylesheet must never hide the real game.
+      if(root.getComputedStyle(strip).position!=='fixed'){reset();return {started,reduced:true};}
+      try{
+        const pullDistance=Math.max(root.innerWidth*0.785,strip.getBoundingClientRect().width+root.innerWidth*.52);
+        // Same 550 ms timeline as the validated preview, with a single pull.
+        const pose=(x,slide=0)=>{
+          const pull=x*x*(2.25-1.25*x);
+          return 'translate(calc(-50% + '+(pullDistance*pull-24*slide)+'px),calc(-50% + '+(8*slide-root.innerHeight*.098*pull)+'px)) rotate('+(-1.65-4.3*pull)+'deg) skewX('+(-5.3*pull)+'deg)';
+        };
+        const steps=[{offset:0,transform:pose(0,1),opacity:0},{offset:35/GAME_ENTRY_MS,transform:pose(0,.25),opacity:1},{offset:95/GAME_ENTRY_MS,transform:pose(0),opacity:1},{offset:GAME_TEAR_MS/GAME_ENTRY_MS,transform:pose(0),opacity:1}];
+        for(let i=1;i<=12;i++)steps.push({offset:(GAME_TEAR_MS+(GAME_ENTRY_MS-GAME_TEAR_MS)*i/12)/GAME_ENTRY_MS,transform:pose(i/12),opacity:1});
+        const stripMotion=strip.animate(steps,{duration:GAME_ENTRY_MS,easing:'linear',fill:'none'});
+        tracks.push(stripMotion);
+        const reveal=voting.animate([{offset:0,opacity:0},{offset:275/GAME_ENTRY_MS,opacity:0},{offset:400/GAME_ENTRY_MS,opacity:1},{offset:1,opacity:1}],{duration:GAME_ENTRY_MS,easing:'linear',fill:'none'});
+        tracks.push(reveal);
+        // Use the same monotonic clock for the sound, rip edge and WAAPI tracks.
+        for(const a of tracks)try{a.startTime=started;}catch{}
+        ripTimer=setTimeout(()=>{if(generation===token)strip?.classList.add('is-ripped');},Math.max(0,GAME_TEAR_MS-(root.performance.now()-started)));
+        finishTimer=setTimeout(()=>{if(generation===token)reset();},Math.max(0,GAME_ENTRY_MS-(root.performance.now()-started)));
+        stripMotion.onfinish=()=>{if(generation===token)reset();};
+        return {started,reduced:false};
+      }catch{reset();return {started,reduced:true};}
+    }
+    return {play,reset};
+  }
   // A new screen fades in immediately; repeated socket snapshots do not restart it.
   function createScreenMotion(){
     let key=null,animation=null;
@@ -161,6 +218,11 @@
     ],{duration:260,easing:'cubic-bezier(.18,.8,.25,1)'});
     stamps.set(element,animation);
   }
+  root.createGameEntryMotion=createGameEntryMotion;
+  root.isGameEntry=isGameEntry;
+  root.gameEntryCueTiming=gameEntryCueTiming;
+  root.GAME_ENTRY_MS=GAME_ENTRY_MS;
+  root.GAME_TEAR_MS=GAME_TEAR_MS;
   root.createScreenMotion=createScreenMotion;
   root.createQuestionMotion=createQuestionMotion;
   root.isQuestionEntrance=isQuestionEntrance;
@@ -175,5 +237,5 @@
   root.tenRevealCue=tenRevealCue;
   root.guessRevealPlan=guessRevealPlan;
   root.guessBallotOrder=guessBallotOrder;
-  if(typeof module!=='undefined'&&module.exports)module.exports={createRevealGate,keyOf,verdictMotionDuration,initialTenRating,tenRatingAtTime,tenRevealCue,guessRevealPlan,guessBallotOrder,createScreenMotion,stampConfirmation,createQuestionMotion,isQuestionEntrance,questionCueTiming,QUESTION_ENTRY_MS,QUESTION_IMPACT_MS};
+  if(typeof module!=='undefined'&&module.exports)module.exports={createRevealGate,keyOf,verdictMotionDuration,initialTenRating,tenRatingAtTime,tenRevealCue,guessRevealPlan,guessBallotOrder,createScreenMotion,stampConfirmation,createQuestionMotion,isQuestionEntrance,questionCueTiming,QUESTION_ENTRY_MS,QUESTION_IMPACT_MS,createGameEntryMotion,isGameEntry,gameEntryCueTiming,GAME_ENTRY_MS,GAME_TEAR_MS};
 })(globalThis);

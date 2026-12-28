@@ -212,6 +212,7 @@ $('newPartyBtn').onclick=newParty;$('freshBtn').onclick=newParty;$('globalNewPar
 $('backLobbyBtn').onclick=()=>{if(confirm('Arrêter la partie en cours et revenir au lobby ? Les votes et le classement seront remis à zéro, mais les joueurs restent connectés.'))action('host:reset')};
 
 const screenMotion=createScreenMotion(),questionMotion=createQuestionMotion();
+const gameEntryMotion=typeof createGameEntryMotion==='function'?createGameEntryMotion():{play:()=>({reduced:true}),reset:()=>{}};
 function show(section){for(const id of sections)$(id).classList.toggle('hidden',id!==section);window.fitGame(section, ['voting','reveal'].includes(section));if(section==='finished')document.body.classList.add('game-fit');document.body.classList.toggle('final-stage',section==='finished');screenMotion($(section),JSON.stringify([section,state?.code, ...(['voting','reveal','finished'].includes(section)?[state?.game,state?.index,state?.stage]:[])]),section!=='voting');}
 function error(message){$('error').textContent=message;$('error').classList.remove('hidden');setTimeout(()=>$('error').classList.add('hidden'),5000)}
 function action(event,data={},callback=()=>{}) {if(!socket.connected||hostRejoining){error('Connexion en cours. Réessaie dans un instant.');return;}socket.timeout(6000).emit(event,data,(err,response)=>{if(err||!response?.ok){if(event==='host:settings'){startPending=false;publishRemote();}error(response?.error||'Une erreur est survenue.');}else callback(response)})}
@@ -234,7 +235,7 @@ function rememberRoom({code,token}){
  sessionStorage.setItem(activeRoomKey,'yes');roomOpened=true;
 }
 function forgetHost(message){
- questionMotion.reset();leavePair();localStorage.removeItem('qelp-host');sessionStorage.removeItem('qelp-host');sessionStorage.removeItem(activeRoomKey);roomOpened=false;hostRejoining=false;state=null;hostTeamSnapshot=null;hostTeamPending=false;hostTeamModerator.sync(null);
+ gameEntryMotion.reset();questionMotion.reset();leavePair();localStorage.removeItem('qelp-host');sessionStorage.removeItem('qelp-host');sessionStorage.removeItem(activeRoomKey);roomOpened=false;hostRejoining=false;state=null;hostTeamSnapshot=null;hostTeamPending=false;hostTeamModerator.sync(null);
  $('sessionControls').classList.add('hidden');show('create');syncHostConnection();if(message)error(message);
 }
 function resume(){
@@ -276,8 +277,8 @@ $('againBtn').onclick=()=>action('host:reset');
 $('copyLink').onclick=()=>navigator.clipboard.writeText(`${lanOrigin}/play?code=${state.code}`).then(()=>{$('copyLink').textContent='✓ Lien copié';setTimeout(()=>$('copyLink').textContent='Copier le lien',1700)}).catch(()=>error('Copie indisponible : sélectionne le lien affiché.'));
 // Audio stays on the main screen, including when a phone is used as the remote.
 let audioContext=null, lastTick=null, soundEnabled=localStorage.getItem('qelp-sound')!=='off';
-const cueFiles={arrival:'arrivee',opening:'ouverture',round:'debut-manche',tick:'chrono',reveal:'revelation',tenUp:'ten-montee',tenDown:'ten-descente',tenStable:'ten-stable',guessCard:'aveux-carte',guessFinal:'aveux-impact',podium:'podium-dark',recap:'podium'};
-const cueAssetVersions={arrival:5,opening:8,round:6,tick:4,reveal:6,tenUp:1,tenDown:1,tenStable:1,guessCard:2,guessFinal:2,podium:1,recap:7};
+const cueFiles={paper:'affiche-arrachee',arrival:'arrivee',opening:'ouverture',round:'debut-manche',tick:'chrono',reveal:'revelation',tenUp:'ten-montee',tenDown:'ten-descente',tenStable:'ten-stable',guessCard:'aveux-carte',guessFinal:'aveux-impact',podium:'podium-dark',recap:'podium'};
+const cueAssetVersions={paper:1,arrival:5,opening:8,round:6,tick:4,reveal:6,tenUp:1,tenDown:1,tenStable:1,guessCard:2,guessFinal:2,podium:1,recap:7};
 const tenRevealCues=new Set(['tenUp','tenDown','tenStable']);
 const guessRevealCues=new Set(['guessCard','guessFinal']);
 const cueBuffers=new Map(),cueLoads=new Map(),activeCues=new Set(),cueVersions=new Map();
@@ -288,7 +289,7 @@ function loadCue(name){
  if(!audioContext)return Promise.resolve(null);
  const context=audioContext;
  const version=cueAssetVersions[name];
- const pending=fetch('/sounds/'+cueFiles[name]+((tenRevealCues.has(name)||guessRevealCues.has(name))?'.wav':'.mp3')+'?v='+version).then(response=>{
+ const pending=fetch('/sounds/'+cueFiles[name]+((name==='paper'||tenRevealCues.has(name)||guessRevealCues.has(name))?'.wav':'.mp3')+'?v='+version).then(response=>{
   if(!response.ok)throw Error('Sound unavailable');
   return response.arrayBuffer();
  }).then(data=>context.decodeAudioData(data)).then(buffer=>{
@@ -340,7 +341,7 @@ function playCue(name,valid=()=>true,offsetAtStart=()=>0){
    const delay=typeof timing==='number'?0:Math.max(0,timing.delay||0);
    if(!Number.isFinite(offset)||!Number.isFinite(delay)||offset>=buffer.duration)return false;
    const source=audioContext.createBufferSource(),gain=audioContext.createGain();
-   source.buffer=buffer;gain.gain.value=.85;
+   source.buffer=buffer;gain.gain.value=name==='paper'?.70:.85;
    source.connect(gain);gain.connect(audioContext.destination);
    const startAt=audioContext.currentTime+delay;
    const cue={name,source,gain,stopping:false,startAt};activeCues.add(cue);
@@ -365,12 +366,12 @@ $('soundBtn').onclick=()=>{
 // The countdown is one five-second phrase, not five repeated samples.
 function playCountdown(round){
  stopTick();
- stopCue('opening');stopCue('round');
+ stopCue('paper');stopCue('opening');stopCue('round');
  const sameRound=()=>state?.phase==='voting'&&state.code===round.code&&state.index===round.index&&state.stage===round.stage&&state.deadline===round.deadline&&round.deadline>Date.now();
  playCue('tick',sameRound,()=>5-(round.deadline-gameNow())/1000);
 }
 function playRevealImpact(round){
- stopTick();stopCue('opening');stopCue('round');
+ stopTick();stopCue('paper');stopCue('opening');stopCue('round');
  // Dark reveal: the measured main accent begins at 1.32s. Align it with the visual verdict.
  const delay=Number.isFinite(round.revealDelay)?Math.max(0,Math.min(1250,round.revealDelay)):1250;
  const started=performance.now();
@@ -378,7 +379,7 @@ function playRevealImpact(round){
   ()=>1.32-delay/1000+(performance.now()-started)/1000);
 }
 function playTenRevealImpact(round,duration,started,initial,final){
- stopTick();stopCue('opening');stopCue('round');stopCue('reveal');stopTenRevealCues();
+ stopTick();stopCue('paper');stopCue('opening');stopCue('round');stopCue('reveal');stopTenRevealCues();
  const name=tenRevealCue(initial,final);
  if(!name)return;
  // Each edited WAV has its last impact at 1.20s. Use the same monotonic
@@ -401,13 +402,13 @@ function soundTransition(previous,next,newQuestion=false){
   }
  }
  if(next.phase==='voting'&&(previous.phase!=='voting'||previous.index!==next.index||previous.stage!==next.stage)){
-  stopTick();stopCue('arrival');stopCue('opening');stopCue('reveal');stopTenRevealCues();stopGuessRevealCues();stopCue('round');stopCue('podium');stopCue('recap');lastTick=null;
+  stopTick();stopCue('arrival');stopCue('paper');stopCue('opening');stopCue('reveal');stopTenRevealCues();stopGuessRevealCues();stopCue('round');stopCue('podium');stopCue('recap');lastTick=null;
   const firstQuestion=previous.phase==='lobby'&&next.index===0;
   // The intro is a soundtrack to the first question, not a blocking prelude.
   if(!newQuestion&&next.deadline-gameNow()>5000)playCue(firstQuestion?'opening':'round',()=>state?.phase==='voting'&&state.code===next.code&&state.index===next.index&&state.stage===next.stage&&state.deadline-gameNow()>5000);
  }
  if(next.phase==='finished'&&previous.phase!=='finished'){
-  stopCue('opening');stopCue('reveal');stopTenRevealCues();stopGuessRevealCues();stopCue('round');stopTick();
+  stopCue('paper');stopCue('opening');stopCue('reveal');stopTenRevealCues();stopGuessRevealCues();stopCue('round');stopTick();
   if(next.game==='ten')playCue('recap',()=>state?.phase==='finished'&&state.code===next.code);
  }
 }
@@ -419,6 +420,18 @@ function playQuestionEntry(previous,round){
  // Never replay the impact after a slow decode or a stage change.
  const valid=()=>state?.phase==='voting'&&state.code===round.code&&state.roundId===round.roundId&&state.stage===round.stage&&state.deadline-gameNow()>5000&&performance.now()-started<180;
  playCue(first?'opening':'round',valid,()=>questionCueTiming(first,performance.now()-started,reduced));
+}
+// The first question uses the validated paper transition. Later questions keep
+// the existing offset-print stamp and its sound. Opening follows the tear,
+// rather than layering two attacks over one another.
+function playGameEntry(previous,round){
+ const motion=gameEntryMotion.play($('voting'),round.game);
+ if(motion.reduced){playQuestionEntry(previous,round);return;}
+ const started=motion.started;
+ if(round.deadline-gameNow()<=5000)return;
+ const valid=()=>state?.phase==='voting'&&state.code===round.code&&state.roundId===round.roundId&&state.stage===round.stage&&state.deadline-gameNow()>5000;
+ playCue('paper',()=>valid()&&performance.now()-started<350,()=>gameEntryCueTiming('paper',performance.now()-started));
+ playCue('opening',valid,()=>gameEntryCueTiming('opening',performance.now()-started));
 }
 // The numeric readout animates once, only on the live transition into a reveal.
 let verdictMotionTimer=null,verdictMotionGeneration=0,liveVerdict=false;
@@ -778,7 +791,7 @@ socket.on('host:state',s=>{
  if(s.phase!=='finished'){finalSignature=null;finalKey=null;}
  if(teamDialog.open&&teamEditCode!==s.code)closeTeamDialog();
  $('teamName').textContent=s.teamName||'La team du soir !';
- const previous=state,newQuestion=isQuestionEntrance(previous,s);state=s;if(s.phase!=='voting'||(previous?.stage!==s.stage&&!newQuestion))questionMotion.reset();if(!matchingHostTeam()||s.phase!=='lobby'){hostTeamModerator.sync(null);hostTeamPending=false;}renderHostTeam();if(Number.isFinite(s.serverNow))clockOffset=s.serverNow-Date.now();soundTransition(previous,s,newQuestion);if(s.phase!=='lobby'||($('gameIntro').open&&$('gameIntro').dataset.game!==s.game))closeIntro();syncIntro();document.body.dataset.game=s.game;const phase=s.phase;if(phase!=='reveal'){revealGate.reset();verdictSignature=null;resetVerdictMotion();}if(phase!=='voting'){stopTick();lastTick=null;resetVoteAvatars();}
+ const previous=state,newQuestion=isQuestionEntrance(previous,s),entry=newQuestion&&typeof isGameEntry==='function'&&isGameEntry(previous,s);state=s;if(s.phase!=='voting'||previous?.stage!==s.stage||newQuestion)gameEntryMotion.reset();if(s.phase!=='voting'||(previous?.stage!==s.stage&&!newQuestion))questionMotion.reset();if(!matchingHostTeam()||s.phase!=='lobby'){hostTeamModerator.sync(null);hostTeamPending=false;}renderHostTeam();if(Number.isFinite(s.serverNow))clockOffset=s.serverNow-Date.now();soundTransition(previous,s,newQuestion);if(s.phase!=='lobby'||($('gameIntro').open&&$('gameIntro').dataset.game!==s.game))closeIntro();syncIntro();document.body.dataset.game=s.game;const phase=s.phase;if(phase!=='reveal'){revealGate.reset();verdictSignature=null;resetVerdictMotion();}if(phase!=='voting'){stopTick();lastTick=null;resetVoteAvatars();}
  $('sessionControls').classList.remove('hidden');$('backLobbyBtn').classList.toggle('hidden',phase==='lobby');$('editTeamBtn').classList.toggle('hidden',phase==='lobby');$('codeTag').classList.remove('hidden');$('topCode').textContent=s.code;
  if(phase==='lobby'){
   if(pairing&&s.remoteConnected)leavePair();
@@ -800,7 +813,7 @@ socket.on('host:state',s=>{
   $('revealBtn').textContent=s.game==='guess'&&s.stage==='answer'?'Passer aux estimations →':'Révéler les résultats';
   if(s.game==='guess')$('votingIndex').textContent+=' • '+(s.stage==='answer'?'CONFESSION':'ESTIMATION');
   $('votedCount').textContent=s.voted;$('voteTotal').textContent=s.eligible;
-  $('votingFill').style.width=(100*s.voted/(s.eligible||1))+'%';renderVoteAvatars(s);tick();if(newQuestion)playQuestionEntry(previous,s);
+  $('votingFill').style.width=(100*s.voted/(s.eligible||1))+'%';renderVoteAvatars(s);tick();if(newQuestion){if(entry)playGameEntry(previous,s);else playQuestionEntry(previous,s);}
  }else if(phase==='reveal'){
   $('revealIndex').textContent=`${s.questionFromTeam?'QUESTION DE LA TEAM ·':'QUESTION'} ${s.index+1} / ${s.total}`;
   $('revealQuestion').textContent=s.question;
@@ -811,7 +824,7 @@ socket.on('host:state',s=>{
     if(previous?.phase==='voting'&&previous.code===s.code&&previous.index===s.index){
       const movingReveal=liveVerdict&&verdictMotionDuration(s)>0&&(s.game==='guess'||s.game==='ten'&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
       if(!movingReveal)playRevealImpact(s);
-      else{stopTick();stopCue('opening');stopCue('round');}
+      else{stopTick();stopCue('paper');stopCue('opening');stopCue('round');}
     }
   },()=>{
     if(!state||state.phase!=='reveal')return;
@@ -827,4 +840,4 @@ socket.on('host:state',s=>{
 });
 
 socket.on('remote:command',d=>{if(!state||d.code!==state.code||d.phase!==state.phase||d.index!==state.index||d.stage!==state.stage||pairing)return;switch(d.command){case 'intro':$('startBtn').click();break;case 'confirm':if($('gameIntro').open)$('introStart').click();break;case 'cancel':if($('gameIntro').open)closeIntro();break;case 'pack':choosePack(d.pack);break;case 'reveal':$('revealBtn').click();break;case 'next':$('nextBtn').click();break;case 'reset':closeIntro();action('host:reset');break;case 'sound':$('soundBtn').click();break;}publishRemote();});
-socket.on('disconnect',()=>{questionMotion.reset();hostTeamSnapshot=null;hostTeamPending=false;hostTeamModerator.sync(null);syncHostConnection();closeTeamDialog();introStartGeneration++;resetVoteAvatars();stopAllSounds();lastTick=null;revealGate.reset();resetVerdictMotion();state=null;introBusy=false;startPending=false;packPending=false;gameChangePending=null;$('introCancel').disabled=false;closeIntro();});
+socket.on('disconnect',()=>{gameEntryMotion.reset();questionMotion.reset();hostTeamSnapshot=null;hostTeamPending=false;hostTeamModerator.sync(null);syncHostConnection();closeTeamDialog();introStartGeneration++;resetVoteAvatars();stopAllSounds();lastTick=null;revealGate.reset();resetVerdictMotion();state=null;introBusy=false;startPending=false;packPending=false;gameChangePending=null;$('introCancel').disabled=false;closeIntro();});
