@@ -8,12 +8,38 @@ let pairKey=new URLSearchParams(location.hash.slice(1)).get('remote');
 let remoteSession=null;try{remoteSession=JSON.parse(sessionStorage.getItem('alex-remote:'+remoteCode)||'null')}catch{}
 const remoteModeKey='alex-remote-mode:'+remoteCode;
 let remoteActive=false,remoteState=null,remoteUI={},remotePending=false,remoteOnly=false,remoteButtonsSignature=null;
+let remoteTeamSnapshot=null,remoteTeamPending=false,playerTeamSnapshot=null;
+function phoneTeamRequest(event,data,done){
+ if(!socket.connected||rejoining){done(new Error('offline'));return;}
+ socket.timeout(6000).emit(event,data,done);
+}
+const remoteTeamModerator=TeamQuestions.moderator({mobile:true,request:phoneTeamRequest});
+const playerTeamForm=TeamQuestions.participant({request:phoneTeamRequest});
+const teamSubmitButton=document.createElement('button');teamSubmitButton.type='button';teamSubmitButton.className='btn secondary team-submit-button';teamSubmitButton.innerHTML='<span aria-hidden="true">+</span> Proposer une question';teamSubmitButton.hidden=true;
+$('waiting').append(teamSubmitButton);teamSubmitButton.onclick=()=>playerTeamForm.open();
+function matchingRemoteTeam(){return remoteState&&remoteTeamSnapshot?.code===remoteState.code&&remoteTeamSnapshot.game===remoteState.game?remoteTeamSnapshot:null;}
+function renderPlayerTeam(){
+ const mine=playerTeamSnapshot;
+ const match=state&&mine?.code===state.code&&mine.game===state.game&&mine.phase===state.phase;
+ teamSubmitButton.hidden=!(match&&state.phase==='lobby'&&state.teamQuestionsEnabled&&mine.enabled);
+ teamSubmitButton.disabled=!socket.connected||rejoining;
+ if(!state||state.phase!=='lobby'||!state.teamQuestionsEnabled){playerTeamForm.sync(null);return;}
+ if(match)playerTeamForm.sync(mine);
+}
+socket.on('team:moderation',snapshot=>{
+ if(!remoteActive||!remoteState||snapshot.code!==remoteState.code||snapshot.game!==remoteState.game)return;
+ remoteTeamSnapshot=snapshot;remoteTeamModerator.sync(snapshot);renderRemote();
+});
+socket.on('team:mine',snapshot=>{
+ if(!room||!playerId||snapshot.code!==room||snapshot.game!==state?.game)return;
+ playerTeamSnapshot=snapshot;renderPlayerTeam();
+});
 function remoteError(msg){$('remoteStatus').textContent=msg;}
 function renderRemote(){
  $('remotePanel').classList.toggle('hidden',!remoteActive&&!pairKey&&!remoteSession);if(!remoteActive)return;
  $('remoteStatus').textContent=!socket.connected?'Reconnexion…':!remoteUI.desktopConnected?'Grand écran déconnecté':remoteState?.phase==='voting'?'Manche '+(remoteState.index+1)+' / '+remoteState.total:'Salle '+remoteCode;
  const root=$('remoteButtons');
- const signature=JSON.stringify([remoteState?.phase,remoteState?.game,remoteState?.stage,remoteState?.index,remoteState?.total,remoteRevealGate.ready,remoteUI.intro,remoteUI.canStart,remoteUI.canSelect,remoteUI.pack,remoteUI.packCounts,remoteUI.sound,remoteUI.desktopConnected,remotePending,socket.connected]);
+ const signature=JSON.stringify([remoteState?.phase,remoteState?.game,remoteState?.stage,remoteState?.index,remoteState?.total,remoteRevealGate.ready,remoteUI.intro,remoteUI.canStart,remoteUI.canSelect,remoteUI.pack,remoteUI.packCounts,remoteUI.sound,remoteUI.desktopConnected,remotePending,socket.connected,remoteState?.teamQuestionsEnabled,remoteTeamPending,!!matchingRemoteTeam(),TeamQuestions.counts(matchingRemoteTeam())]);
  if(signature===remoteButtonsSignature)return;
  remoteButtonsSignature=signature;root.replaceChildren();
  const add=(label,command,disabled=false,secondary=false)=>{const b=document.createElement('button');b.type='button';b.className='btn '+(secondary?'secondary':'primary');b.textContent=label;b.disabled=disabled||remotePending||!socket.connected||!remoteUI.desktopConnected;b.onclick=()=>sendRemote(command);if(command==='confirm'||command==='next')b.classList.add('remote-intro-confirm');root.append(b);};
@@ -30,6 +56,14 @@ function renderRemote(){
    b.onclick=()=>{if(game!==remoteState?.game)sendRemote('game',game);};picker.append(b);
   }
   root.append(picker);
+  const snapshot=matchingRemoteTeam();
+  root.append(TeamQuestions.option({mobile:true,snapshot,enabled:!!remoteState.teamQuestionsEnabled,disabled:remoteTeamPending||!socket.connected||!snapshot,onToggle:value=>{
+   if(remoteTeamPending||!remoteState)return;const code=remoteState.code,game=remoteState.game;remoteTeamPending=true;renderRemote();
+   phoneTeamRequest('team:toggle',{game,enabled:value},(err,r)=>{
+    if(!remoteState||remoteState.code!==code||remoteState.game!==game)return;
+    remoteTeamPending=false;renderRemote();if(err||!r?.ok)remoteError(r?.error||'Connexion interrompue.');
+   });
+  },onManage:()=>remoteTeamModerator.open()}));
  }
  if(remoteState.phase==='lobby'){if(remoteUI.intro){
   const packs=document.createElement('div');packs.className='remote-packs';packs.setAttribute('role','group');packs.setAttribute('aria-label','Choisis l’ambiance');
@@ -40,6 +74,7 @@ function renderRemote(){
    b.onclick=()=>{if(remoteUI.pack!==key)sendRemote('pack',undefined,key);};packs.append(b);
   });
   root.append(packs);
+  if(remoteState.teamQuestionsEnabled){const note=document.createElement('p');note.className='team-intro-summary';const c=TeamQuestions.counts(matchingRemoteTeam());note.textContent=c.accepted+' question'+(c.accepted===1?'':'s')+' de la team validée'+(c.accepted===1?'':'s')+(c.pending?' · '+c.pending+' à vérifier':'');root.append(note);}
   add('On joue !','confirm',!remoteUI.canStart);add('Retour au lobby','cancel',false,true);}else add('C’est parti !','intro',!remoteUI.canStart);}
  if(remoteState.phase==='voting')add(remoteState.game==='guess'&&remoteState.stage==='answer'?'Passer aux estimations →':'Révéler les résultats','reveal');
  if(remoteState.phase==='reveal')add(!remoteRevealGate.ready?'Révélation en cours…':remoteState.index+1>=remoteState.total?(remoteState.game==='ten'?'Terminer la partie':'Voir le classement'):'La suite !','next',!remoteRevealGate.ready);
@@ -48,7 +83,7 @@ function renderRemote(){
  window.scheduleGameFit();
 }
 function sendRemote(command,game,pack){if(command==='game'&&(remoteState?.phase!=='lobby'||!remoteUI.canSelect||remoteUI.intro))return;if(!remoteState||remotePending||!socket.connected)return;if(command==='reset'&&!confirm('Revenir au lobby et remettre le classement à zéro ?'))return;remotePending=true;renderRemote();const {phase,index,stage}=remoteState;socket.timeout(4000).emit('remote:command',{command,phase,index,stage,...(command==='game'?{game,expectedGame:remoteState.game}:{}),...(command==='pack'?{pack}:{})},(err,r)=>{setTimeout(()=>{remotePending=false;renderRemote();if(err||!r?.ok)remoteError(r?.error||'Commande non transmise. Réessaie.');},350);});}
-function clearRemote(msg){remoteButtonsSignature=null;remoteRevealGate.reset();remoteActive=false;remoteSession=null;pairKey=null;remoteUI={};remoteState=null;sessionStorage.removeItem('alex-remote:'+remoteCode);sessionStorage.removeItem(remoteModeKey);$('remotePanel').classList.add('hidden');$('remoteSpectate').classList.add('hidden');$('roomCode').readOnly=false;if(!playerId){remoteOnly=false;show('join');}if(msg)error(msg);}
+function clearRemote(msg){remoteTeamSnapshot=null;remoteTeamPending=false;remoteTeamModerator.sync(null);remoteButtonsSignature=null;remoteRevealGate.reset();remoteActive=false;remoteSession=null;pairKey=null;remoteUI={};remoteState=null;sessionStorage.removeItem('alex-remote:'+remoteCode);sessionStorage.removeItem(remoteModeKey);$('remotePanel').classList.add('hidden');$('remoteSpectate').classList.add('hidden');$('roomCode').readOnly=false;if(!playerId){remoteOnly=false;show('join');}if(msg)error(msg);}
 function connectRemote(done){if(!pairKey&&!remoteSession){done();return;}const pairing=!!pairKey;$('remotePanel').classList.remove('hidden');$('remoteStatus').textContent='Connexion de la télécommande…';const data=pairing?{code:remoteCode,key:pairKey}:{code:remoteCode,token:remoteSession.token};socket.timeout(6000).emit(pairing?'remote:pair':'remote:resume',data,(err,r)=>{if(err||!r?.ok){if(!err)clearRemote();else remoteError('Connexion impossible. Recharge la page.');if(!err)error(r?.error||'Télécommande indisponible.');done();return;}remoteActive=true;remoteOnly=sessionStorage.getItem(remoteModeKey)==='spectate';remoteSession={token:r.token};sessionStorage.setItem('alex-remote:'+remoteCode,JSON.stringify(remoteSession));pairKey=null;history.replaceState(null,'','/play?code='+remoteCode);$('roomCode').value=remoteCode;$('roomCode').readOnly=true;$('remoteSpectate').classList.remove('hidden');if(remoteOnly)show('remoteOnly');renderRemote();done();});}
 $('remoteSpectate').onclick=()=>{remoteOnly=true;sessionStorage.setItem(remoteModeKey,'spectate');show('remoteOnly');};$('remoteJoin').onclick=()=>{if(remoteState?.phase!=='lobby'){error('Attends le retour au lobby pour rejoindre le jeu.');return;}remoteOnly=false;sessionStorage.removeItem(remoteModeKey);show('join');};
 socket.on('remote:ui',s=>{remoteUI=s;renderRemote();});socket.on('remote:revoked',()=>clearRemote('Télécommande déconnectée.'));
@@ -66,7 +101,7 @@ function syncConnection(message){
  window.scheduleGameFit();
 }
 function resetPlayerSession(){
- room=null;playerId=null;state=null;questionIndex=-1;choiceId=null;lastStampedVote=null;
+ playerTeamSnapshot=null;playerTeamForm.sync(null);teamSubmitButton.hidden=true;room=null;playerId=null;state=null;questionIndex=-1;choiceId=null;lastStampedVote=null;
  localStorage.removeItem('qelp-player');
  $('teamName').classList.add('hidden');
  show('join');watchAvatars();
@@ -288,7 +323,7 @@ function resumePlayer(){
  }else{rejoining=false;syncConnection();}
 }
 socket.on('connect',()=>{rejoining=true;syncConnection();connectRemote(resumePlayer);});
-socket.on('disconnect',()=>{joining=false;rejoining=false;tenPending=false;guessPending=false;confessionPending=false;tenEdited=false;guessEdited=false;syncConnection();});
+socket.on('disconnect',()=>{remoteTeamSnapshot=null;remoteTeamPending=false;remoteTeamModerator.sync(null);playerTeamSnapshot=null;playerTeamForm.sync(null);teamSubmitButton.hidden=true;joining=false;rejoining=false;tenPending=false;guessPending=false;confessionPending=false;tenEdited=false;guessEdited=false;syncConnection();});
 syncConnection('Connexion au jeu…');
 let clockOffset=0;
 function tick(){if(state?.phase==='voting')$('mobileTimer').textContent=Math.max(0,Math.ceil((state.deadline-Date.now()-clockOffset)/1000))}setInterval(tick,250);
@@ -317,11 +352,11 @@ function renderWaitingPass(s){
  if($('waitingPlayers').textContent!==countText)$('waitingPlayers').textContent=countText;
 }
 socket.on('room:state',s=>{
- if(remoteActive&&s.code===remoteCode){remoteState=s;remoteRevealGate.update(s,null,renderRemote,200+verdictMotionDuration(s));renderRemote();}if(!room||s.code!==room||!playerId)return;state=s;if(Number.isFinite(s.serverNow))clockOffset=s.serverNow-Date.now();if(s.phase!=='reveal'){mobileRevealGate.reset();revealPoints=null;}document.body.dataset.game=s.game;$('teamName').textContent=s.teamName||'La team du soir !';$('teamName').classList.toggle('hidden',s.phase==='lobby');
+ if(remoteActive&&s.code===remoteCode){remoteState=s;if(s.phase!=='lobby'||!matchingRemoteTeam()){remoteTeamModerator.sync(null);remoteTeamPending=false;}remoteRevealGate.update(s,null,renderRemote,200+verdictMotionDuration(s));renderRemote();}if(!room||s.code!==room||!playerId)return;state=s;renderPlayerTeam();if(Number.isFinite(s.serverNow))clockOffset=s.serverNow-Date.now();if(s.phase!=='reveal'){mobileRevealGate.reset();revealPoints=null;}document.body.dataset.game=s.game;$('teamName').textContent=s.teamName||'La team du soir !';$('teamName').classList.toggle('hidden',s.phase==='lobby');
  if(s.phase==='lobby'){choiceId=null;questionIndex=-1;lastStampedVote=null;
   renderWaitingPass(s);show('waiting');
  }else if(s.phase==='voting'){
-  show('vote');$('mobileIndex').textContent=`QUESTION ${s.index+1} / ${s.total}`;$('mobileQuestion').textContent=s.question;
+  show('vote');$('mobileIndex').textContent=`${s.questionFromTeam?'QUESTION DE LA TEAM ·':'QUESTION'} ${s.index+1} / ${s.total}`;$('mobileQuestion').textContent=s.question;
   const key=s.roundId+':'+s.stage;
   if(questionIndex!==key){window.scrollTo(0,0);lastStampedVote=null;choiceListSignature=null;choiceId=null;questionIndex=key;eligibleForRound=true;tenDraft=10;tenEdited=false;tenPending=false;guessDraft=Math.floor(s.eligible/2);guessEdited=false;guessPending=false;confessionPending=false;$("choices").innerHTML="";}
   const confession=s.game==='guess'&&s.stage==='answer';

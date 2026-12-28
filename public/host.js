@@ -12,6 +12,42 @@ const rules={
  ten:{text:'Une personne a une note de départ, mais un détail peut tout changer. Donne ta note de 0 à 10. Les notes sont anonymes : découvre la moyenne de la bande ! Une note non saisie n’est pas comptée.',example:'C’est un 10 mais… cette personne refuse de partager ses frites.'},
  guess:{text:'Réponds en privé : oui ou non. Puis devine combien de joueurs ont répondu oui, toi compris. Plus ton estimation est proche, plus tu gagnes de points. Les réponses manquantes ne sont pas comptées.',example:'J’ai déjà envoyé un message à la mauvaise personne.'}
 };
+let hostTeamSnapshot=null,hostTeamPending=false,hostTeamSignature=null;
+const hostTeamOption=document.createElement('div');hostTeamOption.id='hostTeamOption';$('gamePicker').after(hostTeamOption);
+const teamIntroSummary=document.createElement('p');teamIntroSummary.className='team-intro-summary';teamIntroSummary.hidden=true;$('introPacks').parentElement.after(teamIntroSummary);
+function hostTeamRequest(event,data,done){
+ if(!socket.connected||hostRejoining){done(new Error('offline'));return;}
+ socket.timeout(6000).emit(event,data,done);
+}
+const hostTeamModerator=TeamQuestions.moderator({request:hostTeamRequest});
+function matchingHostTeam(){return state&&hostTeamSnapshot?.code===state.code&&hostTeamSnapshot.game===state.game?hostTeamSnapshot:null;}
+function approvedTeamQuestions(){
+ const snapshot=matchingHostTeam();return state?.teamQuestionsEnabled&&snapshot?TeamQuestions.accepted(snapshot).map(q=>q.text):[];
+}
+function renderHostTeam(){
+ const snapshot=matchingHostTeam();
+ const enabled=state?.phase==='lobby'&&!!state.teamQuestionsEnabled;
+ const disabled=!socket.connected||hostRejoining||state?.phase!=='lobby'||hostTeamPending||!snapshot;
+ const sig=JSON.stringify([state?.code,state?.game,enabled,disabled,TeamQuestions.counts(snapshot)]);
+ if(sig!==hostTeamSignature){
+  hostTeamSignature=sig;
+  hostTeamOption.replaceChildren(TeamQuestions.option({snapshot,enabled,disabled,onToggle:value=>{
+   if(!state||hostTeamPending)return;const code=state.code,nextGame=state.game;hostTeamPending=true;renderHostTeam();
+   hostTeamRequest('team:toggle',{game:nextGame,enabled:value},(err,r)=>{
+    if(!state||state.code!==code||state.game!==nextGame)return;
+    hostTeamPending=false;renderHostTeam();if(err||!r?.ok)error(r?.error||'Connexion interrompue.');
+   });
+  },onManage:()=>hostTeamModerator.open()}));
+ }
+ const c=TeamQuestions.counts(snapshot);
+ teamIntroSummary.hidden=!enabled;
+ teamIntroSummary.textContent=c.accepted+' question'+(c.accepted===1?'':'s')+' de la team validée'+(c.accepted===1?'':'s')+(c.pending?' · '+c.pending+' à vérifier':'')+(Number($('roundLimit').value)>0?' · limite de manches appliquée':'');
+}
+socket.on('team:moderation',snapshot=>{
+ if(!roomOpened||!state||snapshot.code!==state.code||snapshot.game!==state.game)return;
+ hostTeamSnapshot=snapshot;hostTeamModerator.sync(snapshot);renderHostTeam();updatePackCounts();updateCount();
+ if($('gameIntro').open){renderIntroPacks();syncIntro();}publishRemote();
+});
 function renderRules(){
  const r=rules[game];$('gameDescription').textContent=r.text;$('gameExample').textContent='Exemple : '+r.example;
 }
@@ -39,7 +75,7 @@ $('introStart').onclick=()=>{
  introBusy=true;const generation=++introStartGeneration;
  $('introCancel').disabled=true;syncIntro();publishRemote();
  // Start the server immediately. Audio follows the first voting state.
- socket.emit('host:start',{game},response=>{
+ socket.emit('host:start',{game,roundLimit:Math.max(0,Math.min(100,Math.trunc(Number($('roundLimit').value)||0)))},response=>{
   if(generation!==introStartGeneration)return;
   introBusy=false;$('introCancel').disabled=false;syncIntro();publishRemote();
   if(response?.ok)closeIntro();else $('introStatus').textContent=response?.error||'Impossible de démarrer. Réessaie.';
@@ -60,10 +96,11 @@ function updatePackCounts(){
 function packCount(key){
   const base=key==='toutes'?Object.values(packs).flat():packs[key]||[];
   const custom=key==='aucune'||$('includeCustom').checked?getCustom():[];
-  return Math.min(100,new Set([...base,...custom].map(q=>q.trim()).filter(Boolean)).size);
+  const standard=[...base,...custom].map(q=>q.trim()).filter(Boolean),team=approvedTeamQuestions();
+  return Math.min(100,new Set(team.length?[...standard,...team].map(TeamQuestions.key):standard).size);
 }
 // The selected pack also reflects lines edited by hand in « Questions de cette partie ».
-function cardCount(key){return key===$('pack').value?Math.min(100,$('questions').value.split('\n').filter(q=>q.trim()).length):packCount(key)}
+function cardCount(key){const base=$('questions').value.split('\n').map(q=>q.trim()).filter(Boolean),team=approvedTeamQuestions();return key===$('pack').value?Math.min(100,team.length?new Set([...base,...team].map(TeamQuestions.key)).size:base.length):packCount(key)}
 function renderIntroPacks(){
   const root=$('introPacks');
   if(!root.children.length)for(const [key,name,hint] of packChoices){
@@ -76,7 +113,7 @@ function renderIntroPacks(){
 function choosePack(key){
   if(!$('gameIntro').open||introBusy||packPending||key===$('pack').value||!packChoices.some(([k])=>k===key))return;
   $('pack').value=key;prepare();packPending=true;renderIntroPacks();syncIntro();publishRemote();
-  let questions=$('questions').value.split('\n').filter(q=>q.trim());const n=Number($('roundLimit').value);if(n>0)questions=questions.slice(0,n);
+  let questions=$('questions').value.split('\n').filter(q=>q.trim());
   socket.timeout(6000).emit('host:settings',{game,questions:questions.join('\n'),duration:Number($('duration').value)},(err,r)=>{
     packPending=false;syncIntro();publishRemote();
     if(err||!r?.ok){closeIntro();error(r?.error||'Connexion impossible. Réessaie.');}
@@ -89,7 +126,7 @@ function prepare(){
   if($('pack').value==='toutes')for(let i=unique.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[unique[i],unique[j]]=[unique[j],unique[i]];}
   $('questions').value=unique.slice(0,100).join('\n');updateCount();
 }
-function updateCount(){const n=$('questions').value.split('\n').filter(x=>x.trim()).length;$('questionCount').textContent=`${n} question${n>1?'s':''} dans cette partie (100 max)`}
+function updateCount(){const n=$('questions').value.split('\n').filter(x=>x.trim()).length,total=approvedTeamQuestions().length;$('questionCount').textContent=`${n} question${n>1?'s':''} dans cette sélection${total?' + '+total+' de la team validée'+(total===1?'':'s'):''} (100 max)`}
 function newParty(){
   if(!confirm('Créer une nouvelle salle ? La partie actuelle et son classement seront effacés. Tes questions personnelles seront conservées.'))return;
   saveLibrary();settingsLoaded=false; previousPhase=null;localStorage.removeItem('qelp-host');action('host:create',{},rememberRoom);
@@ -197,7 +234,7 @@ function rememberRoom({code,token}){
  sessionStorage.setItem(activeRoomKey,'yes');roomOpened=true;
 }
 function forgetHost(message){
- leavePair();localStorage.removeItem('qelp-host');sessionStorage.removeItem('qelp-host');sessionStorage.removeItem(activeRoomKey);roomOpened=false;hostRejoining=false;state=null;
+ leavePair();localStorage.removeItem('qelp-host');sessionStorage.removeItem('qelp-host');sessionStorage.removeItem(activeRoomKey);roomOpened=false;hostRejoining=false;state=null;hostTeamSnapshot=null;hostTeamPending=false;hostTeamModerator.sync(null);
  $('sessionControls').classList.add('hidden');show('create');syncHostConnection();if(message)error(message);
 }
 function resume(){
@@ -220,7 +257,7 @@ $('createBtn').onclick=()=>createRoom(false);$('createRemoteBtn').onclick=()=>cr
 $('refreshPair').onclick=issuePair;
 $('skipPair').onclick=()=>{leavePair();action('remote:cancel',{},()=>{});$('sessionControls').classList.remove('hidden');show('lobby');};
 $('saveBtn').onclick=()=>saveSettings(()=>{ $('saveBtn').textContent='✓ Réglages enregistrés';setTimeout(()=>$('saveBtn').textContent='Enregistrer les réglages',1600)});
-function saveSettings(done,limit=false){if(loading)return;saveLibrary();let questions=$('questions').value.split('\n').filter(q=>q.trim());const n=Number($('roundLimit').value);if(limit&&n>0)questions=questions.slice(0,n);action('host:settings',{game,questions:questions.join('\n'),duration:Number($('duration').value)},done)}
+function saveSettings(done,limit=false){if(loading)return;saveLibrary();let questions=$('questions').value.split('\n').filter(q=>q.trim());action('host:settings',{game,questions:questions.join('\n'),duration:Number($('duration').value)},done)}
 $('startBtn').onclick=()=>{
  if(!introAvailable()||startPending)return;
  startPending=true;publishRemote();
@@ -229,7 +266,7 @@ $('startBtn').onclick=()=>{
   if(!introAvailable()||$('gameIntro').open){publishRemote();return;}
   $('introIcon').setAttribute('href', '/art/game-icons.svg#game-icon-' + game);
   const r=rules[game];$('introTitle').textContent=names[game];$('introRules').textContent=r.text;$('introExample').textContent='Exemple : '+r.example;
-  if(teamDialog.open)closeTeamDialog();
+  if(teamDialog.open)closeTeamDialog();hostTeamModerator.close();
   $('gameIntro').dataset.game=game;renderIntroPacks();syncIntro();$('gameIntro').showModal();publishRemote();
  },true);
 };
@@ -728,7 +765,7 @@ socket.on('host:state',s=>{
  if(s.phase!=='finished'){finalSignature=null;finalKey=null;}
  if(teamDialog.open&&teamEditCode!==s.code)closeTeamDialog();
  $('teamName').textContent=s.teamName||'La team du soir !';
- const previous=state;state=s;if(Number.isFinite(s.serverNow))clockOffset=s.serverNow-Date.now();soundTransition(previous,s);if(s.phase!=='lobby'||($('gameIntro').open&&$('gameIntro').dataset.game!==s.game))closeIntro();syncIntro();document.body.dataset.game=s.game;const phase=s.phase;if(phase!=='reveal'){revealGate.reset();verdictSignature=null;resetVerdictMotion();}if(phase!=='voting'){stopTick();lastTick=null;resetVoteAvatars();}
+ const previous=state;state=s;if(!matchingHostTeam()||s.phase!=='lobby'){hostTeamModerator.sync(null);hostTeamPending=false;}renderHostTeam();if(Number.isFinite(s.serverNow))clockOffset=s.serverNow-Date.now();soundTransition(previous,s);if(s.phase!=='lobby'||($('gameIntro').open&&$('gameIntro').dataset.game!==s.game))closeIntro();syncIntro();document.body.dataset.game=s.game;const phase=s.phase;if(phase!=='reveal'){revealGate.reset();verdictSignature=null;resetVerdictMotion();}if(phase!=='voting'){stopTick();lastTick=null;resetVoteAvatars();}
  $('sessionControls').classList.remove('hidden');$('backLobbyBtn').classList.toggle('hidden',phase==='lobby');$('editTeamBtn').classList.toggle('hidden',phase==='lobby');$('codeTag').classList.remove('hidden');$('topCode').textContent=s.code;
  if(phase==='lobby'){
   if(pairing&&s.remoteConnected)leavePair();
@@ -745,14 +782,14 @@ socket.on('host:state',s=>{
    gameChangePending=null;loadGame(s.game,changed);
   }
  }else if(phase==='voting'){
-  show('voting');$('votingIndex').textContent=`QUESTION ${s.index+1} / ${s.total}`;
+  show('voting');$('votingIndex').textContent=`${s.questionFromTeam?'QUESTION DE LA TEAM ·':'QUESTION'} ${s.index+1} / ${s.total}`;
   $('votingQuestion').textContent=s.question;
   $('revealBtn').textContent=s.game==='guess'&&s.stage==='answer'?'Passer aux estimations →':'Révéler les résultats';
   if(s.game==='guess')$('votingIndex').textContent+=' • '+(s.stage==='answer'?'CONFESSION':'ESTIMATION');
   $('votedCount').textContent=s.voted;$('voteTotal').textContent=s.eligible;
   $('votingFill').style.width=(100*s.voted/(s.eligible||1))+'%';renderVoteAvatars(s);tick();
  }else if(phase==='reveal'){
-  $('revealIndex').textContent=`QUESTION ${s.index+1} / ${s.total}`;
+  $('revealIndex').textContent=`${s.questionFromTeam?'QUESTION DE LA TEAM ·':'QUESTION'} ${s.index+1} / ${s.total}`;
   $('revealQuestion').textContent=s.question;
   $('nextBtn').textContent=s.index+1>=s.total?(s.game==='ten'?'Terminer la partie':'Voir le classement'):'La suite !';
   revealGate.update(s,()=>{
@@ -777,4 +814,4 @@ socket.on('host:state',s=>{
 });
 
 socket.on('remote:command',d=>{if(!state||d.code!==state.code||d.phase!==state.phase||d.index!==state.index||d.stage!==state.stage||pairing)return;switch(d.command){case 'intro':$('startBtn').click();break;case 'confirm':if($('gameIntro').open)$('introStart').click();break;case 'cancel':if($('gameIntro').open)closeIntro();break;case 'pack':choosePack(d.pack);break;case 'reveal':$('revealBtn').click();break;case 'next':$('nextBtn').click();break;case 'reset':closeIntro();action('host:reset');break;case 'sound':$('soundBtn').click();break;}publishRemote();});
-socket.on('disconnect',()=>{syncHostConnection();closeTeamDialog();introStartGeneration++;resetVoteAvatars();stopAllSounds();lastTick=null;revealGate.reset();resetVerdictMotion();state=null;introBusy=false;startPending=false;packPending=false;gameChangePending=null;$('introCancel').disabled=false;closeIntro();});
+socket.on('disconnect',()=>{hostTeamSnapshot=null;hostTeamPending=false;hostTeamModerator.sync(null);syncHostConnection();closeTeamDialog();introStartGeneration++;resetVoteAvatars();stopAllSounds();lastTick=null;revealGate.reset();resetVerdictMotion();state=null;introBusy=false;startPending=false;packPending=false;gameChangePending=null;$('introCancel').disabled=false;closeIntro();});

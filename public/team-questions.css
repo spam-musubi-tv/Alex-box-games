@@ -1,0 +1,90 @@
+/* Questions de la team — After Hours, small private controls. */
+.team-lobby-option,.team-remote-option{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#lobby .team-lobby-option{border:1px solid var(--dark-line);background:#282521;padding:11px 15px;margin-top:3px;border-radius:3px;color:var(--cream)}
+.team-option-toggle{display:flex;align-items:center;gap:12px;cursor:pointer;min-width:0}
+.team-option-toggle input{appearance:none;display:inline-grid;place-content:center;width:22px;height:22px;margin:0;flex:none;background:transparent;border:1px solid currentColor;border-radius:0;color:inherit;cursor:pointer}
+.team-option-toggle input:checked{background:var(--lime);border-color:var(--lime)}
+.team-option-toggle input:checked::after{content:'';width:10px;height:6px;border-left:2px solid var(--ink);border-bottom:2px solid var(--ink);transform:rotate(-45deg) translateY(-1px)}
+.team-option-toggle input:disabled{opacity:.55;cursor:default}
+.team-option-toggle strong{font:italic 700 1.4rem/1.05 var(--display);text-transform:uppercase;display:block}
+.team-option-toggle small{font-size:13px;line-height:1.35;color:var(--dark-muted);display:block;margin-top:3px}
+.team-option-actions{display:flex;gap:13px;align-items:center}
+.team-option-actions[hidden],.team-approved-details[hidden],.team-form-rating[hidden],.team-moderation-status[hidden],.team-form-status[hidden]{display:none!important}
+#lobby .team-option-count{color:var(--lime);font-weight:700;font-size:14px}
+#lobby .team-lobby-option .team-manage{border:1px solid var(--cream);background:transparent;color:var(--cream);box-shadow:none;padding:9px 16px;font:italic 700 1.2rem/1 var(--display);text-transform:uppercase;border-radius:0}
+#lobby .team-lobby-option .team-manage:hover:not(:disabled){background:var(--cream);color:var(--ink)}
+#remotePanel .team-remote-option{flex:1 0 100%;min-width:0;border:1px solid var(--ink);padding:11px 12px;box-sizing:border-box;margin:0 0 5px;background:var(--paper);display:block;color:var(--ink)}
+#remotePanel .team-option-toggle{gap:10px}
+#remotePanel .team-option-toggle input{width:20px;height:20px;border:1.5px solid var(--ink)}
+#remotePanel .team-option-toggle strong{font-size:1.26rem}
+#remotePanel .team-option-actions{justify-content:space-between;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid #1d1b1940}
+#remotePanel .team-option-count{font-size:12px;font-weight:700;line-height:1.35;color:var(--ink)}
+#remotePanel .team-remote-option .team-manage{flex:0 0 auto;background:transparent;color:var(--ink);border:1px solid var(--ink);border-radius:0;box-shadow:none;padding:7px 12px;font:italic 700 1.18rem/1 var(--display);text-transform:uppercase;min-height:36px}
+#remotePanel .team-remote-option .team-manage:active{background:var(--ink);color:var(--cream)}
+.team-intro-summary{font-size:13px;font-weight:700;color:var(--ink);margin:14px 0 0;text-align:center}
+.team-intro-summary[hidden]{display:none}
+.player-page #waiting .team-submit-button{width:min(84%,340px);min-height:48px;display:flex;justify-content:center;align-items:center;gap:10px;font:italic 700 1.38rem/1 var(--display);text-transform:uppercase;background:transparent;color:var(--lime);border:1px solid var(--lime);border-radius:0;box-shadow:none;padding:12px 10px;margin-top:0}
+.player-page #waiting .team-submit-button[hidden]{display:none!important}
+.player-page #waiting .team-submit-button span{font-size:1.6rem;line-height:.7}
+.player-page #waiting .team-submit-button:hover{background:var(--lime);color:var(--ink)}
+/* Full-screen private phone dialogs retain the game header, without modifying
+   the lobby or triggering presentation changes on the desktop. */
+.team-mobile-dialog{box-sizing:border-box;position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:24px 19px calc(24px + env(safe-area-inset-bottom));border:0;border-radius:0;overflow-y:auto;background-color:var(--ink);background-image:radial-gradient(#f2e6d216 .65px,transparent .85px),radial-gradient(#f2e6d20c .55px,transparent .75px);background-size:5px 5px,7px 7px;background-position:0 0,3px 4px;color:var(--cream)}
+.team-mobile-dialog::backdrop{background:var(--ink)}
+.player-page .team-mobile-dialog>.brand.afterhours-brand{display:flex;width:min(100%,460px);font-size:29px;justify-content:center;margin:0 auto 20px;transform:none;padding:6px 0 13px;border-bottom:1px solid var(--dark-line)}
+.team-mobile-dialog .team-manager-content,.team-mobile-dialog .team-form-content{max-width:460px;margin:0 auto;padding:10px 9px 24px;color:var(--cream)}
+.team-manager-back,.team-form-return{display:flex;align-items:center;gap:7px;padding:9px 0;background:none;color:var(--dark-muted);border:0;font:inherit;font-weight:700;font-size:13px;cursor:pointer}
+.team-mobile-dialog .team-manager-title{margin:18px 0 14px;font:400 clamp(2.85rem,12.9vw,4.2rem)/.87 var(--poster);letter-spacing:-.02em;color:var(--cream)}
+.team-mobile-dialog .team-manager-title span{display:block}
+.team-mobile-dialog .team-manager-title em{display:table;background:var(--red);font-style:normal;color:var(--ink);padding:5px 7px 0;transform:rotate(-2deg);margin:7px 0 0}
+.team-manager-game,.team-form-game{display:flex;align-items:center;gap:8px;font:italic 700 1.25rem/1 var(--display);text-transform:uppercase;margin:24px 0 12px;color:var(--cream)}
+.team-manager-game svg,.team-form-game svg{width:32px;height:28px}
+.team-manager-count{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--dark-line);padding:11px 0 5px;font-weight:700;font-size:13px}
+.team-manager-count strong{color:var(--lime)}
+.team-manager-count span{color:var(--cream)}
+.team-proposal-row{display:flex;flex-direction:column;align-items:stretch;gap:6px;border-bottom:1px solid var(--dark-line);padding:13px 0}
+.team-proposal-row p{min-width:0;font:italic 700 1.13rem/1.2 var(--display);color:var(--cream);margin:0;text-wrap:pretty;overflow-wrap:anywhere}
+.team-proposal-actions{display:flex;align-items:center;gap:1px;flex:none;align-self:flex-end}
+.team-icon-action{position:relative;display:grid;place-items:center;width:42px;height:44px;min-width:0;min-height:44px;box-shadow:none;padding:0;border:0;border-radius:0;background:transparent;color:var(--cream);cursor:pointer}
+.team-icon-action svg{width:19px;height:19px;z-index:1;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.team-icon-action::before{content:'';position:absolute;inset:5px 3px;border:1px solid var(--cream);background:var(--ink)}
+.team-icon-action.accept{color:var(--ink)}
+.team-icon-action.accept::before{background:var(--lime);border-color:var(--lime)}
+.team-icon-action:disabled{opacity:.55;cursor:default}
+.team-icon-action:focus-visible{outline:2px solid var(--lime);outline-offset:1px}
+@media(hover:hover){.team-icon-action:hover:not(:disabled)::before{background:var(--cream);border-color:var(--cream)}.team-icon-action:hover:not(:disabled){color:var(--ink)}}
+.team-manager-footnote,.team-form-info{text-align:center;color:var(--dark-muted);font-size:12px;line-height:1.4;margin:18px 0 0}
+.team-empty{color:var(--dark-muted);font-size:14px;margin:18px 0}
+.team-approved-details{margin-top:16px;border:1px solid var(--dark-line);padding:0 10px}
+.team-approved-details summary{cursor:pointer;color:var(--cream);font-size:13px;font-weight:700;padding:10px 1px}
+.team-approved-details .team-proposal-row:last-child{border-bottom:0}
+.team-moderation-status,.team-form-status{color:var(--lime);font-size:14px;font-weight:700;line-height:1.35;margin:12px 0}
+.team-proposal-row textarea{width:100%;min-height:100px;border:1px solid var(--cream);border-radius:0;background:var(--cream);color:var(--ink);padding:12px;box-sizing:border-box;font:italic 700 1.15rem/1.2 var(--display);resize:vertical;margin:0}
+.team-desktop-manager{width:min(750px,calc(100% - 32px));padding:25px 28px}
+.team-desktop-manager h2.team-manager-title{font:400 clamp(2.7rem,5vw,4.2rem)/.95 var(--poster);text-transform:uppercase;color:var(--cream);margin:4px 0 14px}
+.team-desktop-manager .team-manager-title em{font-style:normal}
+.team-desktop-manager .team-manager-game{margin:10px 0}
+.team-desktop-manager .team-proposal-row{flex-direction:row;align-items:center;justify-content:space-between;gap:15px}
+.team-desktop-manager .team-proposal-row.is-editing{flex-direction:column;align-items:stretch}
+.team-desktop-manager .team-proposal-row p{flex:1;font-family:inherit;font-size:16px;font-weight:400;font-style:normal;line-height:1.35}
+.team-desktop-manager .team-proposal-actions{align-self:center}
+.team-desktop-manager .team-manager-footer{display:flex;justify-content:flex-end;align-items:center;padding-top:16px}
+.team-desktop-manager .team-manager-footer .btn{font:italic 700 1.25rem/1 var(--display);text-transform:uppercase;border-radius:0}
+.team-mobile-dialog .team-form-title{font:400 clamp(3.1rem,14vw,4.7rem)/.87 var(--poster);color:var(--cream);text-align:left;margin:16px 0 20px;letter-spacing:-.01em}
+.team-form-title em{display:table;background:var(--red);color:var(--ink);font-style:normal;padding:5px 8px 0;transform:rotate(-2deg);margin:7px 0 0}
+.team-form-game{margin:26px 0 20px;font-size:1.35rem}
+.team-form-game svg{width:37px;height:30px}
+.team-form-entry{display:grid;gap:8px}
+.team-form-entry label{font-weight:700;color:var(--cream);font-size:14px}
+.team-form-entry textarea{box-sizing:border-box;width:100%;min-height:143px;resize:vertical;border:1px solid var(--cream);border-radius:0;padding:14px;background:var(--cream);color:var(--ink);font:italic 700 1.6rem/1.12 var(--display);caret-color:var(--ink)}
+.team-form-entry textarea:focus,.team-form-rating select:focus{outline:2px solid var(--lime);outline-offset:3px}
+.team-form-entry textarea::placeholder{color:#736758;opacity:1}
+.team-form-meta{display:flex;align-items:center;justify-content:space-between;color:var(--dark-muted);font-size:12px;margin:3px 0 0}
+.team-form-rating{display:grid;gap:7px;margin-bottom:8px}
+.team-rating-row{display:flex;gap:10px;align-items:center;font:italic 700 1.35rem/1 var(--display)}
+.team-rating-row select{color:var(--ink);background:var(--lime);border:1px solid var(--lime);border-radius:0;min-width:75px;min-height:44px;padding:6px 13px;font:400 1.7rem/1 var(--poster)}
+.team-form-content .team-send{width:100%;min-height:53px;border-radius:0;box-shadow:none;margin:17px 0 0;display:block;font:italic 700 1.38rem/1 var(--display);text-transform:uppercase}
+.team-form-info{font-size:13px;margin:13px auto 0}
+.team-form-status{text-align:center}
+@media(max-height:700px){.team-mobile-dialog .team-manager-title{margin-top:8px}.team-manager-game{margin-top:16px}.team-proposal-row{padding:10px 0}.team-mobile-dialog .team-form-title{margin:6px 0 12px}.team-form-game{margin:16px 0 12px}.team-form-entry textarea{min-height:110px}}
+@media(max-width:500px){.team-desktop-manager .team-proposal-row{flex-direction:column;align-items:stretch}.team-desktop-manager .team-proposal-actions{align-self:flex-end}}

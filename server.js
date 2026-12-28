@@ -174,9 +174,66 @@ function tenRecap(room) {
   const format=row=>row?{question:row.question,index:row.index,average:row.sum/row.count}:null;
   return {best:format(best),worst:format(worst),average:count?sum/count:null,count,rounds:history.length};
 }
+// Team questions live only in this room, separately for each game. Author IDs
+// are retained exclusively on the server for quotas, never sent to moderators.
+const TEAM_LIMIT=3,TEAM_MAX=90;
+const teamKey=q=>q.normalize('NFKC').trim().replace(/\s+/g,' ').toLocaleLowerCase('fr');
+const teamEntries=room=>room.teamQuestions.byGame[room.game];
+const teamAvailable=room=>room.phase==='lobby'&&room.teamQuestions.enabled;
+function teamQuestionText(game,data,editing=false){
+  if(typeof data.text!=='string')return null;
+  let text=data.text.trim().replace(/[<>\x00-\x1f\x7f]/g,' ').replace(/\s+/g,' ').trim();
+  if(game==='ten'&&!editing){
+    if(!Number.isInteger(data.rating)||data.rating<0||data.rating>10||text.length<3)return null;
+    text='C’est un '+data.rating+' mais '+text;
+  }
+  if(text.length<8||text.length>180)return null;
+  if(game==='ten'&&initialTenRating(text)===null)return null;
+  if(game==='most'&&(!/^qui\b/i.test(text)||/^qui est le plus susceptible de$/i.test(text)))return null;
+  if(game==='guess'&&!/^j['’]ai\s+déjà\s+\S/i.test(text))return null;
+  return text;
+}
+function teamModeratorRoom(socket){
+  const host=validateHost(socket);if(host)return host;
+  const room=rooms.get(socket.data.remoteRoom);
+  return room&&room.remoteSocket===socket.id&&room.remoteToken?room:null;
+}
+function emitTeamQuestions(room){
+  const common={code:room.code,game:room.game,phase:room.phase,enabled:room.teamQuestions.enabled};
+  const entries=teamEntries(room);
+  const review={...common,entries:room.phase==='lobby'?entries.map(({id,text,status,revision})=>({id,text,status,revision})):[]};
+  if(room.hostSocket)io.to(room.hostSocket).emit('team:moderation',review);
+  if(room.remoteSocket)io.to(room.remoteSocket).emit('team:moderation',review);
+  for(const p of room.players){
+    const status={...common,count:entries.filter(q=>q.author===p.id).length,limit:TEAM_LIMIT,full:entries.length>=TEAM_MAX};
+    for(const sid of p.sockets)io.to(sid).emit('team:mine',status);
+  }
+}
+function shuffled(values){
+  const out=[...values];for(let i=out.length-1;i>0;i--){const j=crypto.randomInt(i+1);[out[i],out[j]]=[out[j],out[i]];}return out;
+}
+function makeTeamDeck(room,limit){
+  const max=Number.isInteger(limit)&&limit>0?Math.min(100,limit):100;
+  const base=room.baseQuestions;
+  const approved=room.teamQuestions.enabled?teamEntries(room).filter(q=>q.status==='accepted'):[];
+  if(!approved.length)return {questions:base.slice(0,max),indexes:new Set()};
+  // Reserve space for approved team questions, then fill with the selected
+  // pack. Mix the resulting deck, avoiding duplicates and respecting the cap.
+  const selected=[],seen=new Set();
+  for(const q of shuffled(approved)){
+    const k=teamKey(q.text);if(seen.has(k)||selected.length>=max)continue;
+    seen.add(k);selected.push({text:q.text,team:true});
+  }
+  for(const text of base){
+    const k=teamKey(text);if(seen.has(k)||selected.length>=max)continue;
+    seen.add(k);selected.push({text,team:false});
+  }
+  const deck=shuffled(selected);
+  return {questions:deck.map(q=>q.text),indexes:new Set(deck.flatMap((q,i)=>q.team?[i]:[]))};
+}
 function selectRoomGame(room,game){
   if(room.game===game)return;
-  room.game=game;room.questions=[...GAMES[game].classiques];room.allTime={};
+  room.game=game;room.baseQuestions=[...GAMES[game].classiques];room.questions=[...room.baseQuestions];room.teamQuestionIndexes=new Set();room.allTime={};
   // Keep the remote locked until the desktop has loaded this game's settings.
   room.remoteUI={...room.remoteUI,canSelect:false,canStart:false};
 }
@@ -194,12 +251,12 @@ function createSouvenir(room) {
   const lastRank=top.at(-1)?.rank, omittedTies=rows.slice(5).filter(p=>p.rank===lastRank).length;
   return {...base,top,firstCount,omittedTies};
 }
-const {guessRevealPlan}=require('./public/reveal-sequence');
+const {guessRevealPlan,initialTenRating}=require('./public/reveal-sequence');
 function publicState(room, host = false) {
   const q = room.questions[room.index] || null;
   return {
     teamName: room.teamName, game: room.game, stage: room.stage, eligible: room.eligible.length, code: room.code, phase: room.phase, players: room.players.map(p => ({id:p.id, name:p.name, avatar:safeAvatar(p.avatar), connected:p.sockets.size>0})),
-    question: q, index: room.index, roundId:room.roundId, total: room.questions.length, duration:room.duration,
+    question: q, questionFromTeam:room.phase!=='lobby'&&room.teamQuestionIndexes.has(room.index), teamQuestionsEnabled:teamAvailable(room), index: room.index, roundId:room.roundId, total: room.questions.length, duration:room.duration,
     deadline: room.deadline, serverNow:Date.now(), revealDelay: room.phase==='reveal' ? Math.max(0,(room.revealAt||0)-Date.now()) : 0, voted: room.stage === 'estimate' ? room.guesses.size : room.votes.size, results: room.phase === 'reveal' && room.game === 'most' ? tally(room) : [], summary: room.phase === 'reveal' ? room.summary : null,
     ...(room.phase==='reveal'&&room.game==='guess'?{revealMotionRemaining:Math.max(0,(room.revealAt||0)+guessRevealPlan((room.summary?.yes||0)+(room.summary?.no||0)).duration-Date.now())}:{}),
     ...(room.phase==='finished'&&room.souvenir?{souvenir:room.souvenir}:{}),
@@ -223,6 +280,7 @@ function emit(room) {
   if (room.hostSocket) io.to(room.hostSocket).emit('host:state', publicState(room, true));
   if(room.remoteSocket) io.to(room.remoteSocket).emit('remote:ui',{...room.remoteUI, desktopConnected:!!room.hostSocket});
   for(const p of room.players) for(const sid of p.sockets) io.to(sid).emit('player:private',{index:room.index,roundId:room.roundId,stage:room.stage,eligible:room.eligible.includes(p.id),choice:(room.stage==='estimate'?room.guesses:room.votes).get(p.id)??null,draft:room.drafts?.get(p.id)??null,points:room.allTime[p.id]||0,...(room.game==='guess'&&room.phase==='reveal'?{roundPoints:guessRoundPoints(room.guesses.get(p.id),room.summary.yes,room.summary.yes+room.summary.no)}:{})});
+  emitTeamQuestions(room);
 }
 function respond(ack, result) { if (typeof ack === 'function') ack(result); }
 function validateHost(socket) {
@@ -306,7 +364,7 @@ io.on('connection', socket => {
     if(previous)closeRoom(previous);
     if(rooms.size>=9000)return respond(ack,{ok:false,error:'Toutes les salles sont occupées. Réessaie plus tard.'});
     const code=codeGen(); const token=randomToken();
-    const room={code,token,teamName:"La team du soir !",hostSocket:socket.id,remoteSocket:null,remoteToken:null,pairKey:null,pairExpires:0,remoteUI:{},players:[],phase:'lobby',game:'most',stage:'vote',eligible:[],guesses:new Map(),summary:null,tenHistory:[],questions:[...DEFAULT_QUESTIONS],index:-1,roundId:null,duration:20,deadline:null,votes:new Map(),drafts:new Map(),allTime:{},timer:null,expireTimer:null};
+    const room={code,token,teamName:"La team du soir !",hostSocket:socket.id,remoteSocket:null,remoteToken:null,pairKey:null,pairExpires:0,remoteUI:{},players:[],phase:'lobby',game:'most',stage:'vote',eligible:[],guesses:new Map(),summary:null,tenHistory:[],questions:[...DEFAULT_QUESTIONS],baseQuestions:[...DEFAULT_QUESTIONS],teamQuestions:{enabled:false,byGame:{most:[],ten:[],guess:[]}},teamQuestionIndexes:new Set(),index:-1,roundId:null,duration:20,deadline:null,votes:new Map(),drafts:new Map(),allTime:{},timer:null,expireTimer:null};
     rooms.set(code,room); socket.data.room=code; socket.data.role='host'; socket.join('room:'+code);
     respond(ack,{ok:true,code,token}); emit(room);
   });
@@ -410,6 +468,39 @@ io.on('connection', socket => {
     delete room.allTime[p.id];
     respond(ack,{ok:true});emit(room);
   });
+  on('team:toggle',(data={},ack)=>{
+    const room=teamModeratorRoom(socket);
+    if(!room||room.phase!=='lobby'||data.game!==room.game||typeof data.enabled!=='boolean')return respond(ack,{ok:false,error:'Option indisponible.'});
+    room.teamQuestions.enabled=data.enabled;respond(ack,{ok:true});emit(room);
+  });
+  on('team:submit',(data={},ack)=>{
+    const room=rooms.get(socket.data.room);
+    if(!room||socket.data.role!=='player'||!teamAvailable(room)||data.game!==room.game)return respond(ack,{ok:false,error:'Les propositions sont fermées pour ce jeu.'});
+    const author=room.players.find(p=>p.id===socket.data.playerId&&p.sockets.has(socket.id));
+    if(!author)return respond(ack,{ok:false,error:'Joueur inconnu.'});
+    const entries=teamEntries(room);
+    if(entries.filter(q=>q.author===author.id).length>=TEAM_LIMIT||entries.length>=TEAM_MAX)return respond(ack,{ok:false,error:'Limite de propositions atteinte.'});
+    const text=teamQuestionText(room.game,data);
+    if(!text)return respond(ack,{ok:false,error:'Vérifie le format et la longueur de ta question.'});
+    if(entries.some(q=>teamKey(q.text)===teamKey(text)))return respond(ack,{ok:false,error:'Cette question a déjà été proposée.'});
+    entries.push({id:randomToken().slice(0,20),author:author.id,text,status:'pending',revision:0});
+    respond(ack,{ok:true});emitTeamQuestions(room);
+  });
+  on('team:review',(data={},ack)=>{
+    const room=teamModeratorRoom(socket);
+    if(!room||room.phase!=='lobby'||data.game!==room.game)return respond(ack,{ok:false,error:'Gestion indisponible.'});
+    const entries=teamEntries(room),q=entries.find(x=>x.id===data.id);
+    if(!q||q.revision!==data.revision||q.status==='rejected')return respond(ack,{ok:false,error:'Cette proposition a changé. Vérifie la liste.'});
+    if(data.action==='edit'){
+      const text=teamQuestionText(room.game,data,true);
+      if(!text)return respond(ack,{ok:false,error:'Vérifie le format et la longueur de la question.'});
+      if(entries.some(other=>other!==q&&teamKey(other.text)===teamKey(text)))return respond(ack,{ok:false,error:'Cette question existe déjà.'});
+      q.text=text;
+    }else if(data.action==='accept'&&q.status==='pending'){q.status='accepted';}
+    else if(data.action==='reject'){q.status='rejected';}
+    else return respond(ack,{ok:false,error:'Action indisponible.'});
+    q.revision++;respond(ack,{ok:true});emitTeamQuestions(room);
+  });
   on('player:vote',(data={},ack)=>{
     const room=rooms.get(socket.data.room);
     if (!room || socket.data.role!=='player' || room.phase!=='voting' || Date.now()>=room.deadline) return respond(ack,{ok:false,error:'Le vote est fermé.'});
@@ -450,8 +541,8 @@ io.on('connection', socket => {
     if (data.questions!==undefined) {
       if(typeof data.questions!=='string')return respond(ack,{ok:false,error:'Questions invalides.'});
       const questions=data.questions.split('\n').map(x=>clean(x,180)).filter(Boolean).slice(0,100);
-      if (!questions.length) return respond(ack,{ok:false,error:'Ajoute au moins une question.'});
-      room.questions=questions;
+      if (!questions.length&&!teamAvailable(room)) return respond(ack,{ok:false,error:'Ajoute au moins une question.'});
+      room.baseQuestions=questions;room.questions=[...questions];room.teamQuestionIndexes=new Set();
     }
     if (data.duration!==undefined) room.duration=Math.max(5,Math.min(90,Number(data.duration)||20));
     respond(ack,{ok:true});emit(room);
@@ -460,6 +551,9 @@ io.on('connection', socket => {
     const room=validateHost(socket);
     if (!room || room.phase!=='lobby'||(data.game!==undefined&&data.game!==room.game)) return respond(ack,{ok:false,error:'Impossible de démarrer.'});
     if (room.players.filter(p=>p.sockets.size>0).length<2) return respond(ack,{ok:false,error:'Il faut au moins 2 joueurs.'});
+    const deck=makeTeamDeck(room,data.roundLimit);
+    if(!deck.questions.length)return respond(ack,{ok:false,error:'Ajoute au moins une question ou valide une proposition.'});
+    room.questions=deck.questions;room.teamQuestionIndexes=deck.indexes;
     room.tenHistory=[];room.souvenir=null;respond(ack,{ok:true});launchQuestion(room,0);
   });
   on('host:reveal',(data={},ack)=>{
@@ -477,7 +571,7 @@ io.on('connection', socket => {
   on('host:reset',(_data,ack)=>{
     const room=validateHost(socket);
     if (!room) return respond(ack,{ok:false,error:'Salle introuvable.'});
-    clearClock(room);room.phase='lobby';room.index=-1;room.roundId=null;room.stage='vote';room.votes.clear();room.guesses.clear();room.drafts.clear();room.summary=null;room.eligible=[];room.deadline=null;room.allTime={};room.tenHistory=[];room.souvenir=null;
+    clearClock(room);room.phase='lobby';room.questions=[...room.baseQuestions];room.teamQuestionIndexes=new Set();room.index=-1;room.roundId=null;room.stage='vote';room.votes.clear();room.guesses.clear();room.drafts.clear();room.summary=null;room.eligible=[];room.deadline=null;room.allTime={};room.tenHistory=[];room.souvenir=null;
     respond(ack,{ok:true});emit(room);
   });
   socket.on('disconnect',()=>{
