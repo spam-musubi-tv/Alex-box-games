@@ -1,0 +1,177 @@
+body.remote-controller .phone {
+ display:flex; flex-direction:column; max-width:520px; min-height:100vh;min-height:100dvh;
+ padding:clamp(9px,2vh,17px) 15px calc(var(--remote-dock-height,90px) + 22px);box-sizing:border-box;
+}
+body.remote-controller .phone > .brand.afterhours-brand{
+ flex:none;font-size:clamp(29px,8.2vw,33px);padding:2px 0 11px;margin:0 0 9px;
+}
+body.remote-controller #remotePanel{background:none;border:0;box-shadow:none;padding:0;margin:0;display:flex;flex-direction:column;flex:1;color:var(--cream)}
+body.remote-controller #remotePanel.hidden{display:none!important}
+body.remote-controller .remote-heading{display:flex;align-items:center;justify-content:space-between;font:italic 700 1.24rem/1 var(--display);text-transform:uppercase;letter-spacing:0;border-bottom:1px solid var(--dark-line);padding:10px 0 12px}
+body.remote-controller #remoteStatus{font-family:inherit;font-style:normal;font-weight:600;line-height:1.1;color:var(--dark-muted);margin:0;white-space:nowrap;letter-spacing:0;font-size:12px}
+body.remote-controller #remoteButtons{display:flex;flex-direction:column;flex:1;gap:0;min-width:0}
+body.remote-controller .remote-content{display:flex;flex-direction:column;gap:16px;justify-content:center;flex:1;min-width:0;padding:16px 0 8px}
+body.remote-controller #remotePanel .remote-game-picker{display:grid;grid-template-columns:1fr;gap:10px;margin:0;padding:0;border:0;flex:none}
+body.remote-controller #remotePanel .remote-game-label{
+ color:var(--cream);font:400 2.25rem/.95 var(--poster);margin:0 0 5px;letter-spacing:-.01em
+}
+body.remote-controller #remotePanel .remote-game-option{
+ display:grid;grid-template-columns:48px minmax(0,1fr);align-items:center;gap:12px;
+ min-height:66px;background:#28241f;color:var(--cream);border:1px solid var(--dark-line);box-shadow:2px 3px 0 #11100e;padding:9px 13px;
+}
+body.remote-controller #remotePanel .remote-game-option::after{display:none}
+body.remote-controller #remotePanel .remote-game-option.active{background:var(--lime);color:var(--ink);outline:0;border-color:var(--lime);box-shadow:3px 4px 0 var(--red)}
+body.remote-controller #remotePanel .remote-game-option:not(.active){filter:none;background:#28241f;color:var(--cream)}
+body.remote-controller #remotePanel .remote-game-option strong{font-size:clamp(20px,5.6vw,25px)}
+body.remote-controller #remotePanel .remote-game-option svg{height:42px;padding:4px}
+body.remote-controller #remotePanel .remote-game-option[data-game="most"] svg{background:var(--red)}
+body.remote-controller #remotePanel .remote-game-option[data-game="ten"] svg{background:var(--cream)}
+body.remote-controller #remotePanel .remote-game-option[data-game="guess"] svg{background:var(--lime)}
+body.remote-controller #remotePanel .team-remote-option{
+ color:var(--cream);background:transparent;border:1px solid var(--dark-line);margin:0;padding:11px 12px;flex:none;
+}
+body.remote-controller #remotePanel .team-option-toggle input{border-color:var(--cream)}
+body.remote-controller #remotePanel .team-option-toggle input:checked{border-color:var(--lime)}
+body.remote-controller #remotePanel .team-option-actions{border-color:var(--dark-line)}
+body.remote-controller #remotePanel .team-option-count{color:var(--lime)}
+body.remote-controller #remotePanel .team-remote-option .team-manage{border-color:var(--cream);color:var(--cream)}
+body.remote-controller .remote-join-link{font-size:14px;font-weight:700;line-height:1.2;color:var(--dark-muted);text-align:center;background:none;border:0;text-decoration:underline;text-underline-offset:4px;padding:12px}
+body.remote-controller .remote-game-title{display:flex;align-items:center;justify-content:center;gap:9px;font:italic 700 1.35rem/1 var(--display);text-transform:uppercase}
+body.remote-controller .remote-game-title svg{width:37px;height:34px}
+body.remote-controller .remote-pack-title{font:400 2.75rem/.95 var(--poster);text-transform:uppercase;text-align:center;margin:12px 0}
+body.remote-controller .remote-packs{gap:12px}
+body.remote-controller .pack-card{min-height:94px;padding:12px;box-shadow:2px 3px 0 #9f8c72}
+body.remote-controller .pack-card[aria-pressed=true]{box-shadow:3px 4px 0 var(--red)}
+body.remote-controller .pack-card strong{font-size:1.55rem}
+body.remote-controller .remote-round{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;min-height:0;flex:1}
+body.remote-controller .remote-round .eyebrow{display:flex;align-items:center;gap:9px;color:var(--cream);font-size:12px}
+body.remote-controller .remote-question{font:700 clamp(1.7rem,8vw,2.1rem)/1.05 var(--display);text-wrap:balance;margin:0 0 4px;color:var(--cream)}
+body.remote-controller .remote-round .mobile-timer{font-size:3.3rem}
+body.remote-controller .remote-vote-progress{display:grid;gap:11px;width:100%;margin:12px 0 0}
+body.remote-controller .remote-vote-progress .count{display:flex;align-items:baseline;justify-content:center;gap:8px;color:var(--cream);font-size:14px}
+body.remote-controller .remote-vote-progress .count strong{font:400 3.5rem/1 var(--poster);color:var(--lime)}
+body.remote-controller .remote-vote-progress .segments{display:grid;grid-template-columns:repeat(var(--remote-segments,8),minmax(0,1fr));gap:4px}
+body.remote-controller .remote-vote-progress .segments i{height:12px;background:#50483c}
+body.remote-controller .remote-vote-progress .segments i.on{background:var(--lime)}
+body.remote-controller .remote-reveal-word{font:400 3.7rem/.95 var(--poster);text-transform:uppercase;margin:12px 0}
+body.remote-controller .remote-reveal-value{background:var(--game);color:var(--game-fg);font:400 4.3rem/.95 var(--poster);padding:13px 15px 8px;box-shadow:4px 4px 0 var(--cream);margin:12px auto}
+body.remote-controller .remote-dock{
+ position:fixed;bottom:0;left:50%;transform:translateX(-50%);z-index:20;width:min(100%,520px);box-sizing:border-box;
+ background:var(--ink);padding:12px 15px calc(17px + env(safe-area-inset-bottom));border-top:1px solid var(--dark-line);
+}
+body.remote-controller .remote-dock-row{display:grid;grid-template-columns:minmax(0,1fr) 55px 55px;gap:8px;align-items:stretch}
+body.remote-controller .remote-dock-row button{border-radius:0;min-width:0;min-height:60px;margin:0}
+body.remote-controller .remote-dock-row .remote-main-action{
+ background:var(--red);color:var(--ink);border:1px solid var(--red);box-shadow:3px 3px 0 #0f0e0c;
+ font:italic 700 clamp(1.22rem,5.6vw,1.58rem)/1 var(--display);text-transform:uppercase;padding:7px 10px;
+}
+body.remote-controller .remote-dock-row .remote-main-action:disabled{background:transparent;color:var(--dark-muted);border:1px solid var(--dark-line);box-shadow:none;opacity:1}
+body.remote-controller .remote-dock-row .remote-utility{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:transparent;color:var(--cream);border:1px solid var(--dark-line);box-shadow:none;padding:4px;font-size:10px;font-weight:700;line-height:1}
+body.remote-controller .remote-dock-row .remote-utility svg{width:21px;height:21px}
+body.remote-controller .remote-dock-row .remote-utility:disabled{opacity:.35}
+body.remote-controller .remote-dock-label{font:italic 700 13px/1 var(--display);letter-spacing:.04em;text-transform:uppercase;color:var(--dark-muted);margin:0 0 9px;display:none}
+body.remote-controller.remote-dual .remote-dock-label{display:block;color:var(--red)}
+body.remote-controller.remote-dual:not(.remote-lobby) #remotePanel{display:none!important}
+body.remote-controller.remote-dual .phone:has(> #vote:not(.hidden)){padding-bottom:calc(var(--remote-dock-height,115px) + 22px)}
+body.remote-controller.remote-dual #vote > .center{min-height:clamp(156px,22vh,185px);padding-top:7px}
+body.remote-controller.remote-dual #vote #choices{margin-top:clamp(15px,3.8vh,34px)}
+body.remote-controller.remote-dual #vote .ten-score{min-height:clamp(88px,11vh,103px)}
+body.remote-controller.remote-dual #vote .ten-selector{gap:clamp(8px,1.4vh,12px)}
+body.remote-controller.remote-dual #vote #tenConfirm{margin-top:4px;min-height:48px}
+body.remote-controller.remote-dual .remote-dock-row .remote-main-action{background:var(--red)}
+@media(max-height:680px){
+ body.remote-controller .phone{padding-top:9px}
+ body.remote-controller #remotePanel .remote-game-option{min-height:53px;padding:5px 10px}
+ body.remote-controller .remote-content{gap:11px;padding-top:12px}
+ body.remote-controller .remote-question{font-size:1.75rem}
+ body.remote-controller .remote-round{gap:10px}
+ body.remote-controller .remote-dock{padding-bottom:10px}
+ body.remote-controller .remote-dock-row button{min-height:54px}
+ body.remote-controller.remote-dual .phone:has(> #vote:not(.hidden)){padding-bottom:calc(var(--remote-dock-height,115px) + 22px)}
+ body.remote-controller.remote-dual #vote > .center{min-height:130px;padding-top:4px}
+ body.remote-controller.remote-dual #vote #mobileQuestion{margin:8px 0 5px}
+ body.remote-controller.remote-dual #vote #choices{margin-top:8px}
+ body.remote-controller.remote-dual #vote .ten-score{min-height:77px}
+ body.remote-controller.remote-dual #vote .ten-score output{font-size:4rem}
+ body.remote-controller.remote-dual #vote .ten-selector{gap:7px}
+ body.remote-controller.remote-dual #vote #tenConfirm{min-height:48px;padding:8px 10px}
+}
+
+/* One screen, but a physically distinct fixed controller below the player. */
+body.remote-controller.remote-dual .remote-dock{
+ background:#302b25;border-top:3px solid var(--red);
+ padding:12px 15px calc(17px + env(safe-area-inset-bottom));box-shadow:0 -4px 0 #11100e55;
+}
+body.remote-controller.remote-dual .remote-dock-label{
+ color:var(--cream);font:italic 700 16px/1 var(--display);letter-spacing:.025em;margin:0 0 11px;
+}
+body.remote-controller.remote-dual .remote-dock-row .remote-main-action{box-shadow:3px 3px 0 #171410}
+body.remote-controller.remote-dual .remote-dock-row .remote-utility{border:1px solid #a89c87;color:var(--cream)}
+body.remote-controller.remote-dual .phone:has(> #vote:not(.hidden)){padding-bottom:calc(var(--remote-dock-height,115px) + 22px)}
+body.remote-controller.remote-dual #vote #choices.confession-cards{margin-top:clamp(16px,3.8vh,34px)}
+body.remote-controller.remote-dual #vote .guess-card-selector{gap:clamp(9px,1.3vh,12px)}
+body.remote-controller.remote-dual #vote .guess-card-controls{margin-bottom:clamp(7px,1.8vh,15px)}
+body.remote-controller.remote-dual #vote #guessConfirm{min-height:48px;margin-top:3px}
+body.remote-controller.remote-dual #vote #votedMessage:not([hidden]),body.remote-controller.remote-dual #vote #votedMessage[hidden]{margin-top:19px!important}
+body.remote-controller.remote-dual #vote #votedMessage[hidden]{display:table!important;visibility:hidden}
+body.remote-controller.remote-dual #vote:has(:is(#tenRange,#guessRange)) #votedMessage[hidden]{display:none!important}
+body.remote-controller.remote-dual .phone:has(> #results:not(.hidden)){padding-bottom:calc(var(--remote-dock-height,115px) + 22px)}
+@media(max-height:680px){
+ body.remote-controller.remote-dual .remote-dock{padding:9px 15px 10px}
+ body.remote-controller.remote-dual .remote-dock-label{font-size:14px;margin-bottom:8px}
+ body.remote-controller.remote-dual .phone:has(> #vote:not(.hidden)){padding-bottom:calc(var(--remote-dock-height,115px) + 22px)}
+ body.remote-controller.remote-dual #vote #choices.confession-cards{margin-top:10px}
+ body.remote-controller.remote-dual #vote .guess-estimation-card{width:103px}
+ body.remote-controller.remote-dual #vote .guess-card-controls{margin:0 0 5px}
+ body.remote-controller.remote-dual #vote .guess-card-selector{gap:6px}
+ body.remote-controller.remote-dual #vote #guessConfirm{min-height:48px;padding:8px 10px}
+}
+
+/* Keep controls mounted and independently usable; the bottom bar never covers
+   the last voting control, even on a short screen or with a long question. */
+body.remote-controller.remote-ready .phone{
+ padding-bottom:calc(var(--remote-dock-height,115px) + 18px);overflow:visible;
+}
+body.remote-controller .remote-dock[hidden]{display:none!important}
+body.remote-controller .remote-dock-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+body.remote-controller .remote-dock-head:has(#remoteDockStatus:empty):not(:has(.remote-dock-label:not([hidden]))){display:none}
+body.remote-controller:not(.remote-dual) .remote-dock-head:has(#remoteDockStatus:empty){display:none}
+body.remote-controller #remoteDockStatus{color:var(--cream);font-size:11px;line-height:1.2;text-align:right;overflow-wrap:anywhere;max-width:75%;margin-bottom:8px}
+body.remote-controller #remoteDockStatus:empty{display:none}
+body.remote-controller #remoteOnly{flex:none;padding:0 0 8px;text-align:center;min-height:1px}
+body.remote-controller #remoteJoin{font-size:14px;font-weight:600;line-height:1.2;text-decoration:underline;text-underline-offset:4px;padding:12px 10px;border:0;background:transparent;color:var(--dark-muted);box-shadow:none}
+body.remote-controller #remoteJoin[hidden],body.remote-controller #remoteSouvenirBtn[hidden]{display:none!important}
+body.remote-controller.remote-choosing .phone{padding-bottom:32px}
+body.remote-controller.remote-choosing #remotePanel{flex:none}
+body.remote-controller.remote-choosing #remoteButtons{display:none}
+body.remote-controller.remote-dual.remote-lobby #remotePanel{flex:none}
+body.remote-controller.remote-dual.remote-lobby #waiting:not(.hidden){flex:none;gap:14px;padding-top:22px;border-top:1px solid var(--dark-line);margin-top:16px}
+body.remote-controller.remote-dual.remote-lobby #waiting .waiting-title{font-size:clamp(2rem,10vw,3rem)}
+body.remote-controller.remote-dual.remote-lobby #waiting .waiting-avatar{width:85px;height:85px}
+body.remote-controller.remote-dual.remote-lobby #waiting .waiting-pass-name{font-size:clamp(2.5rem,15vw,4rem)}
+body.remote-controller .remote-reveal-value{max-width:100%;overflow-wrap:anywhere;text-wrap:balance;font-size:clamp(2.3rem,12vw,4.3rem)}
+body.remote-controller .remote-content{min-width:0}
+body.remote-controller .remote-round .eyebrow svg{width:32px;height:28px;background:var(--game);padding:2px}
+body.remote-controller .remote-round .remote-game-title svg{background:var(--game);padding:2px}
+body.remote-controller .remote-game-title{line-height:1.15;text-wrap:balance}
+body.remote-controller .remote-game-picker .remote-game-option:active,body.remote-controller .remote-dock-row .btn:active:not(:disabled),body.remote-controller .remote-packs .pack-card:active:not(:disabled){transform:translateY(3px) scale(.98)!important;box-shadow:none!important}
+body.remote-controller .remote-dock-row .remote-main-action:focus-visible,body.remote-controller .remote-dock-row .remote-utility:focus-visible{outline:2px solid var(--cream);outline-offset:3px}
+body.remote-controller .remote-dock-row .remote-utility[aria-pressed=false] svg{opacity:.75}
+body.remote-controller.remote-dual #vote #choices:has(> :nth-child(9)){margin-top:12px}
+body.remote-controller.remote-dual #vote:has(#choices > :nth-child(9)) > .center{min-height:0;padding:5px 0 9px}
+body.remote-controller.remote-dual #vote #choices:has(> :nth-child(9)) .player-choice{min-height:52px}
+body.remote-controller.remote-dual #vote .player-choice-name{overflow-wrap:anywhere}
+body.remote-controller.remote-dual #finished:not(.hidden){min-height:0}
+@media(max-height:680px){
+ body.remote-controller.remote-dual #vote #choices .player-choice{min-height:48px}
+ body.remote-controller.remote-dual #vote #choices:has(> :nth-child(9)) .player-choice{min-height:52px}
+ body.remote-controller .remote-pack-title{font-size:2.2rem;margin:5px 0}
+ body.remote-controller .remote-packs .pack-card{min-height:76px;padding:8px}
+ body.remote-controller .remote-packs .pack-card strong{font-size:1.3rem}
+}
+@media(prefers-reduced-motion:reduce){
+ body.remote-controller .remote-dock-row .btn:active:not(:disabled),body.remote-controller .remote-game-picker .remote-game-option:active,body.remote-controller .remote-packs .pack-card:active:not(:disabled){transform:none!important;transition:none!important}
+}
+body.remote-controller.remote-ready .phone:has(> :is(#waiting,#vote,#results,#finished):not(.hidden)){
+ padding-bottom:calc(var(--remote-dock-height,115px) + 22px);
+}

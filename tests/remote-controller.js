@@ -1,0 +1,33 @@
+const assert=require('node:assert/strict');
+const {remoteCommandPlan,remoteScreenKey,remoteProgress,remoteVerdict,createRemoteMotion}=require('../public/remote-controller');
+const lobby={phase:'lobby',code:'1234',game:'guess',index:-1};
+assert.equal(remoteCommandPlan(lobby,{canStart:true},false).main.command,'intro');
+assert.equal(remoteCommandPlan(lobby,{intro:true,canStart:true},false).main.command,'confirm');
+assert.equal(remoteCommandPlan(lobby,{intro:true,canStart:false},false).main.disabled,true);
+assert.equal(remoteCommandPlan(lobby,{intro:true},false).back.command,'cancel');
+assert.equal(remoteCommandPlan(lobby,{},false).back.command,null);
+for(const game of ['most','ten','guess']){
+ const s={...lobby,game,phase:'voting',stage:game==='guess'?'answer':'vote',roundId:'r1',index:0,total:2};
+ assert.equal(remoteCommandPlan(s,{},false).main.command,'reveal');
+ assert.equal(remoteCommandPlan(s,{},false).main.label,game==='guess'?'Aux estimations':'Révéler les résultats');
+ assert.equal(remoteScreenKey(s,{},false,'solo'),remoteScreenKey({...s,voted:12,deadline:500}, {},false,'solo'));
+ assert.notEqual(remoteScreenKey(s,{},false,'solo'),remoteScreenKey({...s,roundId:'r2'}, {},false,'solo'));
+ assert.notEqual(remoteScreenKey(s,{},false,'solo'),remoteScreenKey(s,{},false,'dual'));
+ assert.equal(remoteCommandPlan({...s,phase:'reveal'}, {},false).main.disabled,true);
+ assert.equal(remoteCommandPlan({...s,phase:'reveal'}, {},true).main.label,'La suite !');
+ assert.equal(remoteCommandPlan({...s,phase:'reveal',index:1}, {},true).main.label,game==='ten'?'Terminer la partie':'Voir le classement');
+ assert.equal(remoteCommandPlan({...s,phase:'finished'}, {},true).main.command,'reset');
+ assert.equal(remoteVerdict(s),'');
+}
+assert.equal(remoteCommandPlan({...lobby,phase:'voting',stage:'estimate'}, {},true).main.label,'Révéler les résultats');
+assert.deepEqual(remoteProgress({eligible:8,voted:5}),{total:8,voted:5,segments:8,filled:5});
+assert.deepEqual(remoteProgress({eligible:30,voted:30}),{total:30,voted:30,segments:20,filled:20});
+assert.deepEqual(remoteProgress({eligible:0,voted:0}),{total:0,voted:0,segments:1,filled:0});
+assert.equal(remoteVerdict({phase:'reveal',game:'guess',summary:{yes:5,no:3}}),'5 OUI');
+assert.equal(remoteVerdict({phase:'reveal',game:'ten',summary:{average:6.5}}),'6,5 / 10');
+assert.equal(remoteVerdict({phase:'reveal',game:'most',results:[{name:'Alex',votes:2},{name:'Camille',votes:2}]}),'Alex & Camille');
+let calls=0;const el={animate(){calls++;return {cancel(){}};}};
+const m=createRemoteMotion();m.update('lobby',el,el);assert.equal(calls,0);
+m.update('vote',el,el);assert.equal(calls,2);m.update('vote',el,el);assert.equal(calls,2);
+m.cancel();m.update('reveal',el,el,false);assert.equal(calls,2);
+console.log('PASS: host controller actions, guarded reveal, stable snapshots, all three verdicts, zero/30-player progress, state-only animation');
