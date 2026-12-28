@@ -266,7 +266,7 @@ $('startBtn').onclick=()=>{
   startPending=false;
   if(!introAvailable()||$('gameIntro').open){publishRemote();return;}
   $('introIcon').setAttribute('href', '/art/game-icons.svg#game-icon-' + game);
-  const r=rules[game];$('introTitle').textContent=names[game];if(game==='ten')$('introTitle').innerHTML='LE DÉTAIL<br><span class="ten-intro-title">QUI TUE.</span>';$('introRules').textContent=r.text;$('introExample').textContent='Exemple : '+r.example;
+  const r=rules[game];$('introTitle').textContent=names[game];$('introRules').textContent=r.text;$('introExample').textContent='Exemple : '+r.example;
   if(teamDialog.open)closeTeamDialog();hostTeamModerator.close();
   $('gameIntro').dataset.game=game;renderIntroPacks();syncIntro();$('gameIntro').showModal();publishRemote();
  },true);
