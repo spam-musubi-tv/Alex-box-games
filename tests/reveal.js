@@ -120,3 +120,35 @@ for(const [cue,target] of [['paper',213],['opening',550]])for(const elapsed of [
  assert(Math.abs(elapsed+1000*(delay-offset)-target)<.001);
 }
 console.log('PASS: first-game entrance only, 550 ms paper strip, 213 ms tear onset, preserved opening cue after tear');
+
+// Sticker wall: no zero-vote candidates, no ranked layout, bounded sound
+// batches, shared timing for the TV and phone, including every possible tie.
+const {mostStickerOrder,mostRevealPlan}=require('../public/reveal-sequence');
+for(let n=0;n<=30;n++){
+ for(let tied=0;tied<=n;tied++){
+  const results=Array.from({length:30},(_,i)=>({id:String(i),name:'Joueur '+i,votes:i<n?(i<tied?2:1):0}));
+  const order=mostStickerOrder(results,'test-round'),plan=mostRevealPlan(results);
+  assert.equal(order.length,n);assert(order.every(r=>r.votes>0));
+  assert.deepEqual(order,mostStickerOrder([...results].reverse(),'test-round'));
+  assert.equal(plan.duration,verdictMotionDuration({game:'most',results}));
+  if(!n){assert.equal(plan.duration,0);continue;}
+  assert(plan.avatars.length<=4&&plan.scores.length<=6);
+  assert.equal(plan.avatars[0].from,0);assert.equal(plan.avatars.at(-1).to,n);
+  const max=Math.max(...order.map(r=>r.votes));
+  const others=order.filter(r=>r.votes<max).length;
+  assert.equal(plan.scores.at(-1)?.to??0,others);
+  assert(plan.hit>plan.avatars.at(-1).at);
+  if(others)assert(plan.hit>plan.scores.at(-1).at);
+  assert.equal(plan.buttonAt-plan.hit,250);
+  assert.equal(plan.duration-plan.buttonAt,110);
+  assert(plan.duration<=1670);
+ }
+}
+const mostGate=createRevealGate();
+mostGate.update({game:'most',phase:'reveal',code:'test',roundId:'m',stage:'vote',revealDelay:0,revealMotionRemaining:800},null,()=>{},1000);
+assert(!mostGate.ready,'reconnecting phone must wait for sticker reveal');
+mostGate.reset();
+mostGate.update({game:'most',phase:'reveal',code:'test',roundId:'m',stage:'vote',revealDelay:0,revealMotionRemaining:800},null,()=>{},0);
+assert(mostGate.ready,'reconnecting TV does not replay the verdict');
+mostGate.reset();
+console.log('PASS: most votes filtered, stable sticker order, up to 30 players, ties, capped audio bursts, one verdict and shared reconnect timing');

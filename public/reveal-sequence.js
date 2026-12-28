@@ -61,9 +61,36 @@
     }
     return cards;
   }
+  // Most: only positive vote counts, stable non-ranked wall, bounded sound batches.
+  function mostStickerOrder(results,roundKey){
+    const cards=(Array.isArray(results)?results:[]).filter(r=>Number.isInteger(r.votes)&&r.votes>0)
+      .sort((a,b)=>String(a.id).localeCompare(String(b.id)));
+    let seed=2166136261;
+    for(const c of String(roundKey??''))seed=Math.imul(seed^c.charCodeAt(0),16777619)>>>0;
+    for(let i=cards.length-1;i>0;i--){
+      seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+      const j=Math.floor(seed/4294967296*(i+1));[cards[i],cards[j]]=[cards[j],cards[i]];
+    }
+    return cards;
+  }
+  function mostRevealPlan(results){
+    const cards=(Array.isArray(results)?results:[]).filter(r=>Number.isInteger(r.votes)&&r.votes>0);
+    if(!cards.length)return {avatars:[],scores:[],hit:0,buttonAt:0,duration:0};
+    const max=Math.max(...cards.map(r=>r.votes));
+    const groups=(n,limit,first,step)=>{
+      const batch=Math.max(1,Math.ceil(n/limit)),out=[];
+      for(let from=0;from<n;from+=batch)out.push({from,to:Math.min(n,from+batch),at:first+out.length*step});
+      return out;
+    };
+    const avatars=groups(cards.length,4,80,90);
+    const scores=groups(cards.filter(r=>r.votes<max).length,6,440,115);
+    const hit=440+scores.length*115+180,buttonAt=hit+250;
+    return {avatars,scores,hit,buttonAt,duration:buttonAt+110};
+  }
   // Shared reveal timing: phones show the final answer just after the TV.
   function verdictMotionDuration(s){
     if(s?.game==='ten'&&Number.isFinite(s.summary?.average)&&initialTenRating(s.question)!==null)return 1200;
+    if(s?.game==='most')return mostRevealPlan(s.results).duration;
     if(s?.game==='guess'&&Number.isInteger(s.summary?.yes)&&Number.isInteger(s.summary?.no))return guessRevealPlan(s.summary.yes+s.summary.no).duration;
     return 0;
   }
@@ -85,7 +112,7 @@
         const done=()=>{if(key!==next)return;timer=null;ready=true;onReady?.();};
         // A phone reconnecting during the card animation still waits for
         // the authoritative finish time. Host reconnects remain static.
-        const remaining=extra>0&&s.game==='guess'&&Number.isFinite(s.revealMotionRemaining)
+        const remaining=extra>0&&['guess','most'].includes(s.game)&&Number.isFinite(s.revealMotionRemaining)
           ?Math.max(0,s.revealMotionRemaining)+(s.revealMotionRemaining>0?200:0)
           :delay>0?delay+Math.max(0,extra):0;
         if(!remaining)done();
@@ -237,9 +264,11 @@
   root.initialTenRating=initialTenRating;
   root.tenRatingAtTime=tenRatingAtTime;
   root.tenRevealCue=tenRevealCue;
+  root.mostStickerOrder=mostStickerOrder;
+  root.mostRevealPlan=mostRevealPlan;
   root.guessRevealPlan=guessRevealPlan;
   root.GUESS_TOTAL_STAMP_MS=GUESS_TOTAL_STAMP_MS;
   root.GUESS_NEXT_FADE_MS=GUESS_NEXT_FADE_MS;
   root.guessBallotOrder=guessBallotOrder;
-  if(typeof module!=='undefined'&&module.exports)module.exports={createRevealGate,keyOf,verdictMotionDuration,initialTenRating,tenRatingAtTime,tenRevealCue,guessRevealPlan,guessBallotOrder,createScreenMotion,stampConfirmation,createQuestionMotion,isQuestionEntrance,questionCueTiming,QUESTION_ENTRY_MS,QUESTION_IMPACT_MS,createGameEntryMotion,isGameEntry,gameEntryCueTiming,GAME_ENTRY_MS,GAME_TEAR_MS,GUESS_TOTAL_PAUSE_MS,GUESS_TOTAL_STAMP_MS,GUESS_NEXT_DELAY_MS,GUESS_NEXT_FADE_MS};
+  if(typeof module!=='undefined'&&module.exports)module.exports={createRevealGate,keyOf,verdictMotionDuration,initialTenRating,tenRatingAtTime,tenRevealCue,mostStickerOrder,mostRevealPlan,guessRevealPlan,guessBallotOrder,createScreenMotion,stampConfirmation,createQuestionMotion,isQuestionEntrance,questionCueTiming,QUESTION_ENTRY_MS,QUESTION_IMPACT_MS,createGameEntryMotion,isGameEntry,gameEntryCueTiming,GAME_ENTRY_MS,GAME_TEAR_MS,GUESS_TOTAL_PAUSE_MS,GUESS_TOTAL_STAMP_MS,GUESS_NEXT_DELAY_MS,GUESS_NEXT_FADE_MS};
 })(globalThis);
