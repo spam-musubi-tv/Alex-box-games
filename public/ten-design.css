@@ -52,11 +52,11 @@
 .host-page.game-fit[data-game="ten"] #reveal .ten-reveal-segments{position:relative}
 .host-page.game-fit[data-game="ten"] #reveal .ten-reveal-segments::after{content:"";position:absolute;left:var(--ten-position);top:-5px;bottom:-5px;width:2px;background:var(--cream);pointer-events:none}
 /* Intro / packs */
-#gameIntro[data-game="ten"]{background:var(--ink);color:var(--cream);background-image:radial-gradient(#f2e6d216 .65px,transparent .85px);background-size:5px 5px;text-align:left;border:1px solid var(--dark-line)}
-#gameIntro[data-game="ten"] .eyebrow,#gameIntro[data-game="ten"] .muted{color:var(--cream)}
+#gameIntro[data-game="ten"]{background:var(--cream);color:var(--ink);background-image:radial-gradient(#1d1b190d .55px,transparent .8px);background-size:5px 5px;text-align:left;border:1px solid var(--ink)}
+#gameIntro[data-game="ten"] .eyebrow,#gameIntro[data-game="ten"] .muted{color:var(--ink)}
 #gameIntro[data-game="ten"] .intro-icon{float:right;width:clamp(86px,19vw,165px);height:auto;margin:0 0 10px 14px;transform:rotate(-4deg);background:transparent}
 #gameIntro[data-game="ten"] #introTitle{font-size:clamp(3.2rem,7vw,5rem);line-height:.92;text-align:left;margin:12px 0 16px}
-.ten-intro-title{background:var(--cream);color:var(--ink);padding:.02em .18em .02em;display:inline-block}
+.ten-intro-title{background:var(--ink);color:var(--cream);padding:.02em .18em .02em;display:inline-block}
 #gameIntro[data-game="ten"] :is(#introRules,#introExample){text-align:left}
 #gameIntro[data-game="ten"] .pack-card{border-radius:0;box-shadow:none}
 #gameIntro[data-game="ten"] .pack-card[aria-pressed="true"]{background:var(--lime);color:var(--ink)}
@@ -155,12 +155,12 @@
 #gameIntro[data-game="ten"]{width:min(660px,calc(100% - 32px));position:fixed}
 #gameIntro[data-game="ten"] .intro-icon{position:absolute;right:clamp(22px,3vw,44px);top:22px;float:none;margin:0;width:54px;height:45px;padding:0;border:0;box-shadow:none}
 #gameIntro[data-game="ten"] .ten-intro-art{display:grid;place-items:center;position:absolute;right:43px;top:74px;width:max-content;height:auto;pointer-events:none}
-.ten-intro-art span{font:400 clamp(95px,17vh,145px)/.85 var(--poster);color:var(--cream)}
+.ten-intro-art span{font:400 clamp(95px,17vh,145px)/.85 var(--poster);color:var(--ink)}
 .ten-intro-art i{position:absolute;left:-15%;width:130%;height:7px;top:50%;background:var(--red);transform:translateY(-50%) skewY(-32deg)}
 #gameIntro[data-game="ten"] #introTitle{font-size:clamp(3rem,7.5vh,4.7rem);padding-right:145px}
-#gameIntro[data-game="ten"] .pack-card{border:1px solid var(--dark-line);padding:10px;background:transparent;color:var(--cream)}
+#gameIntro[data-game="ten"] .pack-card{border:1px solid var(--ink);padding:10px;background:transparent;color:var(--ink)}
 #gameIntro[data-game="ten"] .pack-card em{background:transparent;color:inherit;padding:0}
-#gameIntro[data-game="ten"] .game-example{background:none;border:0;padding:0;color:var(--cream);font:italic 700 17px/1.2 var(--display)}
+#gameIntro[data-game="ten"] .game-example{background:none;border:0;padding:0;color:var(--ink);font:italic 700 17px/1.2 var(--display)}
 .host-page #finished.final-ten-recap #finalGameName{color:var(--cream)}
 .player-page .ten-phone-verdict .ten-scale{font-family:"DM Sans",system-ui,sans-serif;font-weight:400;font-size:11px;text-transform:none;text-align:left}
 .player-page .ten-phone-verdict .ten-scale span:last-child{text-align:right}
@@ -174,12 +174,40 @@
  #gameIntro[data-game="ten"] #introTitle{font-size:clamp(2.4rem,9vw,4rem);padding-right:100px}
 }
 
-/* On this dark intro, secondary control and team summary remain readable. */
-#gameIntro[data-game="ten"] :is(#introRules,.intro-packs h3,.team-intro-summary){color:var(--cream)}
-#gameIntro[data-game="ten"] .btn.secondary{background:transparent;color:var(--cream);border:1px solid var(--cream);box-shadow:none}
-#gameIntro[data-game="ten"] .btn.secondary:hover:not(:disabled){background:var(--cream);color:var(--ink)}
-#gameIntro[data-game="ten"] .btn.primary{border-color:var(--lime);box-shadow:3px 3px 0 var(--red)}
+/* Cream introduction, consistent with the two other game cards. */
+#gameIntro[data-game="ten"] :is(#introRules,.intro-packs h3,.team-intro-summary){color:var(--ink)}
+#gameIntro[data-game="ten"] .btn.secondary{background:transparent;color:var(--ink);border:1px solid var(--ink);box-shadow:2px 2px 0 var(--ink)}
+#gameIntro[data-game="ten"] .btn.secondary:hover:not(:disabled){background:var(--ink);color:var(--cream)}
+#gameIntro[data-game="ten"] .btn.primary{border-color:var(--ink);box-shadow:3px 3px 0 var(--ink)}
 @media(max-height:700px){
  .player-page[data-game="ten"].game-fit #vote .round-heading{min-height:53px;padding-right:65px}
  .player-page[data-game="ten"].game-fit #vote #mobileTimer{width:51px;height:51px;font-size:36px}
+}
+
+/* TV only: use the screen's horizontal space and separate the visual beats.
+   Keep the same centred hierarchy and the existing compact handset layout. */
+@media(min-width:701px){
+ .host-page.game-fit[data-game="ten"] #voting:not(.hidden):has(.ten-poster-question){
+  max-width:1370px;row-gap:clamp(7px,1.35vh,16px);
+ }
+ .host-page.game-fit[data-game="ten"] #voting > .question-title.ten-poster-question{
+  width:min(1280px,96%);max-width:1280px;
+  grid-template-columns:minmax(0,.32fr) minmax(0,.68fr);
+  gap:clamp(28px,5.2vw,98px);
+  padding:clamp(10px,2vh,26px) clamp(18px,3vw,44px);
+  margin:0 auto clamp(12px,2.4vh,30px);
+ }
+ .host-page.game-fit[data-game="ten"] #voting .ten-poster-question .ten-prefix{align-self:center}
+ .host-page.game-fit[data-game="ten"] #voting:has(.ten-poster-question) > .round-heading{
+  margin:0 0 clamp(12px,2.4vh,28px);
+ }
+ .host-page.game-fit[data-game="ten"] #voting:has(.ten-poster-question) > .timer{
+  margin:0 0 clamp(7px,1.6vh,20px);
+ }
+ .host-page.game-fit[data-game="ten"] #voting:has(.ten-poster-question) > .vote-count{
+  margin:0 0 2px;
+ }
+ .host-page.game-fit[data-game="ten"] #voting:has(.ten-poster-question) > .control-row{
+  margin:clamp(10px,2vh,24px) 0 0;
+ }
 }
