@@ -85,6 +85,54 @@ function refreshChoiceSelection(){
   button.classList.toggle('selected',selected);button.setAttribute('aria-pressed',String(selected));button.disabled=!eligibleForRound;
  }
 }
+// Les Aveux : two private answer cards, with a server-confirmed flip.
+let confessionPending=false;
+function refreshConfessionCards({animate=false}={}){
+ const root=$('choices');
+ if(!root.classList.contains('confession-cards'))return;
+ for(const card of root.children){
+  const selected=eligibleForRound&&choiceId===card.dataset.id;
+  const inner=card.querySelector('.guess-estimation-inner');
+  if(inner.classList.contains('is-flipped')!==selected){
+   inner.classList.toggle('animate-flip',animate);
+   inner.classList.toggle('is-flipped',selected);
+  }
+  card.setAttribute('aria-pressed',String(selected));
+  card.classList.toggle('is-other',choiceId!==null&&!selected);
+  card.disabled=!eligibleForRound||confessionPending;
+ }
+}
+function renderConfession(s,key){
+ const root=$('choices');
+ if(!root.querySelector('.confession-card')){
+  const brand=document.querySelector('.phone > .brand');
+  for(const [id,label] of [['yes','Oui'],['no','Non']]){
+   const card=document.createElement('button');
+   card.type='button';card.className='confession-card '+id;card.dataset.id=id;
+   card.setAttribute('aria-label',label);card.setAttribute('aria-pressed','false');
+   card.innerHTML='<span class="guess-estimation-inner"><span class="guess-estimation-side guess-estimation-front" aria-hidden="true">'+label.toUpperCase()+'</span><span class="guess-estimation-side guess-estimation-back" aria-hidden="true"></span></span>';
+   card.querySelector('.guess-estimation-back').append(brand.cloneNode(true));
+   root.append(card);
+  }
+ }
+ for(const card of root.children)card.onclick=()=>{
+  const id=card.dataset.id;
+  if(confessionPending||!eligibleForRound||!socket.connected||rejoining||choiceId===id)return;
+  confessionPending=true;refreshConfessionCards();
+  socket.timeout(5000).emit('player:vote',{targetId:id,stage:s.stage,index:s.index,roundId:s.roundId},(err,reply)=>{
+   if(questionIndex!==key||state?.phase!=='voting'||state.roundId!==s.roundId||state.stage!==s.stage)return;
+   confessionPending=false;
+   if(reply?.ok){choiceId=id;refreshConfessionCards({animate:true});refreshVoteMessage();stampAcceptedVote($('votedMessage'),key,id);}
+   else{refreshConfessionCards();error(reply?.error||'Connexion interrompue. Réessaie.');}
+  });
+ };
+ refreshConfessionCards();
+}
+function updateChoicePrompt(s){
+ const confession=s.game==='guess'&&s.stage==='answer',prompt=$('choicePrompt');
+ prompt.parentElement.hidden=confession&&eligibleForRound;
+ prompt.textContent=!eligibleForRound?'Tu pourras voter à la prochaine manche.':s.game==='most'?'Choisis une personne':s.game==='ten'?'C’est combien maintenant ?':confession?'':'Combien ont répondu OUI, toi compris ?';
+}
 function stampAcceptedVote(element,key,choice){
  if(!element||state?.phase!=='voting'||questionIndex!==key||choiceId!==choice)return;
  const token=JSON.stringify([state.code,key,choice]);
@@ -95,7 +143,7 @@ $('votedMessage').setAttribute('role','status');
 function refreshVoteMessage(){
  const slider=state?.game==='ten'||(state?.game==='guess'&&state.stage==='estimate');
  const message=$('votedMessage');
- const text=!slider&&choiceId!==null?'Vote enregistré':'';
+ const text=!slider&&choiceId!==null?(state?.game==='guess'?'Réponse enregistrée':'Vote enregistré'):'';
  if(message.textContent!==text)message.textContent=text;
  message.hidden=slider||choiceId===null;
 }
@@ -240,7 +288,7 @@ function resumePlayer(){
  }else{rejoining=false;syncConnection();}
 }
 socket.on('connect',()=>{rejoining=true;syncConnection();connectRemote(resumePlayer);});
-socket.on('disconnect',()=>{joining=false;rejoining=false;tenPending=false;guessPending=false;tenEdited=false;guessEdited=false;syncConnection();});
+socket.on('disconnect',()=>{joining=false;rejoining=false;tenPending=false;guessPending=false;confessionPending=false;tenEdited=false;guessEdited=false;syncConnection();});
 syncConnection('Connexion au jeu…');
 let clockOffset=0;
 function tick(){if(state?.phase==='voting')$('mobileTimer').textContent=Math.max(0,Math.ceil((state.deadline-Date.now()-clockOffset)/1000))}setInterval(tick,250);
@@ -275,10 +323,13 @@ socket.on('room:state',s=>{
  }else if(s.phase==='voting'){
   show('vote');$('mobileIndex').textContent=`QUESTION ${s.index+1} / ${s.total}`;$('mobileQuestion').textContent=s.question;
   const key=s.roundId+':'+s.stage;
-  if(questionIndex!==key){window.scrollTo(0,0);lastStampedVote=null;choiceListSignature=null;choiceId=null;questionIndex=key;eligibleForRound=true;tenDraft=10;tenEdited=false;tenPending=false;guessDraft=Math.floor(s.eligible/2);guessEdited=false;guessPending=false;$("choices").innerHTML="";}
-  $('choicePrompt').textContent=s.game==='most'?'Choisis une personne':s.game==='ten'?'C’est combien maintenant ?':s.stage==='answer'?'Est-ce ton cas ? (réponse privée)':'Combien ont répondu OUI, toi compris ?';
+  if(questionIndex!==key){window.scrollTo(0,0);lastStampedVote=null;choiceListSignature=null;choiceId=null;questionIndex=key;eligibleForRound=true;tenDraft=10;tenEdited=false;tenPending=false;guessDraft=Math.floor(s.eligible/2);guessEdited=false;guessPending=false;confessionPending=false;$("choices").innerHTML="";}
+  const confession=s.game==='guess'&&s.stage==='answer';
+  $('vote').classList.toggle('is-confession',confession);
+  $('choices').classList.toggle('confession-cards',confession);
+  updateChoicePrompt(s);
   const options=s.game==='most'?s.players.map(p=>[p.id,p.name,p.avatar]):s.game==='ten'?Array.from({length:11},(_,i)=>[i,String(i)]):s.stage==='answer'?[['yes','Oui'],['no','Non']]:Array.from({length:s.eligible+1},(_,i)=>[i,String(i)]);
-  if(s.game==='ten'){renderTen(s,key);}else if(s.game==='guess'&&s.stage==='estimate'){renderGuess(s,key);}else{
+  if(s.game==='ten'){renderTen(s,key);}else if(s.game==='guess'&&s.stage==='estimate'){renderGuess(s,key);}else if(confession){renderConfession(s,key);}else{
   const signature=JSON.stringify([s.code,key,options]);
   if(signature!==choiceListSignature){
    choiceListSignature=signature;$('choices').innerHTML='';
@@ -307,4 +358,4 @@ socket.on('room:state',s=>{
 
 socket.on('room:closed',data=>{mobileRevealGate.reset();revealPoints=null;room=null;playerId=null;clearRemote();resetPlayerSession();rejoining=false;syncConnection();error(data?.message||'Cette soirée est terminée. Rejoins une nouvelle salle.');});
 
-socket.on('player:private',p=>{if(!state||p.roundId!==state.roundId||p.index!==state.index||p.stage!==state.stage)return;if(state.phase==='voting'){eligibleForRound=p.eligible!==false;choiceId=p.choice;if(!eligibleForRound)$('choicePrompt').textContent='Tu pourras voter à la prochaine manche.';if(state.game==='ten'){if(!tenEdited&&Number.isInteger(p.draft??p.choice))tenDraft=p.draft??p.choice;refreshTen();}else if(state.game==='guess'&&state.stage==='estimate'){if(!guessEdited&&Number.isInteger(p.draft??p.choice))guessDraft=p.draft??p.choice;refreshGuess({animateFlip:guessPending});}else refreshChoiceSelection();refreshVoteMessage();}if(state.game==='guess'&&state.phase==='reveal'){revealPoints=Number.isInteger(p.roundPoints)?p.roundPoints:null;if(mobileRevealGate.ready){renderMobileVerdict(state);window.scheduleGameFit();}}});
+socket.on('player:private',p=>{if(!state||p.roundId!==state.roundId||p.index!==state.index||p.stage!==state.stage)return;if(state.phase==='voting'){eligibleForRound=p.eligible!==false;choiceId=p.choice;updateChoicePrompt(state);if(state.game==='ten'){if(!tenEdited&&Number.isInteger(p.draft??p.choice))tenDraft=p.draft??p.choice;refreshTen();}else if(state.game==='guess'&&state.stage==='estimate'){if(!guessEdited&&Number.isInteger(p.draft??p.choice))guessDraft=p.draft??p.choice;refreshGuess({animateFlip:guessPending});}else if(state.game==='guess'&&state.stage==='answer'){refreshConfessionCards({animate:confessionPending});}else refreshChoiceSelection();refreshVoteMessage();}if(state.game==='guess'&&state.phase==='reveal'){revealPoints=Number.isInteger(p.roundPoints)?p.roundPoints:null;if(mobileRevealGate.ready){renderMobileVerdict(state);window.scheduleGameFit();}}});

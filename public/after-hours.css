@@ -1730,3 +1730,41 @@ body[data-game="guess"] #reveal:not(.hidden) .verdict-mark,body[data-game="guess
 @media(prefers-reduced-motion:reduce){
  .guess-estimation-inner{transition:none!important}
 }
+
+
+/* Les Aveux — first step: two anonymous cards on the phone. */
+.player-page #vote.is-confession > .center{padding-top:clamp(18px,6.5vh,60px)}
+.player-page #vote.is-confession #mobileQuestion{margin:clamp(12px,2.4vh,24px) 0 0}
+.player-page #vote.is-confession > .center > p[hidden]{display:none!important}
+.player-page #vote #choices.confession-cards{
+ --confession-gap:clamp(16px,5.5vw,25px);
+ display:flex;justify-content:center;align-items:center;gap:var(--confession-gap);
+ margin:clamp(28px,6vh,52px) auto 0;max-width:100%;
+}
+.confession-card{
+ appearance:none;display:block;position:relative;
+ width:min(142px,calc((100% - var(--confession-gap))/2));aspect-ratio:.87;
+ flex:none;padding:0;border:0;border-radius:0;background:transparent;
+ perspective:650px;cursor:pointer;box-shadow:none;
+ transition:opacity 180ms ease;
+}
+.confession-card:focus-visible{outline:2px solid var(--cream);outline-offset:5px}
+.confession-card .guess-estimation-inner{display:block}
+.confession-card .guess-estimation-inner.animate-flip{transition:transform 320ms cubic-bezier(.3,0,.2,1)}
+.confession-card .guess-estimation-side{font:400 clamp(2.4rem,12vw,3.8rem)/1 var(--poster)}
+.confession-card .guess-estimation-front{border:1px solid #a89c87;background:#28241f;color:var(--cream)}
+.confession-card.yes .guess-estimation-front{border-color:var(--lime);background:var(--lime);color:var(--ink)}
+.confession-card.is-other{opacity:.55}
+.confession-card:disabled{cursor:default}
+.player-page #vote.is-confession #votedMessage:not([hidden]){
+ margin:clamp(22px,3.6vh,32px) auto 0!important;
+ font-size:clamp(16px,5.4vw,23px);
+}
+@media(max-height:680px){
+ .player-page #vote.is-confession > .center{padding-top:clamp(10px,4vh,26px)}
+ .player-page #vote #choices.confession-cards{margin-top:clamp(20px,4vh,28px)}
+ .confession-card{width:min(135px,calc((100% - var(--confession-gap))/2))}
+}
+@media(prefers-reduced-motion:reduce){
+ .confession-card,.confession-card .guess-estimation-inner{transition:none!important}
+}
