@@ -1636,3 +1636,50 @@ body[data-game="guess"] #reveal:not(.hidden) .verdict-mark,body[data-game="guess
  .ten-reveal-scale{font-size:12px;}
  .host-page.game-fit[data-game="ten"] #reveal .reveal-detail{margin:16px 0;font-size:14px;}
 }
+
+
+/* Les Aveux — anonymous cards, adaptive batches and a lone final card. */
+.host-page[data-game="guess"] #reveal .reveal-index-row{display:flex;align-items:center;justify-content:center;gap:12px}
+.host-page[data-game="guess"] #reveal .reveal-ten-mark{display:inline-grid;width:44px;height:38px;flex-shrink:0;background:var(--lime)}
+.host-page[data-game="guess"] #reveal .verdict-heading,
+.host-page[data-game="guess"] #reveal #winner{display:none!important}
+.host-page.game-fit[data-game="guess"] #reveal{--reveal-index-space:clamp(18px,3.8vh,34px);--reveal-question-space:40px}
+.host-page.game-fit[data-game="guess"] #reveal .reveal-outcome #results.ballot-results{
+ display:flex;flex-wrap:wrap;justify-content:center;align-items:stretch;width:min(850px,100%);max-width:850px;margin:0;order:1;gap:7px;
+}
+.host-page.game-fit[data-game="guess"] #reveal .reveal-counting #results.ballot-results{visibility:visible}
+.ballot{
+ position:relative;flex:0 0 calc((100% - (var(--ballot-cols) - 1)*7px)/var(--ballot-cols));
+ max-width:110px;aspect-ratio:.87;perspective:650px;container-type:inline-size;min-width:0;
+}
+.ballot-card{width:100%;height:100%;position:relative;transform-style:preserve-3d;transform:rotateY(var(--flip,180deg));will-change:transform}
+.ballot-face{
+ position:absolute;inset:0;display:grid;place-items:center;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+ border:1px solid #a89c87;box-shadow:3px 4px 0 #11100e;
+}
+.ballot-back{background:#28241f;border-color:#817664}
+.host-page.game-fit .ballot-back .brand.afterhours-brand{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+ font-size:clamp(11px,24cqw,26px);width:100%;padding:0;transform:rotate(-5deg);
+}
+.ballot-back .brand .wordmark-the{font-size:.52em;align-self:center;margin:0}
+.ballot-back .brand .wordmark-main{font-size:.92em;letter-spacing:-.03em}
+.ballot-back .brand .wordmark-end{font-size:1.04em;padding:.13em .16em .08em}
+.ballot-front{
+ transform:rotateY(180deg);background:#28241f;color:var(--cream);
+ font:400 clamp(18px,46cqw,48px)/1 var(--poster);
+}
+.ballot-front.yes{background:var(--lime);border-color:var(--lime);color:var(--ink)}
+.host-page.game-fit[data-game="guess"] #reveal .reveal-detail{
+ margin:27px 0 25px;order:2;font:400 clamp(2.4rem,5vw,4rem)/.95 var(--poster);color:var(--lime);
+}
+.host-page.game-fit[data-game="guess"] #reveal .reveal-outcome > .control-row{order:3;margin:0}
+.host-page[data-game="guess"] #reveal .reveal-counting #nextBtn{visibility:hidden}
+.host-page.game-fit[data-game="guess"] #reveal:has(.ballot:nth-child(9)){--reveal-question-space:24px;--reveal-index-space:18px}
+.host-page.game-fit[data-game="guess"] #reveal:has(.ballot:nth-child(9)) .reveal-detail{margin:18px 0}
+@media(max-width:700px){
+ .host-page.game-fit[data-game="guess"] #reveal .reveal-outcome #results.ballot-results{--ballot-cols:5!important;gap:5px}
+ .ballot{flex-basis:calc((100% - 20px)/5);max-width:100px}
+ .host-page.game-fit[data-game="guess"] #reveal{--reveal-question-space:18px;--reveal-index-space:18px}
+}
+@media(prefers-reduced-motion:reduce){.ballot-card{transform:rotateY(180deg)!important}}

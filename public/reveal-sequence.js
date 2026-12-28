@@ -28,10 +28,41 @@
     const from=Number(initial.toFixed(1)),to=Number(target.toFixed(1));
     return to>from?'tenUp':to<from?'tenDown':'tenStable';
   }
+  // At most eight batches plus the last anonymous card, regardless of group size.
+  const GUESS_FLIP_MS=290,GUESS_STEP_MS=330,GUESS_HOLD_MS=350;
+  function guessRevealPlan(total){
+    if(!Number.isInteger(total)||total<=0)return {groups:[],duration:0};
+    const groups=[],batch=Math.max(1,Math.ceil(total/8));
+    let from=0;
+    while(from<total-1){
+      const to=Math.min(total-1,from+batch);
+      const start=GUESS_HOLD_MS+groups.length*GUESS_STEP_MS;
+      groups.push({from,to,start,end:start+GUESS_FLIP_MS,final:false});
+      from=to;
+    }
+    const start=GUESS_HOLD_MS+groups.length*GUESS_STEP_MS;
+    groups.push({from:total-1,to:total,start,end:start+GUESS_FLIP_MS,final:true});
+    return {groups,duration:groups.at(-1).end};
+  }
+  // Shuffle only the anonymous counts, never the order or identity of respondents.
+  // Stable per round so reconnecting screens keep the same card arrangement.
+  function guessBallotOrder(summary,roundKey){
+    const yes=summary?.yes,no=summary?.no;
+    if(!Number.isInteger(yes)||!Number.isInteger(no)||yes<0||no<0)return [];
+    const cards=[...Array(yes).fill('yes'),...Array(no).fill('no')];
+    let seed=2166136261;
+    for(const c of String(roundKey??''))seed=Math.imul(seed^c.charCodeAt(0),16777619)>>>0;
+    for(let i=cards.length-1;i>0;i--){
+      seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+      const j=Math.floor(seed/4294967296*(i+1));
+      [cards[i],cards[j]]=[cards[j],cards[i]];
+    }
+    return cards;
+  }
   // Shared reveal timing: phones show the final answer just after the TV.
   function verdictMotionDuration(s){
     if(s?.game==='ten'&&Number.isFinite(s.summary?.average)&&initialTenRating(s.question)!==null)return 1200;
-    if(s?.game==='guess'&&Number.isInteger(s.summary?.yes)&&s.summary.yes>0)return 1100;
+    if(s?.game==='guess'&&Number.isInteger(s.summary?.yes)&&Number.isInteger(s.summary?.no))return guessRevealPlan(s.summary.yes+s.summary.no).duration;
     return 0;
   }
   function createRevealGate(){
@@ -50,8 +81,13 @@
         const delay=Number.isFinite(s.revealDelay)?Math.max(0,Math.min(1250,s.revealDelay)):1250;
         onStart?.();
         const done=()=>{if(key!==next)return;timer=null;ready=true;onReady?.();};
-        if(delay===0)done();
-        else timer=setTimeout(done,delay+Math.max(0,extra));
+        // A phone reconnecting during the card animation still waits for
+        // the authoritative finish time. Host reconnects remain static.
+        const remaining=extra>0&&s.game==='guess'&&Number.isFinite(s.revealMotionRemaining)
+          ?Math.max(0,s.revealMotionRemaining)+(s.revealMotionRemaining>0?200:0)
+          :delay>0?delay+Math.max(0,extra):0;
+        if(!remaining)done();
+        else timer=setTimeout(done,remaining);
         return true;
       },
       reset,
@@ -85,5 +121,7 @@
   root.initialTenRating=initialTenRating;
   root.tenRatingAtTime=tenRatingAtTime;
   root.tenRevealCue=tenRevealCue;
-  if(typeof module!=='undefined'&&module.exports)module.exports={createRevealGate,keyOf,verdictMotionDuration,initialTenRating,tenRatingAtTime,tenRevealCue,createScreenMotion,stampConfirmation};
+  root.guessRevealPlan=guessRevealPlan;
+  root.guessBallotOrder=guessBallotOrder;
+  if(typeof module!=='undefined'&&module.exports)module.exports={createRevealGate,keyOf,verdictMotionDuration,initialTenRating,tenRatingAtTime,tenRevealCue,guessRevealPlan,guessBallotOrder,createScreenMotion,stampConfirmation};
 })(globalThis);

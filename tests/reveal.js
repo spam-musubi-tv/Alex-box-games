@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');
-const {initialTenRating,tenRatingAtTime,verdictMotionDuration,tenRevealCue}=require('../public/reveal-sequence');
+const {initialTenRating,tenRatingAtTime,verdictMotionDuration,tenRevealCue,guessRevealPlan,guessBallotOrder,createRevealGate}=require('../public/reveal-sequence');
 const {ten}=require('../games');
 for(const q of Object.values(ten).flat())assert.notEqual(initialTenRating(q),null,q);
 for(const [q,expected] of [
@@ -36,9 +36,40 @@ for(const [from,to] of [[4,7.8],[10,2.1],[0,10],[10,0],[4,4],[4.3,4.4]]){
 assert.equal(verdictMotionDuration({game:'ten',question:"C'est un 4 mais…",summary:{average:7.8}}),1200);
 assert.equal(verdictMotionDuration({game:'ten',question:'Sans note de départ',summary:{average:5}}),0);
 assert.equal(verdictMotionDuration({game:'ten',question:"C'est un 4 mais…",summary:{average:null}}),0);
-assert.equal(verdictMotionDuration({game:'guess',summary:{yes:2}}),1100);
+for(let total=0;total<=30;total++){
+ const plan=guessRevealPlan(total),groups=plan.groups;
+ assert.equal(plan.duration,verdictMotionDuration({game:'guess',summary:{yes:0,no:total}}));
+ if(total===0){assert.equal(groups.length,0);continue;}
+ assert.equal(groups[0].from,0);
+ assert.equal(groups.at(-1).to,total);
+ assert.equal(groups.at(-1).from,total-1);
+ assert.equal(groups.at(-1).final,true);
+ assert(groups.length<=9&&plan.duration<=3280);
+ for(let i=0;i<groups.length;i++){
+  const g=groups[i];assert(g.to-g.from<=Math.ceil(total/8));
+  if(i)assert.equal(g.from,groups[i-1].to);
+  if(i<groups.length-1)assert.equal(g.final,false);
+ }
+ for(let yes=0;yes<=total;yes++){
+  const summary={yes,no:total-yes};
+  const cards=guessBallotOrder(summary,'round-'+total);
+  assert.equal(cards.length,total);
+  assert.equal(cards.filter(v=>v==='yes').length,yes);
+  assert.equal(cards.filter(v=>v==='no').length,total-yes);
+  assert.deepEqual(cards,guessBallotOrder(summary,'round-'+total));
+ }
+}
+assert.deepEqual(guessBallotOrder({yes:0,no:0},'none'),[]);
+assert.notDeepEqual(guessBallotOrder({yes:15,no:15},'round-a'),guessBallotOrder({yes:15,no:15},'round-b'));
+const gate=createRevealGate();
+gate.update({game:'guess',phase:'reveal',code:'test',roundId:'r',stage:'estimate',revealDelay:0,revealMotionRemaining:500},null,()=>{},1000);
+assert.equal(gate.ready,false,'reconnecting phone must wait for flip');
+gate.reset();
+gate.update({game:'guess',phase:'reveal',code:'test',roundId:'r',stage:'estimate',revealDelay:0,revealMotionRemaining:500},null,()=>{},0);
+assert.equal(gate.ready,true,'reconnecting host renders final without replay');
+gate.reset();
 for(const [initial,final,expected] of [
   [4,8,'tenUp'],[10,2,'tenDown'],[4,4,'tenStable'],[2.5,2.54,'tenStable'],
   [0,10,'tenUp'],[10,0,'tenDown'],[null,5,null],[5,null,null],[5,NaN,null],
 ])assert.equal(tenRevealCue(initial,final),expected);
-console.log('PASS: all built-in question ratings, custom formats, no invented starting score, monotone reveal up/down/same, exact landing, sound direction and shared timing');
+console.log('PASS: all built-in question ratings, custom formats, no invented starting score, monotone reveal up/down/same, exact landing, sound direction, 0–30 ballots, stable anonymous shuffle, final single card and shared timing');
