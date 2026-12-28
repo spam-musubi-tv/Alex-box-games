@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');
-const {remoteCommandPlan,remoteScreenKey,remoteProgress,remoteVerdict,createRemoteMotion}=require('../public/remote-controller');
+const {remoteCommandPlan,remoteScreenKey,remoteProgress,remoteVerdict,createRemoteMotion}=require('../public/mobile-controller');
 const lobby={phase:'lobby',code:'1234',game:'guess',index:-1};
 assert.equal(remoteCommandPlan(lobby,{canStart:true},false).main.command,'intro');
 assert.equal(remoteCommandPlan(lobby,{intro:true,canStart:true},false).main.command,'confirm');
