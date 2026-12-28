@@ -88,7 +88,7 @@
     return {avatars,scores,hit,buttonAt,duration:buttonAt+110};
   }
   // The final poster has one shared headliner beat, not three podium places.
-  const CONCERT_HIT_MS=1500,CONCERT_ACTION_MS=1820;
+  const CONCERT_HIT_MS=2990,CONCERT_ACTION_MS=3310;
   function finalRanking(players,scores){
     const ranked=players.map(p=>({name:p.name,avatar:p.avatar,id:p.id,score:scores[p.id]||0})).sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name,'fr')||String(a.id).localeCompare(String(b.id)));
     let rank=0;
@@ -97,7 +97,7 @@
   function concertFinalPlan(ranking){
     const leaders=ranking.filter(p=>p.rank===1),rest=ranking.filter(p=>p.rank!==1);
     const batch=Math.max(1,Math.ceil(rest.length/6));
-    const delays=rest.map((_,i)=>160+Math.floor((rest.length-1-i)/batch)*180);
+    const delays=rest.map((_,i)=>240+Math.floor((rest.length-1-i)/batch)*400);
     const dense=ranking.length>12;
     return {leaders,rest,delays,dense,rows:Math.max(1,Math.ceil(rest.length/(dense?3:2))),hit:CONCERT_HIT_MS,actions:CONCERT_ACTION_MS};
   }

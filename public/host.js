@@ -278,7 +278,7 @@ $('copyLink').onclick=()=>navigator.clipboard.writeText(`${lanOrigin}/play?code=
 // Audio stays on the main screen, including when a phone is used as the remote.
 let audioContext=null, lastTick=null, soundEnabled=localStorage.getItem('qelp-sound')!=='off';
 const cueFiles={paper:'affiche-arrachee',arrival:'arrivee',opening:'ouverture',round:'debut-manche',tick:'chrono',reveal:'revelation',tenUp:'ten-montee',tenDown:'ten-descente',tenStable:'ten-stable',guessCard:'aveux-carte',guessFinal:'aveux-impact',mostAvatar:'coupable-fchak',mostVote:'coupable-tik',mostVerdict:'coupable-skrang',podium:'final-electropunk',recap:'podium'};
-const cueAssetVersions={paper:1,arrival:5,opening:8,round:6,tick:4,reveal:6,tenUp:1,tenDown:1,tenStable:1,guessCard:2,guessFinal:2,mostAvatar:1,mostVote:1,mostVerdict:1,podium:2,recap:7};
+const cueAssetVersions={paper:1,arrival:5,opening:8,round:6,tick:4,reveal:6,tenUp:1,tenDown:1,tenStable:1,guessCard:2,guessFinal:2,mostAvatar:1,mostVote:1,mostVerdict:1,podium:3,recap:7};
 const tenRevealCues=new Set(['tenUp','tenDown','tenStable']);
 const guessRevealCues=new Set(['guessCard','guessFinal']);
 const mostRevealCues=new Set(['mostAvatar','mostVote','mostVerdict']);
@@ -682,9 +682,17 @@ let finalSignature=null,finalKey=null;
 function startConcertSequence(s,started){
  const version=audioVersion;
  const valid=()=>audioVersion===version&&state?.phase==='finished'&&state.code===s.code&&state.index===s.index&&state.game===s.game;
- // The approved soundtrack is continuous. Its measured impact is at 1.50s.
- // Seek past any decode latency rather than shifting the cue from the visual clock.
- playCue('podium',valid,()=>Math.max(0,(performance.now()-started)/1000));
+ // The approved soundtrack is continuous. Its original guitar downstroke is now at 2.99s.
+ // Use the CSS animation's actual timeline after the finished screen becomes
+ // visible, rather than estimating when the browser paints the poster.
+ const play=clock=>{if(valid())playCue('podium',valid,()=>Math.max(0,(performance.now()-clock)/1000));};
+ if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){play(started);return;}
+ requestAnimationFrame(()=>{
+  if(!valid())return;
+  const track=$('finalPodium').querySelector('.concert-headliner')?.getAnimations?.().find(a=>a.animationName==='concert-headliner-hit');
+  if(!track){play(started);return;}
+  track.ready.then(()=>play(Number.isFinite(track.startTime)?track.startTime:started)).catch(()=>{});
+ });
 }
 function renderTenRecap(recap,visible){
  const panel=$('tenRecap');

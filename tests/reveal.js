@@ -156,7 +156,7 @@ console.log('PASS: most votes filtered, stable sticker order, up to 30 players, 
 // Concert final: ranking remains complete, tied leaders share the same cue,
 // other ranks are competition ranks, and the same plan works for both games.
 const {finalRanking,concertFinalPlan,CONCERT_HIT_MS,CONCERT_ACTION_MS}=require('../public/reveal-sequence');
-assert.equal(CONCERT_HIT_MS,1500);assert.equal(CONCERT_ACTION_MS,1820);
+assert.equal(CONCERT_HIT_MS,2990);assert.equal(CONCERT_ACTION_MS,3310);
 for(let n=0;n<=30;n++){
  for(let tied=0;tied<=n;tied++){
   const players=Array.from({length:n},(_,i)=>({id:String(i),name:'P'+i,avatar:'🐯'}));
@@ -169,7 +169,7 @@ for(let n=0;n<=30;n++){
   if(plan.rest.length)assert.equal(plan.rest[0].rank,plan.leaders.length+1);
   assert(plan.delays.every(t=>t<plan.hit));
   assert(new Set(plan.delays).size<=6);
-  assert.equal(plan.hit,1500);assert.equal(plan.actions,1820);
+  assert.equal(plan.hit,2990);assert.equal(plan.actions,3310);
   assert.equal(plan.dense,n>12);
   assert.equal(plan.rows,Math.max(1,Math.ceil(plan.rest.length/(n>12?3:2))));
   assert(ranking.every((p,i)=>!i||ranking[i-1].score>=p.score));
@@ -177,4 +177,4 @@ for(let n=0;n<=30;n++){
 }
 const zeroFinal=concertFinalPlan(finalRanking([{id:'A',name:'A'},{id:'B',name:'B'}],{}));
 assert.equal(zeroFinal.leaders.length,2,'equal zero scores remain jointly first');
-console.log('PASS: concert final, complete 0–30 player ranking, shared top rank, all ties, bounded row reveals and 1.50s musical verdict');
+console.log('PASS: concert final, complete 0–30 player ranking, shared top rank, all ties, bounded row reveals and 2.99s guitar verdict');
