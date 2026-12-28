@@ -266,7 +266,7 @@ $('startBtn').onclick=()=>{
   startPending=false;
   if(!introAvailable()||$('gameIntro').open){publishRemote();return;}
   $('introIcon').setAttribute('href', '/art/game-icons.svg#game-icon-' + game);
-  const r=rules[game];$('introTitle').textContent=names[game];$('introRules').textContent=r.text;$('introExample').textContent='Exemple : '+r.example;
+  const r=rules[game];$('introTitle').textContent=names[game];if(game==='ten')$('introTitle').innerHTML='LE DÉTAIL<br><span class="ten-intro-title">QUI TUE.</span>';$('introRules').textContent=r.text;$('introExample').textContent='Exemple : '+r.example;
   if(teamDialog.open)closeTeamDialog();hostTeamModerator.close();
   $('gameIntro').dataset.game=game;renderIntroPacks();syncIntro();$('gameIntro').showModal();publishRemote();
  },true);
@@ -277,8 +277,8 @@ $('againBtn').onclick=()=>action('host:reset');
 $('copyLink').onclick=()=>navigator.clipboard.writeText(`${lanOrigin}/play?code=${state.code}`).then(()=>{$('copyLink').textContent='✓ Lien copié';setTimeout(()=>$('copyLink').textContent='Copier le lien',1700)}).catch(()=>error('Copie indisponible : sélectionne le lien affiché.'));
 // Audio stays on the main screen, including when a phone is used as the remote.
 let audioContext=null, lastTick=null, soundEnabled=localStorage.getItem('qelp-sound')!=='off';
-const cueFiles={paper:'affiche-arrachee',arrival:'arrivee',opening:'ouverture',round:'debut-manche',tick:'chrono',reveal:'revelation',tenUp:'ten-montee',tenDown:'ten-descente',tenStable:'ten-stable',guessCard:'aveux-carte',voteCard:'aveux-carte',guessFinal:'aveux-impact',mostAvatar:'coupable-fchak',mostVote:'coupable-tik',mostVerdict:'coupable-skrang',podium:'final-electropunk',recap:'podium'};
-const cueAssetVersions={paper:1,arrival:5,opening:8,round:6,tick:4,reveal:6,tenUp:1,tenDown:1,tenStable:1,guessCard:2,voteCard:2,guessFinal:2,mostAvatar:1,mostVote:1,mostVerdict:1,podium:4,recap:7};
+const cueFiles={tenMarker:'ten-marqueur',paper:'affiche-arrachee',arrival:'arrivee',opening:'ouverture',round:'debut-manche',tick:'chrono',reveal:'revelation',tenUp:'ten-montee',tenDown:'ten-descente',tenStable:'ten-stable',guessCard:'aveux-carte',voteCard:'aveux-carte',guessFinal:'aveux-impact',mostAvatar:'coupable-fchak',mostVote:'coupable-tik',mostVerdict:'coupable-skrang',podium:'final-electropunk',recap:'podium'};
+const cueAssetVersions={tenMarker:1,paper:1,arrival:5,opening:8,round:6,tick:4,reveal:6,tenUp:1,tenDown:1,tenStable:1,guessCard:2,voteCard:2,guessFinal:2,mostAvatar:1,mostVote:1,mostVerdict:1,podium:4,recap:7};
 const tenRevealCues=new Set(['tenUp','tenDown','tenStable']);
 const guessRevealCues=new Set(['guessCard','guessFinal']);
 const mostRevealCues=new Set(['mostAvatar','mostVote','mostVerdict']);
@@ -290,7 +290,7 @@ function loadCue(name){
  if(!audioContext)return Promise.resolve(null);
  const context=audioContext;
  const version=cueAssetVersions[name];
- const pending=fetch('/sounds/'+cueFiles[name]+((name==='paper'||name==='podium'||name==='voteCard'||tenRevealCues.has(name)||guessRevealCues.has(name)||mostRevealCues.has(name))?'.wav':'.mp3')+'?v='+version).then(response=>{
+ const pending=fetch('/sounds/'+cueFiles[name]+((name==='tenMarker'||name==='paper'||name==='podium'||name==='voteCard'||tenRevealCues.has(name)||guessRevealCues.has(name)||mostRevealCues.has(name))?'.wav':'.mp3')+'?v='+version).then(response=>{
   if(!response.ok)throw Error('Sound unavailable');
   return response.arrayBuffer();
  }).then(data=>context.decodeAudioData(data)).then(buffer=>{
@@ -368,12 +368,12 @@ $('soundBtn').onclick=()=>{
 // The countdown is one five-second phrase, not five repeated samples.
 function playCountdown(round){
  stopTick();
- stopCue('paper');stopCue('opening');stopCue('round');
+ stopCue('tenMarker');stopCue('paper');stopCue('opening');stopCue('round');
  const sameRound=()=>state?.phase==='voting'&&state.code===round.code&&state.index===round.index&&state.stage===round.stage&&state.deadline===round.deadline&&round.deadline>Date.now();
  playCue('tick',sameRound,()=>5-(round.deadline-gameNow())/1000);
 }
 function playRevealImpact(round){
- stopTick();stopCue('paper');stopCue('opening');stopCue('round');
+ stopTick();stopCue('tenMarker');stopCue('paper');stopCue('opening');stopCue('round');
  // Dark reveal: the measured main accent begins at 1.32s. Align it with the visual verdict.
  const delay=Number.isFinite(round.revealDelay)?Math.max(0,Math.min(1250,round.revealDelay)):1250;
  const started=performance.now();
@@ -381,7 +381,7 @@ function playRevealImpact(round){
   ()=>1.32-delay/1000+(performance.now()-started)/1000);
 }
 function playTenRevealImpact(round,duration,started,initial,final){
- stopTick();stopCue('paper');stopCue('opening');stopCue('round');stopCue('reveal');stopTenRevealCues();
+ stopTick();stopCue('tenMarker');stopCue('paper');stopCue('opening');stopCue('round');stopCue('reveal');stopTenRevealCues();
  const name=tenRevealCue(initial,final);
  if(!name)return;
  // Each edited WAV has its last impact at 1.20s. Use the same monotonic
@@ -404,17 +404,24 @@ function soundTransition(previous,next,newQuestion=false){
   }
  }
  if(next.phase==='voting'&&(previous.phase!=='voting'||previous.index!==next.index||previous.stage!==next.stage)){
-  stopTick();stopCue('arrival');stopCue('paper');stopCue('opening');stopCue('reveal');stopTenRevealCues();stopGuessRevealCues();stopMostRevealCues();stopCue('round');stopCue('podium');stopCue('recap');lastTick=null;
+  stopTick();stopCue('arrival');stopCue('tenMarker');stopCue('paper');stopCue('opening');stopCue('reveal');stopTenRevealCues();stopGuessRevealCues();stopMostRevealCues();stopCue('round');stopCue('podium');stopCue('recap');lastTick=null;
   const firstQuestion=previous.phase==='lobby'&&next.index===0;
   // The intro is a soundtrack to the first question, not a blocking prelude.
   if(!newQuestion&&next.deadline-gameNow()>5000)playCue(firstQuestion?'opening':'round',()=>state?.phase==='voting'&&state.code===next.code&&state.index===next.index&&state.stage===next.stage&&state.deadline-gameNow()>5000);
  }
  if(next.phase==='finished'&&previous.phase!=='finished'){
-  stopCue('paper');stopCue('opening');stopCue('reveal');stopTenRevealCues();stopGuessRevealCues();stopMostRevealCues();stopCue('round');stopTick();
+  stopCue('tenMarker');stopCue('paper');stopCue('opening');stopCue('reveal');stopTenRevealCues();stopGuessRevealCues();stopMostRevealCues();stopCue('round');stopTick();
   if(next.game==='ten')playCue('recap',()=>state?.phase==='finished'&&state.code===next.code);
  }
 }
+function playTenQuestion(round,delay=0){
+ const motion=TenDesign.animate($('votingQuestion'),delay);
+ if(round.deadline-gameNow()<=5000)return;
+ const valid=()=>state?.phase==='voting'&&state.code===round.code&&state.roundId===round.roundId&&state.stage===round.stage&&state.deadline-gameNow()>5000;
+ playCue('tenMarker',valid,()=>motion.reduced?0:TenDesign.timing(performance.now()-motion.started,delay));
+}
 function playQuestionEntry(previous,round){
+ if(round.game==='ten'&&$('votingQuestion').classList.contains('ten-poster-question')){playTenQuestion(round);return;}
  const {started,reduced}=questionMotion.play($('votingQuestion'),$('voting').querySelector('.round-heading'),round.game);
  const first=previous?.phase==='lobby'&&round.index===0;
  if(round.deadline-gameNow()<=5000)return;
@@ -433,7 +440,8 @@ function playGameEntry(previous,round){
  if(round.deadline-gameNow()<=5000)return;
  const valid=()=>state?.phase==='voting'&&state.code===round.code&&state.roundId===round.roundId&&state.stage===round.stage&&state.deadline-gameNow()>5000;
  playCue('paper',()=>valid()&&performance.now()-started<350,()=>gameEntryCueTiming('paper',performance.now()-started));
- playCue('opening',valid,()=>gameEntryCueTiming('opening',performance.now()-started));
+ if(round.game==='ten'&&$('votingQuestion').classList.contains('ten-poster-question'))playTenQuestion(round,550);
+ else playCue('opening',valid,()=>gameEntryCueTiming('opening',performance.now()-started));
 }
 // The numeric readout animates once, only on the live transition into a reveal.
 let verdictMotionTimer=null,verdictMotionGeneration=0,liveVerdict=false,guessVerdictTracks=[];
@@ -703,12 +711,14 @@ function renderTenRecap(recap,visible){
   return;
  }
  const mark=value=>Number(value).toFixed(1).replace('.',',');
- const card=(style,label,average,question)=>`<article class="ten-card ${style}"><h2>${label}</h2><div class="ten-mark"><b>${mark(average)}</b><span>/10</span></div><p>${escapeHtml(question)}</p></article>`;
+ const card=(style,label,average,question)=>`<article class="ten-card ${style}"><h2>${label}</h2><div class="ten-mark"><b>${mark(average)}</b></div><p>${escapeHtml(question)}</p></article>`;
  const same=recap.best.index===recap.worst.index;
  const cards=same
    ?card('ten-best',recap.rounds===1?'SEULE QUESTION NOTÉE':'MÊME MOYENNE',recap.best.average,recap.rounds===1?recap.best.question:'Toutes les questions notées ont obtenu la même moyenne.')
    :card('ten-best','MEILLEURE NOTE',recap.best.average,recap.best.question)+card('ten-worst','PIRE NOTE',recap.worst.average,recap.worst.question);
- panel.innerHTML=`<div class="ten-cards${same?' ten-single':''}">${cards}</div><div class="ten-overall"><h2>MOYENNE GÉNÉRALE</h2><div class="ten-mark"><b>${mark(recap.average)}</b><span>/10</span></div></div>`;
+ panel.innerHTML=`<div class="ten-overall"><h2>MOYENNE GÉNÉRALE</h2><div class="ten-recap-gauge"><div class="ten-mark"><b>${mark(recap.average)}</b></div><div class="ten-segments" aria-hidden="true"></div></div></div><div class="ten-cards${same?' ten-single':''}">${cards}</div>`;
+ TenDesign.gauge(panel.querySelector('.ten-segments'),recap.average);
+ panel.querySelector('.ten-recap-gauge').style.setProperty('--ten-position',recap.average*10+'%');
 }
 function renderFinal(s,entered){
  const isTen=s.game==='ten';
@@ -922,7 +932,7 @@ function renderHostState(s){
  if(s.phase!=='finished'){finalSignature=null;finalKey=null;}
  if(teamDialog.open&&teamEditCode!==s.code)closeTeamDialog();
  $('teamName').textContent=s.teamName||'La team du soir !';
- const previous=state,newQuestion=isQuestionEntrance(previous,s),entry=newQuestion&&typeof isGameEntry==='function'&&isGameEntry(previous,s);state=s;if(s.phase!=='voting'||previous?.stage!==s.stage||newQuestion)gameEntryMotion.reset();if(s.phase!=='voting'||(previous?.stage!==s.stage&&!newQuestion))questionMotion.reset();if(!matchingHostTeam()||s.phase!=='lobby'){hostTeamModerator.sync(null);hostTeamPending=false;}renderHostTeam();if(Number.isFinite(s.serverNow))clockOffset=s.serverNow-Date.now();soundTransition(previous,s,newQuestion);if(s.phase!=='lobby'||($('gameIntro').open&&$('gameIntro').dataset.game!==s.game))closeIntro();syncIntro();document.body.dataset.game=s.game;const phase=s.phase;if(phase!=='reveal'){revealGate.reset();verdictSignature=null;resetVerdictMotion();}if(phase!=='voting'){stopTick();lastTick=null;resetVoteAvatars();}
+ const previous=state,newQuestion=isQuestionEntrance(previous,s),entry=newQuestion&&typeof isGameEntry==='function'&&isGameEntry(previous,s);state=s;if(s.phase!=='voting'||previous?.stage!==s.stage||newQuestion)gameEntryMotion.reset();if(s.phase!=='voting'||(previous?.stage!==s.stage&&!newQuestion))questionMotion.reset();if(!matchingHostTeam()||s.phase!=='lobby'){hostTeamModerator.sync(null);hostTeamPending=false;}renderHostTeam();if(Number.isFinite(s.serverNow))clockOffset=s.serverNow-Date.now();soundTransition(previous,s,newQuestion);if(s.phase!=='lobby'||($('gameIntro').open&&$('gameIntro').dataset.game!==s.game))closeIntro();syncIntro();document.body.dataset.game=s.game;const phase=s.phase;if(phase!=='reveal'){revealGate.reset();verdictSignature=null;resetVerdictMotion();}if(phase!=='voting'){TenDesign.reset($('votingQuestion'));stopCue('tenMarker');stopTick();lastTick=null;resetVoteAvatars();}
  $('sessionControls').classList.remove('hidden');$('backLobbyBtn').classList.toggle('hidden',phase==='lobby');$('editTeamBtn').classList.toggle('hidden',phase==='lobby');$('codeTag').classList.remove('hidden');$('topCode').textContent=s.code;
  if(phase==='lobby'){
   if(pairing&&s.remoteConnected)leavePair();
@@ -940,7 +950,7 @@ function renderHostState(s){
   }
  }else if(phase==='voting'){
   show('voting');$('votingIndex').textContent=`${s.questionFromTeam?'QUESTION DE LA TEAM ·':'QUESTION'} ${s.index+1} / ${s.total}`;
-  $('votingQuestion').textContent=s.question;
+  TenDesign.question($('votingQuestion'),s.game,s.question,s.roundId);
   $('revealBtn').disabled=!!s.participationComplete;
   $('revealBtn').textContent=s.game==='guess'&&s.stage==='answer'?'Passer aux estimations →':'Révéler les résultats';
   if(s.game==='guess')$('votingIndex').textContent+=' • '+(s.stage==='answer'?'CONFESSION':'ESTIMATION');
@@ -948,7 +958,7 @@ function renderHostState(s){
   $('votingFill').style.width=(100*s.voted/(s.eligible||1))+'%';renderVoteAvatars(s);tick();if(newQuestion){if(entry)playGameEntry(previous,s);else playQuestionEntry(previous,s);}
  }else if(phase==='reveal'){
   $('revealIndex').textContent=`${s.questionFromTeam?'QUESTION DE LA TEAM ·':'QUESTION'} ${s.index+1} / ${s.total}`;
-  $('revealQuestion').textContent=s.question;
+  TenDesign.question($('revealQuestion'),s.game,s.question,s.roundId);
   $('nextBtn').textContent=s.index+1>=s.total?(s.game==='ten'?'Terminer la partie':'Voir le classement'):'La suite !';
   revealGate.update(s,()=>{
     resetVerdictMotion();liveVerdict=previous?.phase==='voting'&&previous.code===s.code&&previous.index===s.index&&previous.stage===s.stage&&s.revealDelay!==0;
@@ -956,7 +966,7 @@ function renderHostState(s){
     if(previous?.phase==='voting'&&previous.code===s.code&&previous.index===s.index){
       const movingReveal=liveVerdict&&verdictMotionDuration(s)>0&&(['guess','most'].includes(s.game)||s.game==='ten'&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
       if(!movingReveal)playRevealImpact(s);
-      else{stopTick();stopCue('paper');stopCue('opening');stopCue('round');}
+      else{stopTick();stopCue('tenMarker');stopCue('paper');stopCue('opening');stopCue('round');}
     }
   },()=>{
     if(!state||state.phase!=='reveal')return;
@@ -1000,4 +1010,4 @@ socket.on('host:state',s=>{
 });
 
 socket.on('remote:command',d=>{if(!state||d.code!==state.code||d.phase!==state.phase||d.index!==state.index||d.stage!==state.stage||pairing)return;switch(d.command){case 'intro':$('startBtn').click();break;case 'confirm':if($('gameIntro').open)$('introStart').click();break;case 'cancel':if($('gameIntro').open)closeIntro();break;case 'pack':choosePack(d.pack);break;case 'reveal':$('revealBtn').click();break;case 'next':$('nextBtn').click();break;case 'reset':closeIntro();action('host:reset');break;case 'sound':$('soundBtn').click();break;}publishRemote();});
-socket.on('disconnect',()=>{clearVoteCardHold();gameEntryMotion.reset();questionMotion.reset();hostTeamSnapshot=null;hostTeamPending=false;hostTeamModerator.sync(null);syncHostConnection();closeTeamDialog();introStartGeneration++;resetVoteAvatars();stopAllSounds();lastTick=null;revealGate.reset();resetVerdictMotion();state=null;introBusy=false;startPending=false;packPending=false;gameChangePending=null;$('introCancel').disabled=false;closeIntro();});
+socket.on('disconnect',()=>{clearVoteCardHold();gameEntryMotion.reset();questionMotion.reset();hostTeamSnapshot=null;hostTeamPending=false;hostTeamModerator.sync(null);syncHostConnection();closeTeamDialog();introStartGeneration++;resetVoteAvatars();TenDesign.reset($('votingQuestion'));stopAllSounds();lastTick=null;revealGate.reset();resetVerdictMotion();state=null;introBusy=false;startPending=false;packPending=false;gameChangePending=null;$('introCancel').disabled=false;closeIntro();});

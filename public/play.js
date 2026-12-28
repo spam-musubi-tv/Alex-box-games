@@ -93,14 +93,17 @@ function updateRemoteRound(s){
  const index=$('remoteRoundIndex');
  if(index)setRemoteText(index,(s.questionFromTeam?'QUESTION DE LA TEAM · ':'QUESTION ')+(s.index+1)+' / '+s.total);
  if(s.phase==='voting'&&$('remoteVoteCount')){
-  setRemoteText($('remoteQuestion'),s.question||'');
+  const remoteQuestion=$('remoteQuestion');
+  const changed=remoteQuestion?.getAttribute('aria-label')!==s.question;
+  TenDesign.question(remoteQuestion,s.game,s.question,s.roundId);
+  if(s.game==='ten'&&changed&&!remoteSnapshotAfterReconnect)TenDesign.animate(remoteQuestion);
   const p=RemoteController.remoteProgress(s),segments=$('remoteVoteSegments');
   setRemoteText($('remoteVoteCount'),p.voted+'/'+p.total);
   setRemoteText($('remoteVoteLabel'),s.stage==='estimate'?'estimations':s.game==='ten'?'notes':'réponses');
   if(segments.children.length!==p.segments){segments.replaceChildren(...Array.from({length:p.segments},()=>document.createElement('i')));segments.style.setProperty('--remote-segments',p.segments);}
   Array.from(segments.children).forEach((el,i)=>el.classList.toggle('on',i<p.filled));
   tickRemote();
- }else if(s.phase==='reveal'&&remoteRevealGate.ready&&$('remoteVerdictValue'))setRemoteText($('remoteVerdictValue'),RemoteController.remoteVerdict(s));
+ }else if(s.phase==='reveal'&&remoteRevealGate.ready&&$('remoteVerdictValue')){const el=$('remoteVerdictValue');if(s.game==='ten')renderTenPhoneVerdict(el,s.summary.average);else setRemoteText(el,RemoteController.remoteVerdict(s));}
 }
 function updateRemoteDock(plan){
  const disabled=remotePending||!socket.connected||!remoteUI.desktopConnected||!remoteState;
@@ -320,8 +323,8 @@ function setSliderConfirmation(button,confirmed,pending,action,done){
 }
 let tenDraft=10,tenEdited=false,tenPending=false;
 function tenLabel(n){return n===10?"Toujours un 10 !":n>=8?"Ça passe largement":n>=6?"On peut négocier":n>=4?"Ça devient compliqué":n>=2?"Gros red flag":"C’est mort."}
-function refreshTen(){const r=$("tenRange");if(!r)return;r.disabled=!eligibleForRound;r.value=tenDraft;$("tenValue").textContent=tenDraft;$("tenMood").textContent=tenLabel(tenDraft);r.style.setProperty("--rating",tenDraft*10+"%");setSliderConfirmation($("tenConfirm"),choiceId===tenDraft,tenPending,"Valider ma note","Note enregistrée");refreshVoteMessage();}
-function renderTen(s,key){const root=$("choices");if(!$("tenRange")){root.innerHTML=`<div class="ten-selector"><div class="ten-score"><output id="tenValue" for="tenRange">10</output><span>/10</span></div><p id="tenMood" class="ten-mood"></p><input id="tenRange" class="ten-range" type="range" min="0" max="10" step="1" value="10" aria-label="Ta note sur 10"><div class="ten-scale"><span>0 · Éliminatoire</span><span>5</span><span>10 · Toujours parfait</span></div><button type="button" class="btn primary full" id="tenConfirm">Valider ma note</button></div>`;$("tenRange").oninput=e=>{if(!socket.connected||rejoining||!eligibleForRound)return;const before=tenDraft;tenEdited=true;tenDraft=Number(e.target.value);if(tenDraft!==before){mobileController.rating();if(e.isTrusted)mobileController.haptics.step();}socket.emit("player:draft",{value:tenDraft,index:state.index,stage:state.stage,roundId:state.roundId});refreshTen()};}
+function refreshTen(){const r=$("tenRange");if(!r)return;r.disabled=!eligibleForRound;r.value=tenDraft;$("tenValue").textContent=tenDraft;$("tenMood").textContent=tenLabel(tenDraft);r.style.setProperty("--rating",tenDraft*10+"%");TenDesign.gauge($("tenInputSegments"),tenDraft);setSliderConfirmation($("tenConfirm"),choiceId===tenDraft,tenPending,"Valider ma note","Note enregistrée");refreshVoteMessage();}
+function renderTen(s,key){const root=$("choices");if(!$("tenRange")){root.innerHTML=`<div class="ten-selector"><div class="ten-score"><output id="tenValue" for="tenRange">10</output></div><div class="ten-input-track"><div id="tenInputSegments" class="ten-segments" aria-hidden="true"></div><input id="tenRange" class="ten-range" type="range" min="0" max="10" step="1" value="10" aria-label="Ta note sur 10"></div><div class="ten-scale"><span>0 · Éliminatoire</span><span>10 · Toujours parfait</span></div><p id="tenMood" class="ten-mood"></p><button type="button" class="btn primary full" id="tenConfirm">Valider ma note</button></div>`;$("tenRange").oninput=e=>{if(!socket.connected||rejoining||!eligibleForRound)return;const before=tenDraft;tenEdited=true;tenDraft=Number(e.target.value);if(tenDraft!==before){mobileController.rating();if(e.isTrusted)mobileController.haptics.step();}socket.emit("player:draft",{value:tenDraft,index:state.index,stage:state.stage,roundId:state.roundId});refreshTen()};}
  const submit=value=>{if(tenPending||!eligibleForRound||!socket.connected||rejoining)return;tenPending=true;refreshTen();socket.timeout(5000).emit("player:vote",{targetId:value,stage:s.stage,index:s.index,roundId:s.roundId},(err,reply)=>{if(questionIndex!==key||state?.phase!=='voting'||state.roundId!==s.roundId||state.stage!==s.stage)return;tenPending=false;if(reply?.ok){choiceId=value;refreshVoteMessage();}else error(reply?.error||"Erreur de connexion.");refreshTen();if(reply?.ok&&tenDraft===value)stampAcceptedVote($("tenConfirm"),key,value)})};$("tenConfirm").onclick=()=>submit(tenDraft);refreshTen();}
 
 // Les Aveux : une seule carte privée, pilotée par le curseur natif.
@@ -474,11 +477,21 @@ socket.on('disconnect',()=>{playerSnapshotAfterReconnect=true;mobileController.c
 syncConnection('Connexion au jeu…');
 let clockOffset=0;
 function tick(){if(state?.phase==='voting')$('mobileTimer').textContent=Math.max(0,Math.ceil((state.deadline-Date.now()-clockOffset)/1000));tickRemote()}setInterval(tick,250);
+function renderTenPhoneVerdict(el,average){
+ if(!Number.isFinite(average)){el.classList.remove('ten-phone-verdict');el.textContent='Aucune note';return;}
+ const signature=String(average);
+ if(el.classList.contains('ten-phone-verdict')&&el.dataset.tenAverage===signature)return;
+ el.classList.add('ten-phone-verdict');el.dataset.tenAverage=signature;
+ el.innerHTML='<span class="ten-phone-position"><span class="ten-phone-number"></span></span><span class="ten-segments" aria-hidden="true"></span><span class="ten-scale"><span>0 · Éliminatoire</span><span>10 · Toujours parfait</span></span>';
+ el.querySelector('.ten-phone-number').textContent=average.toFixed(1).replace('.',',');
+ el.style.setProperty('--ten-position',average*10+'%');TenDesign.gauge(el.querySelector('.ten-segments'),average);
+}
 function renderMobileVerdict(s){
  const points=$('mobileRoundPoints');
  points.hidden=s.game!=='guess'||revealPoints===null;
  points.textContent=s.game==='guess'&&revealPoints!==null?`+${revealPoints} point${revealPoints===1?'':'s'}`:'';
- if(s.game==='ten')$('mobileWinner').textContent=s.summary.average===null?'Aucune note':s.summary.average.toFixed(1).replace('.',',')+' / 10';
+ if(s.game!=='ten')$('mobileWinner').classList.remove('ten-phone-verdict');
+ if(s.game==='ten')renderTenPhoneVerdict($('mobileWinner'),s.summary.average);
  else if(s.game==='guess')$('mobileWinner').textContent=s.summary.yes+s.summary.no?s.summary.yes+' OUI':'Aucune réponse';
  else{const max=Math.max(0,...s.results.map(r=>r.votes));$('mobileWinner').textContent=s.results.filter(r=>r.votes===max&&max>0).map(r=>r.name).join(' & ')||'Personne !';}
 }
@@ -503,9 +516,9 @@ socket.on('room:state',s=>{
  if(s.phase==='lobby'){choiceId=null;questionIndex=-1;lastStampedVote=null;
   renderWaitingPass(s);show('waiting',live||!previous);
  }else if(s.phase==='voting'){
-  $('mobileIndex').textContent=`${s.questionFromTeam?'QUESTION DE LA TEAM ·':'QUESTION'} ${s.index+1} / ${s.total}`;$('mobileQuestion').textContent=s.question;
-  const key=s.roundId+':'+s.stage;
-  if(questionIndex!==key){window.scrollTo(0,0);lastStampedVote=null;choiceListSignature=null;choiceId=null;questionIndex=key;eligibleForRound=true;tenDraft=10;tenEdited=false;tenPending=false;guessDraft=Math.floor(s.eligible/2);guessEdited=false;guessPending=false;confessionPending=false;$("choices").innerHTML="";}
+  $('mobileIndex').textContent=`${s.questionFromTeam?'QUESTION DE LA TEAM ·':'QUESTION'} ${s.index+1} / ${s.total}`;TenDesign.question($('mobileQuestion'),s.game,s.question,s.roundId);
+  const key=s.roundId+':'+s.stage, newRound=questionIndex!==key;
+  if(newRound){window.scrollTo(0,0);lastStampedVote=null;choiceListSignature=null;choiceId=null;questionIndex=key;eligibleForRound=true;tenDraft=s.game==='ten'?Math.round(initialTenRating(s.question)??10):10;tenEdited=false;tenPending=false;guessDraft=Math.floor(s.eligible/2);guessEdited=false;guessPending=false;confessionPending=false;$("choices").innerHTML="";}
   const confession=s.game==='guess'&&s.stage==='answer';
   $('vote').classList.toggle('is-confession',confession);
   $('choices').classList.toggle('confession-cards',confession);
@@ -525,6 +538,9 @@ socket.on('room:state',s=>{
   refreshChoiceSelection();
   }
   refreshVoteMessage();tick();show('vote',live);
+  const progress=$('tenDualProgress');progress.hidden=s.game!=='ten'||!remoteActive;
+  if(!progress.hidden){progress.querySelector('span').textContent=s.voted+' / '+s.eligible+' notes';TenDesign.gauge(progress.querySelector('.ten-segments'),s.eligible?10*s.voted/s.eligible:0);}
+  if(s.game==='ten'&&newRound&&live)TenDesign.animate($('mobileQuestion'),previous?.phase==='lobby'?550:0);
  }else if(s.phase==='reveal'){
   const liveReveal=live&&previous.phase==='voting'&&previous.roundId===s.roundId;
   mobileRevealGate.update(s,()=>{
@@ -537,7 +553,7 @@ socket.on('room:state',s=>{
   if(mobileRevealGate.ready)renderMobileVerdict(s);
   show('results',live);
   if(liveReveal&&mobileRevealGate.ready&&socket.connected&&!rejoining)mobileController.verdict();
- }else if(s.phase==='finished')show('finished',live);
+ }else if(s.phase==='finished'){ $('finishHint').textContent=s.game==='ten'?'Bravo pour cette soirée de légende. Regarde le bilan sur grand écran !':'Bravo pour cette soirée de légende. Regarde le classement sur l’écran !';show('finished',live);}
  window.scheduleGameFit();
 });
 

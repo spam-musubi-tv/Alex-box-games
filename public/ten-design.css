@@ -1,0 +1,175 @@
+/* Le Détail qui tue — cream print, black ink, one red cancellation. */
+.ten-poster-question{
+ background-color:var(--cream);
+ background-image:radial-gradient(#1d1b1913 .6px,transparent .8px);
+ background-size:5px 5px;
+ color:var(--ink)!important;
+ border:0;border-radius:0;box-shadow:none;
+ box-sizing:border-box;text-align:left;text-wrap:initial;
+}
+.ten-poster-question .ten-initial{display:flex;flex-direction:column;justify-content:center;align-items:center;position:relative;min-width:0;isolation:isolate}
+.ten-poster-question .ten-prefix{align-self:flex-start;font:400 clamp(25px,3.8vw,48px)/.95 var(--poster);white-space:nowrap}
+.ten-poster-question .ten-ink-number{display:block;font:400 clamp(130px,35vh,330px)/.83 var(--poster);letter-spacing:-.02em;text-shadow:2px 2px 0 #1d1b1929;white-space:nowrap}
+.ten-poster-question .ten-marker{position:absolute;width:96%;height:clamp(7px,1.3vh,12px);background:var(--red);left:2%;top:58%;transform:rotate(-34deg);transform-origin:center;z-index:1;pointer-events:none}
+.ten-poster-question .ten-clause{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:.18em;min-width:0;overflow-wrap:anywhere}
+.ten-poster-question .ten-mais{display:inline-block;background:var(--ink);color:var(--cream);padding:.08em .25em .04em;font:400 clamp(30px,5vh,58px)/.95 var(--poster)}
+.ten-poster-question .ten-detail{font:700 clamp(38px,min(7.5vw,10.5vh),108px)/.98 var(--display);letter-spacing:-.02em;text-transform:uppercase;overflow-wrap:anywhere}
+.ten-poster-question.ten-long .ten-detail{font-size:clamp(26px,min(4.5vw,5.4vh),60px);line-height:1.04}
+.ten-poster-question.ten-wide-number .ten-ink-number{font-size:clamp(80px,15vh,175px)}
+.host-page.game-fit[data-game="ten"] #voting > .question-title.ten-poster-question{
+ display:grid;grid-template-columns:minmax(0,.35fr) minmax(0,.65fr);align-items:stretch;gap:clamp(16px,3vw,48px);
+ width:min(1120px,100%);max-width:1120px;
+ padding:clamp(16px,2.4vh,30px) clamp(20px,3vw,48px);
+ min-height:clamp(220px,39vh,390px);margin:0 auto 20px;
+ clip-path:polygon(0 1%, 100% 0, 99.8% 99.2%, .3% 100%);
+}
+.host-page.game-fit[data-game="ten"] #voting:not(.hidden):has(.ten-poster-question){
+ display:grid;grid-template-columns:minmax(78px,1fr) minmax(0,3fr) minmax(125px,1.4fr);align-items:center;justify-items:center;column-gap:18px;row-gap:7px;max-width:1120px;margin:auto;
+}
+.host-page.game-fit[data-game="ten"] #voting:has(.ten-poster-question) > .round-heading{grid-column:1/-1;justify-self:start;margin:0 0 8px}
+.host-page.game-fit[data-game="ten"] #voting:has(.ten-poster-question) > .question-title{grid-column:1/-1}
+.host-page.game-fit[data-game="ten"] #voting:has(.ten-poster-question) > .timer{grid-area:3/1/5/2;justify-self:start;margin:0;width:clamp(54px,7vw,87px);height:clamp(54px,7vw,87px);font-size:clamp(34px,6vh,60px);box-shadow:none;border:2px solid var(--cream);border-radius:0}
+.host-page.game-fit[data-game="ten"] #voting:has(.ten-poster-question) > .timer.urgent{border-color:var(--red)}
+.host-page.game-fit[data-game="ten"] #voting:has(.ten-poster-question) > .vote-count{grid-area:3/2;align-self:end;margin:0}
+.host-page.game-fit[data-game="ten"] #voting:has(.ten-poster-question) > :is(.vote-avatars,.meter){grid-area:4/2;align-self:start;margin:0;max-width:100%;--vote-slot:clamp(27px,3vw,42px)}
+.host-page.game-fit[data-game="ten"] #voting:has(.ten-poster-question) > .control-row{grid-area:3/3/5/4;margin:0;justify-content:flex-end}
+.host-page.game-fit[data-game="ten"] #voting:has(.ten-poster-question) > .control-row .btn{font-size:clamp(14px,1.7vw,21px);padding:12px 16px}
+.host-page.game-fit[data-game="ten"] #reveal > .question-stage{width:min(1120px,100%);max-width:1120px}
+.host-page.game-fit[data-game="ten"] #reveal .reveal-index-row{justify-self:start}
+.host-page.game-fit[data-game="ten"] #reveal #revealQuestion.ten-poster-question{
+ display:flex;align-items:center;justify-content:flex-start;gap:clamp(12px,2.3vw,32px);padding:10px 18px;min-height:60px;
+}
+#revealQuestion.ten-poster-question .ten-initial{flex:none;flex-direction:row;gap:12px;align-items:center}
+#revealQuestion.ten-poster-question .ten-prefix,#revealQuestion.ten-poster-question .ten-mais{font-size:clamp(18px,2.5vw,32px);align-self:center}
+#revealQuestion.ten-poster-question .ten-ink-number{font-size:clamp(33px,4.7vw,60px)}
+#revealQuestion.ten-poster-question .ten-marker{width:53px;height:5px;left:auto;right:-7px;top:50%}
+#revealQuestion.ten-poster-question .ten-clause{flex-direction:row;align-items:center;justify-content:flex-start;gap:16px}
+#revealQuestion.ten-poster-question .ten-detail{font-size:clamp(16px,2.5vw,32px);line-height:1.02}
+.host-page.game-fit[data-game="ten"] #reveal .reveal-outcome #results.ten-reveal-results{width:min(1050px,95%)}
+.host-page.game-fit[data-game="ten"] #reveal .ten-reveal-value{left:clamp(44px,var(--ten-position,0%),calc(100% - 44px))}
+.host-page.game-fit[data-game="ten"] #reveal .ten-reveal-segments{position:relative}
+.host-page.game-fit[data-game="ten"] #reveal .ten-reveal-segments::after{content:"";position:absolute;left:var(--ten-position);top:-5px;bottom:-5px;width:2px;background:var(--cream);pointer-events:none}
+/* Intro / packs */
+#gameIntro[data-game="ten"]{background:var(--cream);background-image:radial-gradient(#1d1b190d .55px,transparent .8px);background-size:5px 5px;text-align:left}
+#gameIntro[data-game="ten"] .eyebrow{color:var(--ink)}
+#gameIntro[data-game="ten"] .intro-icon{float:right;width:clamp(86px,19vw,165px);height:auto;margin:0 0 10px 14px;transform:rotate(-4deg);background:transparent}
+#gameIntro[data-game="ten"] #introTitle{font-size:clamp(3.2rem,7vw,5rem);line-height:.92;text-align:left;margin:12px 0 16px}
+.ten-intro-title{background:var(--ink);color:var(--cream);padding:.02em .18em .02em;display:inline-block}
+#gameIntro[data-game="ten"] :is(#introRules,#introExample){text-align:left}
+#gameIntro[data-game="ten"] .pack-card{border-radius:0;box-shadow:none}
+#gameIntro[data-game="ten"] .pack-card[aria-pressed="true"]{background:var(--lime)}
+/* Collective balance, one cream printed sheet. */
+#finished.final-ten-recap{max-width:1120px;margin:auto}
+#finished.final-ten-recap .final-hero{display:block;background:var(--cream);color:var(--ink);padding:clamp(16px,2.5vh,25px) clamp(16px,3vw,36px) 8px;margin:0;border:0}
+#finished.final-ten-recap .final-copy{max-width:none}
+#finished.final-ten-recap .final-copy .eyebrow{color:var(--ink)}
+#finished.final-ten-recap .final-art{display:none}
+.host-page.game-fit #finished.final-ten-recap .final-copy h1{color:var(--ink);font-size:clamp(3.4rem,8vw,6.3rem);display:flex;gap:.12em;flex-wrap:wrap;line-height:.9;margin:6px 0 2px}
+#finished.final-ten-recap #finalTitleAccent{color:var(--ink);background:none;box-shadow:none;transform:none;padding:0}
+#finished.final-ten-recap .ten-recap:not([hidden]){background:var(--cream);color:var(--ink);padding:5px clamp(16px,3vw,36px) 24px;gap:14px}
+#finished.final-ten-recap .ten-overall{display:block;background:var(--ink);color:var(--cream);border:none;box-shadow:none;padding:12px 18px}
+#finished.final-ten-recap .ten-overall h2{color:var(--cream);font:500 13px/1.1 "DM Sans",system-ui,sans-serif;margin:0}
+#finished.final-ten-recap .ten-recap-gauge{padding-top:8px;position:relative}
+#finished.final-ten-recap .ten-overall .ten-mark{position:relative;height:clamp(60px,10vh,90px);color:var(--lime);font-size:clamp(3.25rem,8vh,5rem)}
+#finished.final-ten-recap .ten-overall .ten-mark b{position:absolute;left:clamp(28px,var(--ten-position),calc(100% - 28px));transform:translateX(-50%);bottom:6px}
+#finished.final-ten-recap .ten-cards{gap:0;border-top:1px solid #1d1b1966;padding:8px 0 0}
+#finished.final-ten-recap .ten-card{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:9px 24px;background:transparent;color:var(--ink);border:0;box-shadow:none;min-height:0;padding:8px 14px}
+#finished.final-ten-recap .ten-card.ten-worst{border-left:1px solid #1d1b1966}
+#finished.final-ten-recap .ten-card h2{grid-column:1/-1;font:500 13px/1.1 "DM Sans",system-ui,sans-serif;margin:0;color:var(--ink)}
+#finished.final-ten-recap .ten-card .ten-mark{font-size:clamp(3.6rem,7vw,5.8rem);margin:0}
+#finished.final-ten-recap .ten-card.ten-worst .ten-mark{color:var(--red)}
+#finished.final-ten-recap .ten-card p{font:700 clamp(16px,2vw,24px)/1.15 var(--display);margin:0}
+#finished.final-ten-recap .ten-empty{color:var(--ink)}
+.ten-segments{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:4px;width:100%;position:relative}
+.ten-segments i{display:block;height:16px;background:linear-gradient(to right,var(--lime) 0%,var(--lime) var(--portion,0%),#50483d var(--portion,0%),#50483d 100%)}
+/* Shared handset poster: compact enough for the dual-purpose controller. */
+.player-page #vote #mobileQuestion.ten-poster-question,.player-page.remote-controller #remotePanel #remoteQuestion.ten-poster-question{
+ display:grid;grid-template-columns:minmax(0,.35fr) minmax(0,.65fr);gap:10px;align-items:stretch;justify-items:stretch;min-height:142px;width:100%;margin:12px 0;padding:12px;
+}
+.player-page .ten-poster-question .ten-prefix{font-size:clamp(15px,4.8vw,22px)}
+.player-page .ten-poster-question .ten-ink-number{font-size:clamp(72px,24vw,117px)}
+.player-page .ten-poster-question.ten-wide-number .ten-ink-number{font-size:clamp(48px,15vw,72px)}
+.player-page .ten-poster-question .ten-marker{height:5px;left:-3%;width:106%;top:61%;transform:rotate(-43deg)}
+.player-page .ten-poster-question .ten-mais{font-size:clamp(21px,6.5vw,32px)}
+.player-page .ten-poster-question .ten-detail{font-size:clamp(21px,6.4vw,32px);line-height:1.05}
+.player-page .ten-poster-question.ten-long .ten-detail{font-size:clamp(16px,4.9vw,23px)}
+.player-page[data-game="ten"].game-fit #vote > .center{position:relative;min-height:0;padding-top:8px}
+.player-page[data-game="ten"].game-fit #vote .round-heading{align-self:flex-start;margin:0 0 3px;padding-right:60px}
+.player-page[data-game="ten"].game-fit #vote #mobileTimer{position:absolute;right:0;top:6px;margin:0;font:400 27px/1 var(--poster);border:1px solid var(--cream);padding:3px 8px;color:var(--cream)!important}
+.player-page[data-game="ten"].game-fit #vote #choices{margin:clamp(12px,3vh,30px) auto 0}
+.player-page[data-game="ten"].game-fit #vote .ten-selector{gap:10px}
+.player-page[data-game="ten"].game-fit #vote .ten-score{width:100%;min-height:0;padding:0;border:0;box-shadow:none;background:none;color:var(--lime)}
+.player-page[data-game="ten"].game-fit #vote .ten-score output{font-size:clamp(4.8rem,21vw,6.8rem);line-height:.95;color:var(--lime)}
+.player-page[data-game="ten"].game-fit #vote .ten-input-track{position:relative;height:28px;display:grid;align-items:center}
+.player-page #tenInputSegments{pointer-events:none;gap:3px}
+.player-page #tenInputSegments i{height:14px}
+.player-page #tenRange{position:absolute;inset:0;width:100%;height:100%;margin:0;border:0;border-radius:0;background:transparent;box-shadow:none;touch-action:pan-y}
+.player-page #tenRange::-webkit-slider-thumb{appearance:none;width:3px;height:25px;border:0;border-radius:0;background:var(--cream);box-shadow:none}
+.player-page #tenRange::-moz-range-thumb{width:3px;height:25px;border:0;border-radius:0;background:var(--cream);box-shadow:none}
+.player-page #tenRange:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
+.player-page[data-game="ten"] .ten-scale{display:flex;justify-content:space-between;font-size:11px;gap:6px;margin:0;color:var(--dark-muted)}
+.player-page[data-game="ten"] #tenConfirm{margin-top:5px}
+.player-page #tenDualProgress{margin:5px 0 0;text-align:center;border-bottom:1px solid var(--dark-line);padding:0 0 12px;font-size:13px;color:var(--cream)}
+.player-page #tenDualProgress[hidden]{display:none!important}
+.player-page #tenDualProgress .ten-segments{margin-top:8px}
+.player-page #tenDualProgress .ten-segments i{height:6px}
+.player-page.remote-dual[data-game="ten"] #vote #choices{margin-top:14px}
+.player-page.remote-dual[data-game="ten"] #vote .ten-score output{font-size:clamp(4rem,17vw,5rem)}
+.player-page.remote-dual[data-game="ten"] .remote-dock-row .remote-main-action{background:var(--lime);color:var(--ink)}
+.player-page #results #mobileWinner.ten-phone-verdict,.player-page.remote-controller .remote-reveal-value.ten-phone-verdict{
+ display:block;width:100%;min-width:0;background:none;color:var(--lime)!important;padding:0;border:0;box-shadow:none;transform:none;text-transform:none;
+}
+.player-page[data-game="ten"] #results #mobileWinner:not(.ten-phone-verdict){background:none;color:var(--cream)!important;box-shadow:none}
+.ten-phone-verdict .ten-phone-position{display:block;height:100px;position:relative}
+.ten-phone-verdict .ten-phone-number{display:block;position:absolute;bottom:5px;left:clamp(38px,var(--ten-position),calc(100% - 38px));transform:translateX(-50%);font:400 clamp(4.2rem,20vw,6rem)/.95 var(--poster);white-space:nowrap}
+.ten-phone-verdict .ten-segments{gap:3px}
+.ten-phone-verdict .ten-segments i{height:14px}
+.ten-phone-verdict .ten-segments::after{content:"";position:absolute;left:var(--ten-position);height:24px;top:-5px;width:2px;background:var(--cream)}
+.ten-phone-verdict .ten-scale{margin-top:8px!important;text-transform:none;font-family:"DM Sans",system-ui,sans-serif;letter-spacing:normal}
+.player-page[data-game="ten"] #results .mobile-verdict-label{color:var(--lime)}
+.player-page[data-game="ten"] #finished h1 .accent{display:inline-block;background:var(--cream);color:var(--ink);padding:4px 10px;transform:none}
+@media(max-width:700px){
+ .host-page.game-fit[data-game="ten"] #voting:not(.hidden):has(.ten-poster-question){grid-template-columns:auto 1fr;gap:9px}
+ .host-page.game-fit[data-game="ten"] #voting:has(.ten-poster-question) > .control-row{grid-area:5/1/6/3;justify-content:center}
+ .host-page.game-fit[data-game="ten"] #voting > .question-title.ten-poster-question{min-height:170px;padding:12px;gap:12px}
+ .host-page .ten-poster-question .ten-ink-number{font-size:clamp(65px,18vw,140px)}
+ .host-page .ten-poster-question .ten-detail{font-size:clamp(21px,5vw,40px)}
+ .host-page .ten-poster-question.ten-long .ten-detail{font-size:clamp(16px,3.7vw,30px)}
+ #revealQuestion.ten-poster-question .ten-clause{gap:5px}
+ #revealQuestion.ten-poster-question .ten-marker{width:30px}
+ #finished.final-ten-recap .ten-card.ten-worst{border-left:0;border-top:1px solid #1d1b1966}
+}
+@media(max-height:700px){
+ .player-page #vote #mobileQuestion.ten-poster-question{min-height:110px;margin:8px 0;padding:8px}
+ .player-page .ten-poster-question .ten-ink-number{font-size:clamp(62px,19vw,90px)}
+ .player-page .ten-poster-question .ten-detail{font-size:clamp(18px,5.8vw,24px)}
+ .player-page[data-game="ten"].game-fit #vote #choices{margin-top:9px}
+ .player-page[data-game="ten"].game-fit #vote .ten-selector{gap:5px}
+ .player-page.remote-dual[data-game="ten"] #vote .ten-score output{font-size:3.8rem}
+ .player-page #tenDualProgress{padding-bottom:7px}
+}
+
+/* Match the approved poster composition: an XXL initial score, not a game tile. */
+.ten-intro-art{display:none}
+#gameIntro[data-game="ten"]{width:min(1040px,calc(100% - 32px));position:fixed}
+#gameIntro[data-game="ten"] .intro-icon{position:absolute;right:clamp(22px,3vw,44px);top:22px;float:none;margin:0;width:54px;height:45px;padding:0;border:0;box-shadow:none}
+#gameIntro[data-game="ten"] .ten-intro-art{display:grid;place-items:center;position:absolute;right:clamp(60px,8vw,95px);top:50px;width:clamp(110px,21vw,220px);height:clamp(130px,26vh,235px);pointer-events:none}
+.ten-intro-art span{font:400 clamp(120px,28vh,245px)/.85 var(--poster);color:var(--ink)}
+.ten-intro-art i{position:absolute;left:1%;width:98%;height:9px;top:50%;background:var(--red);transform:rotate(-34deg)}
+#gameIntro[data-game="ten"] #introTitle{font-size:clamp(3.2rem,10vh,6.6rem);padding-right:clamp(115px,30vw,300px)}
+#gameIntro[data-game="ten"] .pack-card{border:1px solid var(--ink);padding:10px}
+#gameIntro[data-game="ten"] .pack-card em{background:transparent;color:var(--ink);padding:0}
+#gameIntro[data-game="ten"] .game-example{background:none;border:0;padding:0;font:italic 700 17px/1.2 var(--display)}
+.host-page #finished.final-ten-recap #finalGameName{color:var(--ink)}
+.player-page .ten-phone-verdict .ten-scale{font-family:"DM Sans",system-ui,sans-serif;font-weight:400;font-size:11px;text-transform:none;text-align:left}
+.player-page .ten-phone-verdict .ten-scale span:last-child{text-align:right}
+@media(min-width:701px){
+ .host-page.game-fit[data-game="ten"] #voting .ten-poster-question .ten-marker{width:85%;left:7.5%;top:58%}
+ .host-page.game-fit[data-game="ten"] #voting .ten-poster-question.ten-wide-number .ten-ink-number{font-size:clamp(95px,23vh,210px)}
+}
+@media(max-width:600px){
+ #gameIntro[data-game="ten"] .ten-intro-art{right:20px;top:56px;width:90px;height:110px}
+ #gameIntro[data-game="ten"] .ten-intro-art span{font-size:110px}
+ #gameIntro[data-game="ten"] .intro-icon{right:14px;top:14px;width:30px;height:25px}
+ #gameIntro[data-game="ten"] #introTitle{font-size:clamp(2.4rem,9vw,4rem);padding-right:85px}
+}
