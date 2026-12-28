@@ -156,7 +156,7 @@ console.log('PASS: most votes filtered, stable sticker order, up to 30 players, 
 // Concert final: ranking remains complete, tied leaders share the same cue,
 // other ranks are competition ranks, and the same plan works for both games.
 const {finalRanking,concertFinalPlan,CONCERT_HIT_MS,CONCERT_ACTION_MS}=require('../public/reveal-sequence');
-assert.equal(CONCERT_HIT_MS,2990);assert.equal(CONCERT_ACTION_MS,3310);
+assert.equal(CONCERT_HIT_MS,1990);assert.equal(CONCERT_ACTION_MS,2310);
 for(let n=0;n<=30;n++){
  for(let tied=0;tied<=n;tied++){
   const players=Array.from({length:n},(_,i)=>({id:String(i),name:'P'+i,avatar:'🐯'}));
@@ -167,9 +167,9 @@ for(let n=0;n<=30;n++){
   assert(plan.leaders.every(p=>p.rank===1));
   assert(plan.rest.every(p=>p.rank>1));
   if(plan.rest.length)assert.equal(plan.rest[0].rank,plan.leaders.length+1);
-  assert(plan.delays.every(t=>t<plan.hit));
+  assert(plan.delays.every(t=>t+140<=plan.hit-180));
   assert(new Set(plan.delays).size<=6);
-  assert.equal(plan.hit,2990);assert.equal(plan.actions,3310);
+  assert.equal(plan.hit,1990);assert.equal(plan.actions,2310);
   assert.equal(plan.dense,n>12);
   assert.equal(plan.rows,Math.max(1,Math.ceil(plan.rest.length/(n>12?3:2))));
   assert(ranking.every((p,i)=>!i||ranking[i-1].score>=p.score));
@@ -177,7 +177,7 @@ for(let n=0;n<=30;n++){
 }
 const zeroFinal=concertFinalPlan(finalRanking([{id:'A',name:'A'},{id:'B',name:'B'}],{}));
 assert.equal(zeroFinal.leaders.length,2,'equal zero scores remain jointly first');
-console.log('PASS: concert final, complete 0–30 player ranking, shared top rank, all ties, bounded row reveals and 2.99s guitar verdict');
+console.log('PASS: concert final, complete 0–30 player ranking, shared top rank, all ties, bounded row reveals and 1.99s guitar verdict');
 
 // Participation cards: only new response IDs animate, never the chosen answer.
 const {voteCardKey,voteCardPlan,voteCardCueTiming,VOTE_CARD_FLIP_MS,VOTE_CARD_HOLD_MS,VOTE_CARD_SOUND_GAP_MS}=require('../public/reveal-sequence');
