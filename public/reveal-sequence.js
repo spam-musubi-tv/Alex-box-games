@@ -30,8 +30,9 @@
   }
   // At most eight batches plus the last anonymous card, regardless of group size.
   const GUESS_FLIP_MS=290,GUESS_STEP_MS=330,GUESS_HOLD_MS=350;
+  const GUESS_TOTAL_PAUSE_MS=150,GUESS_TOTAL_STAMP_MS=150,GUESS_NEXT_DELAY_MS=235,GUESS_NEXT_FADE_MS=110;
   function guessRevealPlan(total){
-    if(!Number.isInteger(total)||total<=0)return {groups:[],duration:0};
+    if(!Number.isInteger(total)||total<=0)return {groups:[],flipEnd:0,totalAt:0,buttonAt:0,duration:0};
     const groups=[],batch=Math.max(1,Math.ceil(total/8));
     let from=0;
     while(from<total-1){
@@ -42,7 +43,8 @@
     }
     const start=GUESS_HOLD_MS+groups.length*GUESS_STEP_MS;
     groups.push({from:total-1,to:total,start,end:start+GUESS_FLIP_MS,final:true});
-    return {groups,duration:groups.at(-1).end};
+    const flipEnd=groups.at(-1).end,totalAt=flipEnd+GUESS_TOTAL_PAUSE_MS,buttonAt=totalAt+GUESS_NEXT_DELAY_MS;
+    return {groups,flipEnd,totalAt,buttonAt,duration:buttonAt+GUESS_NEXT_FADE_MS};
   }
   // Shuffle only the anonymous counts, never the order or identity of respondents.
   // Stable per round so reconnecting screens keep the same card arrangement.
@@ -236,6 +238,8 @@
   root.tenRatingAtTime=tenRatingAtTime;
   root.tenRevealCue=tenRevealCue;
   root.guessRevealPlan=guessRevealPlan;
+  root.GUESS_TOTAL_STAMP_MS=GUESS_TOTAL_STAMP_MS;
+  root.GUESS_NEXT_FADE_MS=GUESS_NEXT_FADE_MS;
   root.guessBallotOrder=guessBallotOrder;
-  if(typeof module!=='undefined'&&module.exports)module.exports={createRevealGate,keyOf,verdictMotionDuration,initialTenRating,tenRatingAtTime,tenRevealCue,guessRevealPlan,guessBallotOrder,createScreenMotion,stampConfirmation,createQuestionMotion,isQuestionEntrance,questionCueTiming,QUESTION_ENTRY_MS,QUESTION_IMPACT_MS,createGameEntryMotion,isGameEntry,gameEntryCueTiming,GAME_ENTRY_MS,GAME_TEAR_MS};
+  if(typeof module!=='undefined'&&module.exports)module.exports={createRevealGate,keyOf,verdictMotionDuration,initialTenRating,tenRatingAtTime,tenRevealCue,guessRevealPlan,guessBallotOrder,createScreenMotion,stampConfirmation,createQuestionMotion,isQuestionEntrance,questionCueTiming,QUESTION_ENTRY_MS,QUESTION_IMPACT_MS,createGameEntryMotion,isGameEntry,gameEntryCueTiming,GAME_ENTRY_MS,GAME_TEAR_MS,GUESS_TOTAL_PAUSE_MS,GUESS_TOTAL_STAMP_MS,GUESS_NEXT_DELAY_MS,GUESS_NEXT_FADE_MS};
 })(globalThis);

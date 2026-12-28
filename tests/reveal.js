@@ -39,12 +39,17 @@ assert.equal(verdictMotionDuration({game:'ten',question:"C'est un 4 mais…",sum
 for(let total=0;total<=30;total++){
  const plan=guessRevealPlan(total),groups=plan.groups;
  assert.equal(plan.duration,verdictMotionDuration({game:'guess',summary:{yes:0,no:total}}));
- if(total===0){assert.equal(groups.length,0);continue;}
+ if(total===0){assert.equal(groups.length,0);assert.equal(plan.duration,0);continue;}
  assert.equal(groups[0].from,0);
  assert.equal(groups.at(-1).to,total);
  assert.equal(groups.at(-1).from,total-1);
  assert.equal(groups.at(-1).final,true);
- assert(groups.length<=9&&plan.duration<=3280);
+ assert(groups.length<=9&&plan.flipEnd<=3280);
+ assert.equal(plan.flipEnd,groups.at(-1).end);
+ assert.equal(plan.totalAt-plan.flipEnd,150);
+ assert.equal(plan.buttonAt-plan.totalAt,235);
+ assert.equal(plan.duration-plan.buttonAt,110);
+ assert(plan.duration<=3775);
  for(let i=0;i<groups.length;i++){
   const g=groups[i];assert(g.to-g.from<=Math.ceil(total/8));
   if(i)assert.equal(g.from,groups[i-1].to);
@@ -72,7 +77,7 @@ for(const [initial,final,expected] of [
   [4,8,'tenUp'],[10,2,'tenDown'],[4,4,'tenStable'],[2.5,2.54,'tenStable'],
   [0,10,'tenUp'],[10,0,'tenDown'],[null,5,null],[5,null,null],[5,NaN,null],
 ])assert.equal(tenRevealCue(initial,final),expected);
-console.log('PASS: all built-in question ratings, custom formats, no invented starting score, monotone reveal up/down/same, exact landing, sound direction, 0–30 ballots, stable anonymous shuffle, final single card and shared timing');
+console.log('PASS: all built-in question ratings, custom formats, no invented starting score, monotone reveal up/down/same, exact landing, sound direction, 0–30 ballots, stable anonymous shuffle, final single card, 150 ms verdict pause and shared timing');
 
 // A real new round is the only trigger; snapshots, stage changes and reloads
 // must not restamp the question or replay the synchronized cue.

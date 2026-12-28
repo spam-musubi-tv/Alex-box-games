@@ -434,13 +434,14 @@ function playGameEntry(previous,round){
  playCue('opening',valid,()=>gameEntryCueTiming('opening',performance.now()-started));
 }
 // The numeric readout animates once, only on the live transition into a reveal.
-let verdictMotionTimer=null,verdictMotionGeneration=0,liveVerdict=false;
+let verdictMotionTimer=null,verdictMotionGeneration=0,liveVerdict=false,guessVerdictTracks=[];
 function resetVerdictMotion(){
  ++verdictMotionGeneration;
  if(verdictMotionTimer!==null)clearTimeout(verdictMotionTimer);
  verdictMotionTimer=null;liveVerdict=false;
+ for(const a of guessVerdictTracks)a.cancel();guessVerdictTracks=[];
  const outcome=$('revealOutcome');
- outcome.classList.remove('reveal-fresh','reveal-counting');
+ outcome.classList.remove('reveal-fresh','reveal-counting','guess-verdict-landed','guess-next-visible');
  $('winner').setAttribute('aria-live','polite');$('winnerValue').removeAttribute('aria-hidden');
  $('revealDetail').removeAttribute('aria-hidden');$('revealDetail').removeAttribute('aria-live');
 }
@@ -458,17 +459,17 @@ function animateVerdict(s,fresh){
  else if(s.game==='guess')animateGuessVerdict(s);
 }
 function animateGuessVerdict(s){
- const outcome=$('revealOutcome'),results=$('results'),detail=$('revealDetail');
+ const outcome=$('revealOutcome'),results=$('results'),detail=$('revealDetail'),button=$('nextBtn');
  const cards=Array.from(results.querySelectorAll('.ballot-card'));
  const plan=guessRevealPlan(cards.length);
- if(!plan.duration){$('nextBtn').disabled=false;return;}
+ if(!plan.duration){button.disabled=false;return;}
  const generation=++verdictMotionGeneration,start=performance.now();
  const sameRound=()=>generation===verdictMotionGeneration&&state?.phase==='reveal'&&state.code===s.code&&state.roundId===s.roundId;
- outcome.classList.add('reveal-counting');$('nextBtn').disabled=true;
+ outcome.classList.add('reveal-counting');outcome.classList.remove('guess-verdict-landed','guess-next-visible');button.disabled=true;
  detail.setAttribute('aria-live','off');detail.setAttribute('aria-hidden','true');
  cards.forEach(card=>card.style.setProperty('--flip','0deg'));
  stopCue('reveal');stopGuessRevealCues();
- let sounded=0;const angles=new Array(plan.groups.length).fill(0);
+ let sounded=0,landed=null,buttonShown=null;const angles=new Array(plan.groups.length).fill(0);
  function frame(){
   if(!sameRound())return;
   const elapsed=Math.max(0,performance.now()-start);
@@ -480,23 +481,45 @@ function animateGuessVerdict(s){
    angles[n]=angle;
    for(let i=g.from;i<g.to;i++)cards[i].style.setProperty('--flip',angle+'deg');
   }
-  // CLAC on each batch, with its attack at 25ms. Skip stale beats after throttling.
-  while(sounded<plan.groups.length-1&&elapsed>=plan.groups[sounded].end-25){
+  // All batches, including the last anonymous card, land on their own CLAC.
+  // Never replay old flips after a long browser stall.
+  while(sounded<plan.groups.length&&elapsed>=plan.groups[sounded].end-25){
    const g=plan.groups[sounded++];
-   if(elapsed-g.end<80)playCue('guessCard',sameRound,
-    ()=>.025+(performance.now()-start-g.end)/1000);
+   if(elapsed-g.end<80)playCue('guessCard',sameRound,()=>.025+(performance.now()-start-g.end)/1000);
   }
-  if(elapsed>=plan.duration){
-   verdictMotionTimer=null;
+  if(landed===null&&elapsed>=plan.totalAt){
+   landed=performance.now();
+   outcome.classList.add('guess-verdict-landed');
    detail.removeAttribute('aria-hidden');detail.setAttribute('aria-live','polite');
-   outcome.classList.remove('reveal-counting');$('nextBtn').disabled=false;
-   // KRRANG on the actual total-reveal frame, not the predicted deadline.
-   // Preserve the pick attack, compensating for any asynchronous audio loading.
-   const landed=performance.now();
-   playCue('guessFinal',sameRound,()=>.015+(performance.now()-landed)/1000);
-   window.scheduleGameFit();return;
+   // Exactly one readable result at full size, rather than a count-up.
+   if(detail.animate){
+    const a=detail.animate([
+     {transform:'translateY(-7px) scale(1.105) rotate(-.65deg)'},
+     {transform:'none'}
+    ],{duration:GUESS_TOTAL_STAMP_MS,easing:'cubic-bezier(.15,.83,.3,1)',fill:'none'});
+    try{a.startTime=landed;}catch{}
+    guessVerdictTracks.push(a);
+   }
+   // KRRANG is synchronized to the actual visual landing, including decode
+   // compensation, and is skipped if the cue could no longer be on time.
+   playCue('guessFinal',()=>sameRound()&&performance.now()-landed<100,()=>.015+(performance.now()-landed)/1000);
   }
-  verdictMotionTimer=setTimeout(frame,Math.min(16,Math.max(1,plan.duration-elapsed)));
+  // Give the number the stage alone before exposing the next action.
+  if(landed!==null&&buttonShown===null&&performance.now()-landed>=plan.buttonAt-plan.totalAt){
+   buttonShown=performance.now();
+   outcome.classList.add('guess-next-visible');
+   if(button.animate){
+    const a=button.animate([{opacity:0},{opacity:1}],{duration:GUESS_NEXT_FADE_MS,easing:'linear',fill:'none'});
+    try{a.startTime=buttonShown;}catch{}
+    guessVerdictTracks.push(a);
+   }
+  }
+  if(buttonShown!==null&&performance.now()-buttonShown>=GUESS_NEXT_FADE_MS){
+   verdictMotionTimer=null;
+   outcome.classList.remove('reveal-counting','guess-verdict-landed','guess-next-visible');
+   button.disabled=false;window.scheduleGameFit();return;
+  }
+  verdictMotionTimer=setTimeout(frame,16);
  }
  frame();
 }
@@ -540,11 +563,18 @@ function renderVerdict(s){
  if(signature===verdictSignature)return;
  verdictSignature=signature;
  const value=$('winnerValue'),unit=$('winnerUnit'),label=$('revealLabel'),detail=$('revealDetail'),results=$('results');
+ detail.classList.remove('guess-verdict');detail.removeAttribute('aria-atomic');
  unit.hidden=true;unit.textContent='';results.classList.remove('guess-results','ten-reveal-results','ballot-results');results.style.removeProperty('--ten-position');results.style.removeProperty('--ballot-cols');
  if(s.game==='guess'){
    const r=s.summary,total=r.yes+r.no;
    label.textContent='';value.textContent='';
-   detail.textContent=total?r.yes+' OUI':'Aucune réponse';
+   if(total){
+    detail.classList.add('guess-verdict');detail.setAttribute('aria-atomic','true');
+    const number=document.createElement('span'),text=document.createElement('span');
+    number.className='guess-total-number';number.textContent=String(r.yes);
+    text.className='guess-total-label';text.textContent='OUI';
+    detail.replaceChildren(number,' ',text);
+   }else detail.textContent='Aucune réponse';
    detail.setAttribute('aria-live','polite');
    const order=guessBallotOrder(r,s.roundId??s.code+':'+s.index);
    if(total){
