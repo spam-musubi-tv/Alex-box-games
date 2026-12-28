@@ -240,7 +240,7 @@ $('copyLink').onclick=()=>navigator.clipboard.writeText(`${lanOrigin}/play?code=
 // Audio stays on the main screen, including when a phone is used as the remote.
 let audioContext=null, lastTick=null, soundEnabled=localStorage.getItem('qelp-sound')!=='off';
 const cueFiles={arrival:'arrivee',opening:'ouverture',round:'debut-manche',tick:'chrono',reveal:'revelation',tenUp:'ten-montee',tenDown:'ten-descente',tenStable:'ten-stable',guessCard:'aveux-carte',guessFinal:'aveux-impact',podium:'podium-dark',recap:'podium'};
-const cueAssetVersions={arrival:5,opening:8,round:6,tick:4,reveal:6,tenUp:1,tenDown:1,tenStable:1,guessCard:1,guessFinal:1,podium:1,recap:7};
+const cueAssetVersions={arrival:5,opening:8,round:6,tick:4,reveal:6,tenUp:1,tenDown:1,tenStable:1,guessCard:2,guessFinal:2,podium:1,recap:7};
 const tenRevealCues=new Set(['tenUp','tenDown','tenStable']);
 const guessRevealCues=new Set(['guessCard','guessFinal']);
 const cueBuffers=new Map(),cueLoads=new Map(),activeCues=new Set(),cueVersions=new Map();
@@ -388,7 +388,7 @@ function animateVerdict(s,fresh){
  outcome.classList.toggle('reveal-fresh',fresh&&!reduced);
  if(!duration){
   $('nextBtn').disabled=false;
-  if(fresh&&reduced&&s.game==='guess'&&verdictMotionDuration(s)>0)playCue('guessFinal',()=>state?.phase==='reveal'&&state.code===s.code&&state.roundId===s.roundId,()=>.025);
+  if(fresh&&reduced&&s.game==='guess'&&verdictMotionDuration(s)>0)playCue('guessFinal',()=>state?.phase==='reveal'&&state.code===s.code&&state.roundId===s.roundId,()=>.015);
   return;
  }
  if(s.game==='ten')animateTenVerdict(s,duration);
@@ -417,17 +417,20 @@ function animateGuessVerdict(s){
    angles[n]=angle;
    for(let i=g.from;i<g.to;i++)cards[i].style.setProperty('--flip',angle+'deg');
   }
-  // One dry clap per batch; last card has its own stronger landing.
-  // Both assets have their main transient at 25ms; skip stale beats after throttling.
-  while(sounded<plan.groups.length&&elapsed>=plan.groups[sounded].end-25){
+  // CLAC on each batch, with its attack at 25ms. Skip stale beats after throttling.
+  while(sounded<plan.groups.length-1&&elapsed>=plan.groups[sounded].end-25){
    const g=plan.groups[sounded++];
-   if(elapsed-g.end<80)playCue(g.final?'guessFinal':'guessCard',sameRound,
+   if(elapsed-g.end<80)playCue('guessCard',sameRound,
     ()=>.025+(performance.now()-start-g.end)/1000);
   }
   if(elapsed>=plan.duration){
    verdictMotionTimer=null;
    detail.removeAttribute('aria-hidden');detail.setAttribute('aria-live','polite');
    outcome.classList.remove('reveal-counting');$('nextBtn').disabled=false;
+   // KRRANG on the actual total-reveal frame, not the predicted deadline.
+   // Preserve the pick attack, compensating for any asynchronous audio loading.
+   const landed=performance.now();
+   playCue('guessFinal',sameRound,()=>.015+(performance.now()-landed)/1000);
    window.scheduleGameFit();return;
   }
   verdictMotionTimer=setTimeout(frame,Math.min(16,Math.max(1,plan.duration-elapsed)));
