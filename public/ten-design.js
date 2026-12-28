@@ -23,8 +23,8 @@
   if(q.number.length>2)node.classList.add('ten-wide-number');
   node.setAttribute('aria-label',text);
   const el=(cls,value)=>{const span=node.ownerDocument.createElement('span');span.className=cls;if(value!==undefined)span.textContent=value;return span;};
-  const initial=el('ten-initial'),label=el('ten-prefix','C’EST UN'),number=el('ten-ink-number',q.number),mark=el('ten-marker');
-  mark.setAttribute('aria-hidden','true');initial.append(label,number,mark);
+  const initial=el('ten-initial'),label=el('ten-prefix','C’EST UN'),wrap=el('ten-number-wrap'),number=el('ten-ink-number',q.number),mark=el('ten-marker');
+  mark.setAttribute('aria-hidden','true');wrap.append(number,mark);initial.append(label,wrap);
   const clause=el('ten-clause'),mais=el('ten-mais','MAIS'),detail=el('ten-detail',q.detail);
   clause.append(mais,detail);node.replaceChildren(initial,clause);
   return true;

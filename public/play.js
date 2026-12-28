@@ -80,7 +80,7 @@ function syncRemoteLayout(){
  return mode;
 }
 function tickRemote(){
- if(remoteActive&&remoteState?.phase==='voting'&&$('remoteTimer'))setRemoteText($('remoteTimer'),String(Math.max(0,Math.ceil((remoteState.deadline-Date.now()-remoteClockOffset)/1000))));
+ if(remoteActive&&remoteState?.phase==='voting'&&$('remoteTimer')){const remaining=Math.max(0,Math.ceil((remoteState.deadline-Date.now()-remoteClockOffset)/1000));setRemoteText($('remoteTimer'),String(remaining));$('remoteTimer').classList.toggle('urgent',remaining>0&&remaining<=5);}
 }
 function renderRemoteRound(root,s){
  if(s.phase==='voting'){
@@ -476,7 +476,7 @@ socket.on('connect',()=>{rejoining=true;syncConnection();connectRemote(resumePla
 socket.on('disconnect',()=>{playerSnapshotAfterReconnect=true;mobileController.cancel();remoteTeamSnapshot=null;remoteTeamPending=false;remoteTeamModerator.sync(null);playerTeamSnapshot=null;playerTeamForm.sync(null);teamSubmitButton.hidden=true;joining=false;rejoining=false;tenPending=false;guessPending=false;confessionPending=false;tenEdited=false;guessEdited=false;syncConnection();});
 syncConnection('Connexion au jeu…');
 let clockOffset=0;
-function tick(){if(state?.phase==='voting')$('mobileTimer').textContent=Math.max(0,Math.ceil((state.deadline-Date.now()-clockOffset)/1000));tickRemote()}setInterval(tick,250);
+function tick(){if(state?.phase==='voting'){const remaining=Math.max(0,Math.ceil((state.deadline-Date.now()-clockOffset)/1000));$('mobileTimer').textContent=remaining;$('mobileTimer').classList.toggle('urgent',remaining>0&&remaining<=5);}tickRemote()}setInterval(tick,250);
 function renderTenPhoneVerdict(el,average){
  if(!Number.isFinite(average)){el.classList.remove('ten-phone-verdict');el.textContent='Aucune note';return;}
  const signature=String(average);
