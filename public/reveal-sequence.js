@@ -93,13 +93,60 @@
       reset,
     };
   }
+  // « Coup de presse »: a 340 ms offset-print impact, only for a new question.
+  const QUESTION_ENTRY_MS=340, QUESTION_IMPACT_MS=Math.round(QUESTION_ENTRY_MS*.26);
+  const QUESTION_ROUND_ATTACK=0.97, QUESTION_OPENING_ATTACK=0;
+  function isQuestionEntrance(previous,next){
+    if(!previous||!next||previous.code!==next.code||next.phase!=='voting')return false;
+    if(next.roundId!=null)return previous.roundId!==next.roundId;
+    return previous.phase!=='voting'&&previous.phase!=='reveal'||previous.index!==next.index||previous.game!==next.game;
+  }
+  // Existing audio files have different attack points: opening begins on a
+  // beat, debut-manche has its first strong hit at .97 s. Align both with
+  // the visual stamp without holding the question back.
+  function questionCueTiming(first,elapsed=0,reduced=false){
+    const impact=(reduced?0:QUESTION_IMPACT_MS)/1000;
+    const attack=first?QUESTION_OPENING_ATTACK:QUESTION_ROUND_ATTACK;
+    const delta=attack-impact+Math.max(0,elapsed)/1000;
+    return {offset:Math.max(0,delta),delay:Math.max(0,-delta)};
+  }
+  function createQuestionMotion(){
+    let animations=[];
+    function reset(){for(const a of animations)a.cancel();animations=[];}
+    function play(title,heading,game){
+      reset();
+      const started=root.performance.now();
+      const reduced=!!root.matchMedia?.('(prefers-reduced-motion: reduce)').matches||!title?.animate;
+      if(reduced)return {started,reduced:true};
+      const color=game==='guess'?'#ddf53b':'#fc4c31';
+      const shadow=(x,y)=>x+'px '+y+'px 0 '+color;
+      const full='inset(-12px -12px -12px -12px)';
+      const animation=title.animate([
+        {offset:0,opacity:0,clipPath:'inset(0 0 100% 0)',transform:'translateY(-13px) rotate(-.75deg) scale(1.035)',textShadow:shadow(5,4)},
+        {offset:.11,opacity:1,clipPath:'inset(0 0 74% 0)',transform:'translateY(-8px) rotate(-.65deg) scale(1.035)',textShadow:shadow(5,4)},
+        {offset:.26,opacity:1,clipPath:full,transform:'translateY(3px) rotate(-.35deg) scale(1.034)',textShadow:shadow(5,4),easing:'cubic-bezier(.15,.83,.3,1)'},
+        {offset:.56,opacity:1,clipPath:full,transform:'translateY(-1px) rotate(.1deg) scale(.992)',textShadow:shadow(1.5,1.5)},
+        {offset:1,opacity:1,clipPath:full,transform:'none',textShadow:shadow(0,0)}
+      ],{duration:QUESTION_ENTRY_MS,easing:'linear',fill:'none'});
+      animations.push(animation);
+      if(heading?.animate)animations.push(heading.animate([
+        {transform:'translateX(-11px)',opacity:.45},
+        {offset:.4,transform:'translateX(2px)',opacity:1},
+        {transform:'none',opacity:1}
+      ],{duration:195,easing:'ease-out',fill:'none'}));
+      // Synchronize both WAAPI tracks and audio on the same monotonic clock.
+      for(const a of animations)try{a.startTime=started;}catch{}
+      return {started,reduced:false};
+    }
+    return {play,reset};
+  }
   // A new screen fades in immediately; repeated socket snapshots do not restart it.
   function createScreenMotion(){
     let key=null,animation=null;
-    return (element,next)=>{
+    return (element,next,animate=true)=>{
       if(key===next)return;
       key=next;animation?.cancel();animation=null;
-      if(root.matchMedia?.('(prefers-reduced-motion: reduce)').matches||!element?.animate)return;
+      if(!animate||root.matchMedia?.('(prefers-reduced-motion: reduce)').matches||!element?.animate)return;
       animation=element.animate([{opacity:.55},{opacity:1}],{duration:190,easing:'ease-out'});
     };
   }
@@ -115,6 +162,11 @@
     stamps.set(element,animation);
   }
   root.createScreenMotion=createScreenMotion;
+  root.createQuestionMotion=createQuestionMotion;
+  root.isQuestionEntrance=isQuestionEntrance;
+  root.questionCueTiming=questionCueTiming;
+  root.QUESTION_ENTRY_MS=QUESTION_ENTRY_MS;
+  root.QUESTION_IMPACT_MS=QUESTION_IMPACT_MS;
   root.stampConfirmation=stampConfirmation;
   root.createRevealGate=createRevealGate;
   root.verdictMotionDuration=verdictMotionDuration;
@@ -123,5 +175,5 @@
   root.tenRevealCue=tenRevealCue;
   root.guessRevealPlan=guessRevealPlan;
   root.guessBallotOrder=guessBallotOrder;
-  if(typeof module!=='undefined'&&module.exports)module.exports={createRevealGate,keyOf,verdictMotionDuration,initialTenRating,tenRatingAtTime,tenRevealCue,guessRevealPlan,guessBallotOrder,createScreenMotion,stampConfirmation};
+  if(typeof module!=='undefined'&&module.exports)module.exports={createRevealGate,keyOf,verdictMotionDuration,initialTenRating,tenRatingAtTime,tenRevealCue,guessRevealPlan,guessBallotOrder,createScreenMotion,stampConfirmation,createQuestionMotion,isQuestionEntrance,questionCueTiming,QUESTION_ENTRY_MS,QUESTION_IMPACT_MS};
 })(globalThis);

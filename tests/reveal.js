@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');
-const {initialTenRating,tenRatingAtTime,verdictMotionDuration,tenRevealCue,guessRevealPlan,guessBallotOrder,createRevealGate}=require('../public/reveal-sequence');
+const {initialTenRating,tenRatingAtTime,verdictMotionDuration,tenRevealCue,guessRevealPlan,guessBallotOrder,createRevealGate,isQuestionEntrance,questionCueTiming,QUESTION_ENTRY_MS,QUESTION_IMPACT_MS}=require('../public/reveal-sequence');
 const {ten}=require('../games');
 for(const q of Object.values(ten).flat())assert.notEqual(initialTenRating(q),null,q);
 for(const [q,expected] of [
@@ -73,3 +73,26 @@ for(const [initial,final,expected] of [
   [0,10,'tenUp'],[10,0,'tenDown'],[null,5,null],[5,null,null],[5,NaN,null],
 ])assert.equal(tenRevealCue(initial,final),expected);
 console.log('PASS: all built-in question ratings, custom formats, no invented starting score, monotone reveal up/down/same, exact landing, sound direction, 0–30 ballots, stable anonymous shuffle, final single card and shared timing');
+
+// A real new round is the only trigger; snapshots, stage changes and reloads
+// must not restamp the question or replay the synchronized cue.
+assert.equal(QUESTION_ENTRY_MS,340);
+assert.equal(QUESTION_IMPACT_MS,88);
+const lobby={code:'test',phase:'lobby',roundId:null,index:-1};
+for(const game of ['most','ten','guess']){
+ const first={code:'test',phase:'voting',game,roundId:'r1',index:0,stage:game==='guess'?'answer':'vote'};
+ assert.equal(isQuestionEntrance(lobby,first),true);
+ assert.equal(isQuestionEntrance(null,first),false);
+ assert.equal(isQuestionEntrance(first,{...first,voted:12}),false);
+ assert.equal(isQuestionEntrance(first,{...first,stage:'estimate'}),false);
+ assert.equal(isQuestionEntrance({...first,phase:'reveal'},{...first,roundId:'r2',index:1}),true);
+ assert.equal(isQuestionEntrance(first,{...first,code:'other'}),false);
+}
+for(const first of [true,false])for(const reduced of [true,false])for(const elapsed of [0,20,88,120,165]){
+ const {offset,delay}=questionCueTiming(first,elapsed,reduced);
+ assert(offset>=0&&delay>=0);
+ const attack=first?0:.97;
+ const landed=elapsed+1000*(delay+attack-offset);
+ assert(Math.abs(landed-(reduced?0:QUESTION_IMPACT_MS))<.001);
+}
+console.log('PASS: new question only, 340 ms visual stamp, existing opening and round audio aligned at 88 ms');

@@ -1,4 +1,4 @@
-# The Alex Box Games — Vol. 1 · After Hours (v1.2.8)
+# The Alex Box Games — Vol. 1 · After Hours (v1.2.9)
 
 Trois jeux de soirée multijoueurs, avec écran animateur, téléphones et télécommande. La version 1.2 conserve les questions, illustrations, avatars, sons, polices locales et l'identité After Hours.
 
@@ -27,6 +27,12 @@ Pour un hébergement public, utilise le domaine HTTPS du service et un seul proc
 - Les bibliothèques personnalisées sont sauvegardées dans le navigateur hôte, séparément par jeu. Les anciennes questions personnalisées restent accessibles si le domaine et le navigateur restent identiques.
 - Les salles sont conservées en mémoire : elles disparaissent au redémarrage du serveur. Une salle vide sans animateur expire après 30 minutes ; une salle avec des participants encore connectés mais sans animateur expire après deux heures (renouvelées selon les connexions/déconnexions). Reprendre l'accès animateur annule l'expiration.
 - La reconnexion d'un joueur utilise un jeton privé distinct de son identifiant visible. Si la session est supprimée ou expirée, le joueur doit rejoindre de nouveau. Une nouvelle installation de cette version nécessite de créer une nouvelle salle.
+
+## Version 1.2.9
+
+- Apparition des questions sur grand écran : « Coup de presse », impact typographique de 340 ms, ombre d'impression dans les couleurs du jeu, puis texte stable. Les éléments du chrono et des votes restent en place.
+- Les signatures sonores existantes sont conservées. Le premier impact de l'ouverture et celui de début de manche (à 0,97 s dans le fichier) sont synchronisés avec la pose du texte à 88 ms ; le son de manche démarre près de son impact, sans modifier les fichiers audio.
+- Une animation par nouvelle question, pas de répétition lors des votes, de la seconde étape des Aveux ou de la reconnexion. Mouvement réduit respecté ; le son reste commandé par l'animateur. Aucune modification du délai de vote ou des reveals.
 
 ## Version 1.2.8
 
