@@ -517,7 +517,12 @@ io.on('connection', socket => {
       if(room.stage==='estimate') {store=room.guesses;if(!Number.isInteger(value)||value<0||value>room.eligible.length) return respond(ack,{ok:false,error:'Estimation invalide.'});}
     }
     store.set(id,value);room.drafts.delete(id);respond(ack,{ok:true});
-    if(room.eligible.every(id=>store.has(id))) reveal(room); else emit(room);
+    if(room.eligible.every(id=>store.has(id))){
+      // Give the TV the final participation card before advancing immediately.
+      // Host-only metadata, never the chosen answers.
+      if(room.hostSocket)io.to(room.hostSocket).emit('host:state',{...publicState(room,true),participationComplete:true});
+      reveal(room);
+    }else emit(room);
   });
   on('player:draft',(data={})=>{
     const room=rooms.get(socket.data.room), id=socket.data.playerId, value=data.value;

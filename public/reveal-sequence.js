@@ -101,6 +101,21 @@
     const dense=ranking.length>12;
     return {leaders,rest,delays,dense,rows:Math.max(1,Math.ceil(rest.length/(dense?3:2))),hit:CONCERT_HIT_MS,actions:CONCERT_ACTION_MS};
   }
+  // Participation cards display only the identity of people who answered.
+  const VOTE_CARD_FLIP_MS=250,VOTE_CARD_HOLD_MS=290,VOTE_CARD_SOUND_GAP_MS=145;
+  function voteCardKey(s){return s&&s.phase==='voting'?JSON.stringify([s.code,s.game,s.roundId??s.index,s.stage]):null;}
+  function voteCardPlan(s,previousKey,previousIds){
+    const key=voteCardKey(s),count=Math.max(0,Math.min(30,Math.floor(Number(s?.eligible)||0)));
+    const players=new Map((s?.players||[]).map(p=>[p.id,p]));
+    const respondents=[...new Set(s?.respondedIds||[])].map(id=>players.get(id)).filter(Boolean).slice(0,count);
+    const fresh=key!==previousKey,known=new Set(previousIds||[]);
+    return {key,count,respondents,newIds:fresh?[]:respondents.filter(p=>!known.has(p.id)).map(p=>p.id)};
+  }
+  function voteCardCueTiming(elapsed=0){
+    // Mid-flip at 125ms, existing CLAC attack at 25ms.
+    const delta=25-VOTE_CARD_FLIP_MS/2+Math.max(0,elapsed);
+    return {offset:Math.max(0,delta)/1000,delay:Math.max(0,-delta)/1000};
+  }
   // Shared reveal timing: phones show the final answer just after the TV.
   function verdictMotionDuration(s){
     if(s?.game==='ten'&&Number.isFinite(s.summary?.average)&&initialTenRating(s.question)!==null)return 1200;
@@ -278,6 +293,12 @@
   root.initialTenRating=initialTenRating;
   root.tenRatingAtTime=tenRatingAtTime;
   root.tenRevealCue=tenRevealCue;
+  root.voteCardKey=voteCardKey;
+  root.voteCardPlan=voteCardPlan;
+  root.voteCardCueTiming=voteCardCueTiming;
+  root.VOTE_CARD_FLIP_MS=VOTE_CARD_FLIP_MS;
+  root.VOTE_CARD_HOLD_MS=VOTE_CARD_HOLD_MS;
+  root.VOTE_CARD_SOUND_GAP_MS=VOTE_CARD_SOUND_GAP_MS;
   root.finalRanking=finalRanking;
   root.concertFinalPlan=concertFinalPlan;
   root.mostStickerOrder=mostStickerOrder;
@@ -286,5 +307,5 @@
   root.GUESS_TOTAL_STAMP_MS=GUESS_TOTAL_STAMP_MS;
   root.GUESS_NEXT_FADE_MS=GUESS_NEXT_FADE_MS;
   root.guessBallotOrder=guessBallotOrder;
-  if(typeof module!=='undefined'&&module.exports)module.exports={createRevealGate,keyOf,verdictMotionDuration,initialTenRating,tenRatingAtTime,tenRevealCue,finalRanking,concertFinalPlan,CONCERT_HIT_MS,CONCERT_ACTION_MS,mostStickerOrder,mostRevealPlan,guessRevealPlan,guessBallotOrder,createScreenMotion,stampConfirmation,createQuestionMotion,isQuestionEntrance,questionCueTiming,QUESTION_ENTRY_MS,QUESTION_IMPACT_MS,createGameEntryMotion,isGameEntry,gameEntryCueTiming,GAME_ENTRY_MS,GAME_TEAR_MS,GUESS_TOTAL_PAUSE_MS,GUESS_TOTAL_STAMP_MS,GUESS_NEXT_DELAY_MS,GUESS_NEXT_FADE_MS};
+  if(typeof module!=='undefined'&&module.exports)module.exports={createRevealGate,keyOf,verdictMotionDuration,initialTenRating,tenRatingAtTime,tenRevealCue,voteCardKey,voteCardPlan,voteCardCueTiming,VOTE_CARD_FLIP_MS,VOTE_CARD_HOLD_MS,VOTE_CARD_SOUND_GAP_MS,finalRanking,concertFinalPlan,CONCERT_HIT_MS,CONCERT_ACTION_MS,mostStickerOrder,mostRevealPlan,guessRevealPlan,guessBallotOrder,createScreenMotion,stampConfirmation,createQuestionMotion,isQuestionEntrance,questionCueTiming,QUESTION_ENTRY_MS,QUESTION_IMPACT_MS,createGameEntryMotion,isGameEntry,gameEntryCueTiming,GAME_ENTRY_MS,GAME_TEAR_MS,GUESS_TOTAL_PAUSE_MS,GUESS_TOTAL_STAMP_MS,GUESS_NEXT_DELAY_MS,GUESS_NEXT_FADE_MS};
 })(globalThis);

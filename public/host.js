@@ -277,8 +277,8 @@ $('againBtn').onclick=()=>action('host:reset');
 $('copyLink').onclick=()=>navigator.clipboard.writeText(`${lanOrigin}/play?code=${state.code}`).then(()=>{$('copyLink').textContent='✓ Lien copié';setTimeout(()=>$('copyLink').textContent='Copier le lien',1700)}).catch(()=>error('Copie indisponible : sélectionne le lien affiché.'));
 // Audio stays on the main screen, including when a phone is used as the remote.
 let audioContext=null, lastTick=null, soundEnabled=localStorage.getItem('qelp-sound')!=='off';
-const cueFiles={paper:'affiche-arrachee',arrival:'arrivee',opening:'ouverture',round:'debut-manche',tick:'chrono',reveal:'revelation',tenUp:'ten-montee',tenDown:'ten-descente',tenStable:'ten-stable',guessCard:'aveux-carte',guessFinal:'aveux-impact',mostAvatar:'coupable-fchak',mostVote:'coupable-tik',mostVerdict:'coupable-skrang',podium:'final-electropunk',recap:'podium'};
-const cueAssetVersions={paper:1,arrival:5,opening:8,round:6,tick:4,reveal:6,tenUp:1,tenDown:1,tenStable:1,guessCard:2,guessFinal:2,mostAvatar:1,mostVote:1,mostVerdict:1,podium:3,recap:7};
+const cueFiles={paper:'affiche-arrachee',arrival:'arrivee',opening:'ouverture',round:'debut-manche',tick:'chrono',reveal:'revelation',tenUp:'ten-montee',tenDown:'ten-descente',tenStable:'ten-stable',guessCard:'aveux-carte',voteCard:'aveux-carte',guessFinal:'aveux-impact',mostAvatar:'coupable-fchak',mostVote:'coupable-tik',mostVerdict:'coupable-skrang',podium:'final-electropunk',recap:'podium'};
+const cueAssetVersions={paper:1,arrival:5,opening:8,round:6,tick:4,reveal:6,tenUp:1,tenDown:1,tenStable:1,guessCard:2,voteCard:2,guessFinal:2,mostAvatar:1,mostVote:1,mostVerdict:1,podium:3,recap:7};
 const tenRevealCues=new Set(['tenUp','tenDown','tenStable']);
 const guessRevealCues=new Set(['guessCard','guessFinal']);
 const mostRevealCues=new Set(['mostAvatar','mostVote','mostVerdict']);
@@ -290,7 +290,7 @@ function loadCue(name){
  if(!audioContext)return Promise.resolve(null);
  const context=audioContext;
  const version=cueAssetVersions[name];
- const pending=fetch('/sounds/'+cueFiles[name]+((name==='paper'||name==='podium'||tenRevealCues.has(name)||guessRevealCues.has(name)||mostRevealCues.has(name))?'.wav':'.mp3')+'?v='+version).then(response=>{
+ const pending=fetch('/sounds/'+cueFiles[name]+((name==='paper'||name==='podium'||name==='voteCard'||tenRevealCues.has(name)||guessRevealCues.has(name)||mostRevealCues.has(name))?'.wav':'.mp3')+'?v='+version).then(response=>{
   if(!response.ok)throw Error('Sound unavailable');
   return response.arrayBuffer();
  }).then(data=>context.decodeAudioData(data)).then(buffer=>{
@@ -343,7 +343,7 @@ function playCue(name,valid=()=>true,offsetAtStart=()=>0){
    const delay=typeof timing==='number'?0:Math.max(0,timing.delay||0);
    if(!Number.isFinite(offset)||!Number.isFinite(delay)||offset>=buffer.duration)return false;
    const source=audioContext.createBufferSource(),gain=audioContext.createGain();
-   source.buffer=buffer;gain.gain.value=name==='paper'?.70:name==='mostAvatar'?.76:name==='mostVote'?.92:name==='mostVerdict'?1:.85;
+   source.buffer=buffer;gain.gain.value=name==='voteCard'?.28:name==='paper'?.70:name==='mostAvatar'?.76:name==='mostVote'?.92:name==='mostVerdict'?1:.85;
    source.connect(gain);gain.connect(audioContext.destination);
    const startAt=audioContext.currentTime+delay;
    const cue={name,source,gain,stopping:false,startAt};activeCues.add(cue);
@@ -761,13 +761,21 @@ function renderFinal(s,entered){
  }));
  if(animate&&hasRanking)startConcertSequence(s,performance.now());
 }
-// One anonymous participation slot per eligible player. Only the host knows
-// who has responded, never what they chose.
-let voteAvatarRound=null;
+// One face-down card per eligible player; reveal an avatar, never an answer.
+let voteAvatarRound=null,voteAvatarIds=[],lastVoteCardSound=-Infinity;
 function resetVoteAvatars(){
- voteAvatarRound=null;
+ if(voteAvatarRound!==null)stopCue('voteCard');
+ voteAvatarRound=null;voteAvatarIds=[];lastVoteCardSound=-Infinity;
  const strip=$('voteAvatars');
  if(strip){strip.replaceChildren();strip.hidden=true;}
+}
+function createVoteAvatarSlot(){
+ const slot=document.createElement('span');slot.className='vote-avatar-slot';slot.setAttribute('aria-hidden','true');
+ const card=document.createElement('span');card.className='vote-card-inner';
+ const back=document.createElement('span');back.className='vote-card-face vote-card-back';
+ const eye=document.createElement('img');eye.src='/favicon-after-hours.png';eye.alt='';eye.draggable=false;back.append(eye);
+ const front=document.createElement('span');front.className='vote-card-face vote-card-front';
+ card.append(back,front);slot.append(card);return slot;
 }
 function renderVoteAvatars(s){
  const strip=$('voteAvatars'),meter=$('votingFill').parentElement;
@@ -776,34 +784,38 @@ function renderVoteAvatars(s){
  if(!Array.isArray(s.respondedIds)){
   resetVoteAvatars();meter.hidden=false;return;
  }
- const count=Math.max(0,Math.min(30,s.eligible||0));
- // Reserve all slots from the start. At 16+ players, balance two desktop rows.
+ const plan=voteCardPlan(s,voteAvatarRound,voteAvatarIds),{key,count,respondents,newIds}=plan;
+ const fresh=key!==voteAvatarRound;
+ if(fresh){stopCue('voteCard');lastVoteCardSound=-Infinity;strip.replaceChildren();}
+ // Preserve the approved compact two-row layout.
  strip.dataset.density=count<=8?'large':count<=15?'compact':'dense';
  strip.style.setProperty('--vote-cols',String(count>15?Math.ceil(count/2):Math.max(1,count)));
- const round=JSON.stringify([s.code,s.game,s.index,s.stage]);
- const fresh=round!==voteAvatarRound;
- if(fresh||strip.children.length!==count){
-  strip.replaceChildren();
-  for(let i=0;i<count;i++){
-   const slot=document.createElement('span');
-   slot.className='vote-avatar-slot';slot.setAttribute('aria-hidden','true');
-   strip.append(slot);
-  }
-  voteAvatarRound=round;
- }
- const players=new Map(s.players.map(p=>[p.id,p]));
- const respondents=[...new Set(s.respondedIds)].map(id=>players.get(id)).filter(Boolean).slice(0,count);
- for(let i=0;i<respondents.length;i++){
+ while(strip.children.length>count)strip.lastElementChild.remove();
+ while(strip.children.length<count)strip.append(createVoteAvatarSlot());
+ const newSet=new Set(newIds);
+ for(let i=0;i<count;i++){
   const p=respondents[i],slot=strip.children[i];
-  if(slot.dataset.playerId===p.id)continue;
-  slot.dataset.playerId=p.id;
-  slot.innerHTML=playerAvatarMarkup(p.avatar);
-  slot.removeAttribute('aria-hidden');
-  slot.setAttribute('role','img');
-  slot.setAttribute('aria-label',p.name+' a répondu');
-  slot.title=p.name;
+  if(p&&slot.dataset.playerId===p.id)continue;
+  const front=slot.querySelector('.vote-card-front');
+  slot.classList.remove('is-filled','is-new');
+  delete slot.dataset.playerId;front.replaceChildren();
+  slot.removeAttribute('role');slot.removeAttribute('aria-label');slot.removeAttribute('title');slot.setAttribute('aria-hidden','true');
+  if(!p)continue;
+  slot.dataset.playerId=p.id;front.append(playerAvatarNode(p.avatar));
+  slot.removeAttribute('aria-hidden');slot.setAttribute('role','img');
+  slot.setAttribute('aria-label',p.name+' a répondu');slot.title=p.name;
   slot.classList.add('is-filled');
-  if(!fresh)slot.classList.add('is-new');
+  if(newSet.has(p.id))slot.classList.add('is-new');
+ }
+ voteAvatarRound=key;voteAvatarIds=respondents.map(p=>p.id);
+ // At most one discreet CLAC per burst. Reconnects, edits and repeated
+ // snapshots don't replay audio. Match the midpoint of the card flip.
+ const now=performance.now();
+ if(newIds.length&&now-lastVoteCardSound>=VOTE_CARD_SOUND_GAP_MS){
+  lastVoteCardSound=now;
+  const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  playCue('voteCard',()=>state?.phase==='voting'&&voteCardKey(state)===key&&performance.now()-now<180,
+   ()=>reduced ? .025 : voteCardCueTiming(performance.now()-now));
  }
  strip.hidden=count===0;meter.hidden=count>0;
 }
@@ -900,7 +912,12 @@ function renderLobbyRoster(s,previous,visible){
   if(fresh&&live&&!known.has(p.id)&&p.connected)stampLobbySticker(card.node,Math.min(arrivals++*40,160));
  });
 }
-socket.on('host:state',s=>{
+let voteCardHold=null,voteCardPending=null,voteCardHoldTimer=null;
+function clearVoteCardHold(){
+ if(voteCardHoldTimer!==null)clearTimeout(voteCardHoldTimer);
+ voteCardHoldTimer=null;voteCardHold=null;voteCardPending=null;
+}
+function renderHostState(s){
  if(!roomOpened)return;
  if(s.phase!=='finished'){finalSignature=null;finalKey=null;}
  if(teamDialog.open&&teamEditCode!==s.code)closeTeamDialog();
@@ -924,6 +941,7 @@ socket.on('host:state',s=>{
  }else if(phase==='voting'){
   show('voting');$('votingIndex').textContent=`${s.questionFromTeam?'QUESTION DE LA TEAM ·':'QUESTION'} ${s.index+1} / ${s.total}`;
   $('votingQuestion').textContent=s.question;
+  $('revealBtn').disabled=!!s.participationComplete;
   $('revealBtn').textContent=s.game==='guess'&&s.stage==='answer'?'Passer aux estimations →':'Révéler les résultats';
   if(s.game==='guess')$('votingIndex').textContent+=' • '+(s.stage==='answer'?'CONFESSION':'ESTIMATION');
   $('votedCount').textContent=s.voted;$('voteTotal').textContent=s.eligible;
@@ -951,7 +969,35 @@ socket.on('host:state',s=>{
   renderFinal(s,!!previous&&previous.phase!=='finished'&&previous.code===s.code);show('finished');
  }
  window.scheduleGameFit();previousPhase=phase;publishRemote();
+}
+socket.on('host:state',s=>{
+ if(!roomOpened)return;
+ // The last real vote arrives just before the server moves to the next phase.
+ // Hold only this desktop view for 290ms; the server and phones continue.
+ if(s.participationComplete&&s.phase==='voting'){
+  const same=voteCardKey(state)===voteCardKey(s);
+  clearVoteCardHold();renderHostState(s);
+  if(same){
+   voteCardHold={code:s.code,until:performance.now()+VOTE_CARD_HOLD_MS};
+   voteCardHoldTimer=setTimeout(()=>{
+    const next=voteCardPending;clearVoteCardHold();
+    if(next){
+     const ms=Math.max(0,performance.now()-next.received);
+     const snap={...next.s};
+     if(Number.isFinite(snap.serverNow))snap.serverNow+=ms;
+     if(Number.isFinite(snap.revealDelay))snap.revealDelay=Math.max(0,snap.revealDelay-ms);
+     if(Number.isFinite(snap.revealMotionRemaining))snap.revealMotionRemaining=Math.max(0,snap.revealMotionRemaining-ms);
+     renderHostState(snap);
+    }
+   },VOTE_CARD_HOLD_MS);
+  }
+  return;
+ }
+ if(voteCardHold&&s.code===voteCardHold.code&&s.phase!=='lobby'&&s.phase!=='finished'&&performance.now()<voteCardHold.until){
+  voteCardPending={s,received:performance.now()};return;
+ }
+ clearVoteCardHold();renderHostState(s);
 });
 
 socket.on('remote:command',d=>{if(!state||d.code!==state.code||d.phase!==state.phase||d.index!==state.index||d.stage!==state.stage||pairing)return;switch(d.command){case 'intro':$('startBtn').click();break;case 'confirm':if($('gameIntro').open)$('introStart').click();break;case 'cancel':if($('gameIntro').open)closeIntro();break;case 'pack':choosePack(d.pack);break;case 'reveal':$('revealBtn').click();break;case 'next':$('nextBtn').click();break;case 'reset':closeIntro();action('host:reset');break;case 'sound':$('soundBtn').click();break;}publishRemote();});
-socket.on('disconnect',()=>{gameEntryMotion.reset();questionMotion.reset();hostTeamSnapshot=null;hostTeamPending=false;hostTeamModerator.sync(null);syncHostConnection();closeTeamDialog();introStartGeneration++;resetVoteAvatars();stopAllSounds();lastTick=null;revealGate.reset();resetVerdictMotion();state=null;introBusy=false;startPending=false;packPending=false;gameChangePending=null;$('introCancel').disabled=false;closeIntro();});
+socket.on('disconnect',()=>{clearVoteCardHold();gameEntryMotion.reset();questionMotion.reset();hostTeamSnapshot=null;hostTeamPending=false;hostTeamModerator.sync(null);syncHostConnection();closeTeamDialog();introStartGeneration++;resetVoteAvatars();stopAllSounds();lastTick=null;revealGate.reset();resetVerdictMotion();state=null;introBusy=false;startPending=false;packPending=false;gameChangePending=null;$('introCancel').disabled=false;closeIntro();});

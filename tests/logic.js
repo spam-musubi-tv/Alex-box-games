@@ -44,3 +44,14 @@ assert.equal(state().allTime[pa],75);
 assert.equal(state().allTime[pb]||0,0);
 ok(h,'host:reset');
 console.log('PASS: three games, scoring, privacy of public payload, lobby continuity');
+// Final explicit answer produces a host-only participation snapshot before
+// immediately advancing the authoritative round. No choices are disclosed.
+start('most');const from=events.length;vote(a,pb);vote(b,pa);
+const completion=events.slice(from).filter(x=>x.s?.participationComplete);
+assert.equal(completion.length,1);assert.equal(completion[0].id,'h');assert.equal(completion[0].e,'host:state');
+const completed=completion[0].s;
+assert.equal(completed.phase,'voting');assert.equal(completed.voted,completed.eligible);
+assert.equal(JSON.stringify(completed.respondedIds),JSON.stringify([pa,pb]));
+assert.equal(completed.summary,null);assert.equal(completed.results.length,0);
+assert.equal(state().phase,'reveal');
+console.log('PASS: final participation snapshot is host-only, anonymous and precedes immediate reveal');

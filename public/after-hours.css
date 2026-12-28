@@ -1285,19 +1285,23 @@ body[data-game="guess"] #reveal:not(.hidden) .verdict-mark,body[data-game="guess
 .host-page #voting > .meter[hidden]{display:none!important}
 .host-page #voting .vote-avatar-slot{
  flex:0 0 var(--vote-slot);width:var(--vote-slot);height:var(--vote-slot);
- display:grid;place-items:center;box-sizing:border-box;
- border:1px solid var(--dark-line);background:#f2e6d208;
+ display:block;position:relative;box-sizing:border-box;perspective:400px;
 }
-.host-page #voting .vote-avatar-slot.is-filled{
- background:var(--cream);border-color:var(--cream);
- box-shadow:0 3px 0 var(--lime);
+.host-page #voting .vote-card-inner{
+ position:relative;display:block;width:100%;height:100%;
+ transform-style:preserve-3d;transform:rotateY(0deg);
 }
-.host-page #voting .vote-avatar-slot .player-avatar{width:84%;height:84%;background-color:var(--cream)}
-.host-page #voting .vote-avatar-slot.is-new{animation:vote-sticker-in .26s cubic-bezier(.15,.8,.25,1.15) both}
-@keyframes vote-sticker-in{
- from{opacity:.3;transform:translateY(6px) scale(.8)}
- to{opacity:1;transform:translateY(0) scale(1)}
+.host-page #voting .vote-card-face{
+ position:absolute;inset:0;box-sizing:border-box;display:grid;place-items:center;
+ backface-visibility:hidden;-webkit-backface-visibility:hidden;border:1px solid var(--dark-line);
 }
+.host-page #voting .vote-card-back{background:#24211e;color:var(--cream)}
+.host-page #voting .vote-card-back img{display:block;width:74%;height:74%;object-fit:contain;opacity:.67}
+.host-page #voting .vote-card-front{background:var(--cream);border-color:var(--cream);transform:rotateY(180deg);box-shadow:0 3px 0 var(--lime)}
+.host-page #voting .vote-card-front .player-avatar{width:84%;height:84%;background-color:var(--cream)}
+.host-page #voting .vote-avatar-slot.is-filled .vote-card-inner{transform:rotateY(180deg)}
+.host-page #voting .vote-avatar-slot.is-new .vote-card-inner{animation:vote-card-flip .25s cubic-bezier(.4,0,.6,1) both}
+@keyframes vote-card-flip{from{transform:rotateY(0deg)}to{transform:rotateY(180deg)}}
 .host-page #voting > .vote-avatars[data-density="compact"]{
  --vote-slot:clamp(32px,3.8vw,42px);--vote-gap:7px;
 }
@@ -1315,7 +1319,7 @@ body[data-game="guess"] #reveal:not(.hidden) .verdict-mark,body[data-game="guess
  .host-page #voting > .vote-avatars[data-density="dense"]{--vote-slot:27px;--vote-gap:5px}
 }
 @media(prefers-reduced-motion:reduce){
- .host-page #voting .vote-avatar-slot.is-new{animation:none}
+ .host-page #voting .vote-avatar-slot.is-new .vote-card-inner{animation:none}
 }
 
 /* A single confirmation, in the same graphic language as the main actions. */

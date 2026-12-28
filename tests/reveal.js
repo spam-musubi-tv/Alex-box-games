@@ -178,3 +178,24 @@ for(let n=0;n<=30;n++){
 const zeroFinal=concertFinalPlan(finalRanking([{id:'A',name:'A'},{id:'B',name:'B'}],{}));
 assert.equal(zeroFinal.leaders.length,2,'equal zero scores remain jointly first');
 console.log('PASS: concert final, complete 0–30 player ranking, shared top rank, all ties, bounded row reveals and 2.99s guitar verdict');
+
+// Participation cards: only new response IDs animate, never the chosen answer.
+const {voteCardKey,voteCardPlan,voteCardCueTiming,VOTE_CARD_FLIP_MS,VOTE_CARD_HOLD_MS,VOTE_CARD_SOUND_GAP_MS}=require('../public/reveal-sequence');
+const voters=Array.from({length:30},(_,i)=>({id:String(i),name:'P'+i,avatar:'🐯'}));
+for(const [game,stage] of [['most','vote'],['ten','vote'],['guess','answer'],['guess','estimate']]){
+ const s={code:'test',game,stage,roundId:'one',phase:'voting',eligible:30,players:voters,respondedIds:['2','0','2','missing']};
+ const first=voteCardPlan(s,null,[]);
+ assert.equal(first.count,30);assert.deepEqual(first.newIds,[]);
+ assert.deepEqual(first.respondents.map(p=>p.id),['2','0']);
+ const next=voteCardPlan({...s,respondedIds:['2','0','4']},first.key,['2','0']);
+ assert.deepEqual(next.newIds,['4']);
+ assert.deepEqual(voteCardPlan({...s,respondedIds:['2','0','4']},first.key,['2','0','4']).newIds,[]);
+ assert.deepEqual(voteCardPlan({...s,roundId:'two'},first.key,['2']).newIds,[]);
+ assert.notEqual(voteCardKey({...s,stage:'other'}),first.key);
+ assert.equal(voteCardPlan({...s,eligible:0},first.key,[]).count,0);
+}
+assert.equal(VOTE_CARD_FLIP_MS,250);assert(VOTE_CARD_HOLD_MS>VOTE_CARD_FLIP_MS);
+assert.equal(VOTE_CARD_SOUND_GAP_MS,145);
+assert.deepEqual(voteCardCueTiming(0),{offset:0,delay:.1});
+assert.deepEqual(voteCardCueTiming(120),{offset:.02,delay:0});
+console.log('PASS: participation cards, 30 slots, distinct phases, reconnect and duplicate suppression, midpoint sound timing');
