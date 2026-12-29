@@ -52,6 +52,9 @@
    if(!enabled||screen!=='results'||get('mobileRevealOutcome').hidden)return;
    run(get('mobileWinner'),[{opacity:0,transform:'translateY(-6px) rotate(-2deg) scale(1.035)'},{offset:.28,opacity:1,transform:'translateY(3px) rotate(-1deg) scale(1.035)'},{offset:.66,transform:'scale(.99)'},{opacity:1,transform:'none'}],330);
    for(const el of [get('results').querySelector('.mobile-verdict-label'),get('mobileRoundPoints'),get('results').querySelector('.mobile-verdict-hint')]){
+    // The personal card owns the timing of the points: show them only
+    // after its flip, not during the initial collective verdict.
+    if(el===get('mobileRoundPoints')&&get('mobilePersonalEstimate')?.classList?.contains('personal-estimate-reveal'))continue;
     if(el&&!el.hidden)run(el,[{opacity:0},{offset:.4,opacity:0,transform:'translateY(5px)'},{opacity:1,transform:'none'}],330);
    }
   }

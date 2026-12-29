@@ -29,6 +29,12 @@ assert.equal(animations[5].name,'choices');assert.equal(animations[6].name,'choi
 motion.show('vote',{...question,roundId:'r2'},true,false);assert.equal(animations.length,7);
 motion.show('results',{...question,roundId:'r2'},true);motion.verdict();
 assert(animations.some(a=>a.name==='mobileWinner'));
+assert(animations.some(a=>a.name==='mobileRoundPoints'));
+map.set('mobilePersonalEstimate',{classList:{contains:c=>c==='personal-estimate-reveal'}});
+const personalStart=animations.length;motion.verdict();
+assert(animations.slice(personalStart).some(a=>a.name==='mobileWinner'));
+assert(!animations.slice(personalStart).some(a=>a.name==='mobileRoundPoints'),'card flip owns points timing');
+
 // Slider impact does not animate the positional axis or queue multiple steps.
 const segments=Array.from({length:20},(_,i)=>element('segment-'+i));
 map.set('tenInputSegments',{children:segments});

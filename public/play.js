@@ -15,6 +15,7 @@ let room=null,playerId=null,state=null,choiceId=null,questionIndex=-1;
 let joining=false,rejoining=false,eligibleForRound=true;
 const mobileRevealGate=createRevealGate(),remoteRevealGate=createRevealGate();let revealPoints=null;
 let tenPersonalNote=null,tenPersonalLive=false;
+let personalRevealChoice=null,personalRevealLive=false;
 const remoteCode=new URLSearchParams(location.search).get('code');
 let pairKey=new URLSearchParams(location.hash.slice(1)).get('remote');
 let remoteSession=null;try{remoteSession=JSON.parse(phoneSession.getItem('alex-remote:'+remoteCode)||'null')}catch{}
@@ -233,7 +234,7 @@ function syncConnection(message){
  window.scheduleGameFit();
 }
 function resetPlayerSession(){
- mobileRevealGate.reset();resetTenPersonalNote();
+ mobileRevealGate.reset();resetTenPersonalNote();resetOtherPersonalReveal();
  playerTeamSnapshot=null;playerTeamForm.sync(null);teamSubmitButton.hidden=true;room=null;playerId=null;state=null;questionIndex=-1;choiceId=null;lastStampedVote=null;
  phoneLocal.removeItem('qelp-player');
  $('teamName').classList.add('hidden');
@@ -475,7 +476,7 @@ function resumePlayer(){
  }else{rejoining=false;syncConnection();}
 }
 socket.on('connect',()=>{rejoining=true;syncConnection();connectRemote(resumePlayer);});
-socket.on('disconnect',()=>{tenPersonalLive=false;$('mobilePersonalNote').classList.remove('personal-rating-slap');playerSnapshotAfterReconnect=true;mobileController.cancel();remoteTeamSnapshot=null;remoteTeamPending=false;remoteTeamModerator.sync(null);playerTeamSnapshot=null;playerTeamForm.sync(null);teamSubmitButton.hidden=true;joining=false;rejoining=false;tenPending=false;guessPending=false;confessionPending=false;tenEdited=false;guessEdited=false;syncConnection();});
+socket.on('disconnect',()=>{tenPersonalLive=false;$('mobilePersonalNote').classList.remove('personal-rating-slap');stopOtherPersonalMotion();playerSnapshotAfterReconnect=true;mobileController.cancel();remoteTeamSnapshot=null;remoteTeamPending=false;remoteTeamModerator.sync(null);playerTeamSnapshot=null;playerTeamForm.sync(null);teamSubmitButton.hidden=true;joining=false;rejoining=false;tenPending=false;guessPending=false;confessionPending=false;tenEdited=false;guessEdited=false;syncConnection();});
 syncConnection('Connexion au jeu…');
 let clockOffset=0;
 function tick(){if(state?.phase==='voting'){const remaining=Math.max(0,Math.ceil((state.deadline-Date.now()-clockOffset)/1000));$('mobileTimer').textContent=remaining;$('mobileTimer').classList.toggle('urgent',remaining>0&&remaining<=5);}tickRemote()}setInterval(tick,250);
@@ -507,8 +508,47 @@ function renderTenPersonalNote(s){
   tenPersonalLive=false;
  }
 }
+// For the other games use the same server-authoritative private choice:
+ // a candidate ID for most, a counted estimate for guess. Never use a draft.
+function stopOtherPersonalMotion(){
+ personalRevealLive=false;
+ $('mobilePersonalVote').classList.remove('personal-vote-reveal');
+ $('mobilePersonalEstimate').classList.remove('personal-estimate-reveal');
+}
+function resetOtherPersonalReveal(live=false){
+ stopOtherPersonalMotion();personalRevealChoice=null;personalRevealLive=live;
+ $('mobilePersonalVote').hidden=true;$('mobilePersonalEstimate').hidden=true;
+ $('mobilePersonalAvatar').replaceChildren();$('mobilePersonalName').textContent='';
+ $('mobilePersonalEstimateValue').textContent='';
+}
+function renderOtherPersonalReveal(s){
+ const vote=$('mobilePersonalVote'),estimate=$('mobilePersonalEstimate');
+ const player=s.game==='most'&&typeof personalRevealChoice==='string'
+   ?s.players.find(p=>p.id===personalRevealChoice):null;
+ const validEstimate=s.game==='guess'&&Number.isInteger(personalRevealChoice)&&personalRevealChoice>=0&&personalRevealChoice<=s.eligible;
+ if(player){
+  const avatar=$('mobilePersonalAvatar'),name=$('mobilePersonalName');
+  if(avatar.dataset.avatar!==player.avatar||!avatar.firstElementChild){avatar.replaceChildren(playerAvatarNode(player.avatar));avatar.dataset.avatar=player.avatar;}
+  if(name.textContent!==player.name)name.textContent=player.name;
+  if(vote.hidden){
+   vote.hidden=false;
+   if(personalRevealLive&&socket.connected&&!rejoining)vote.classList.add('personal-vote-reveal');
+   personalRevealLive=false;
+  }
+ }else{vote.hidden=true;vote.classList.remove('personal-vote-reveal');}
+ if(validEstimate){
+  const value=$('mobilePersonalEstimateValue'),back=estimate.querySelector('.guess-estimation-back');
+  if(!back.firstElementChild)back.append(document.querySelector('.phone > .brand').cloneNode(true));
+  if(value.textContent!==String(personalRevealChoice))value.textContent=String(personalRevealChoice);
+  if(estimate.hidden){
+   estimate.hidden=false;
+   if(personalRevealLive&&socket.connected&&!rejoining)estimate.classList.add('personal-estimate-reveal');
+   personalRevealLive=false;
+  }
+ }else{estimate.hidden=true;estimate.classList.remove('personal-estimate-reveal');}
+}
 function renderMobileVerdict(s){
- renderTenPersonalNote(s);
+ renderTenPersonalNote(s);renderOtherPersonalReveal(s);
  const points=$('mobileRoundPoints');
  points.hidden=s.game!=='guess'||revealPoints===null;
  points.textContent=s.game==='guess'&&revealPoints!==null?`+${revealPoints} point${revealPoints===1?'':'s'}`:'';
@@ -534,7 +574,7 @@ function renderWaitingPass(s){
  if($('waitingPlayers').textContent!==countText)$('waitingPlayers').textContent=countText;
 }
 socket.on('room:state',s=>{
- if(remoteActive&&s.code===remoteCode){remoteState=s;if(Number.isFinite(s.serverNow))remoteClockOffset=s.serverNow-Date.now();if(s.phase!=='lobby'||!matchingRemoteTeam()){remoteTeamModerator.sync(null);remoteTeamPending=false;}remoteRevealGate.update(s,null,renderRemote,200+verdictMotionDuration(s));renderRemote();remoteSnapshotAfterReconnect=false;}if(!room||s.code!==room||!playerId)return;const previous=state,live=!playerSnapshotAfterReconnect&&!!previous&&previous.code===s.code;playerSnapshotAfterReconnect=false;state=s;renderPlayerTeam();if(Number.isFinite(s.serverNow))clockOffset=s.serverNow-Date.now();if(s.phase!=='reveal'){mobileRevealGate.reset();revealPoints=null;resetTenPersonalNote();}document.body.dataset.game=s.game;$('teamName').textContent=s.teamName||'La team du soir !';$('teamName').classList.toggle('hidden',s.phase==='lobby');
+ if(remoteActive&&s.code===remoteCode){remoteState=s;if(Number.isFinite(s.serverNow))remoteClockOffset=s.serverNow-Date.now();if(s.phase!=='lobby'||!matchingRemoteTeam()){remoteTeamModerator.sync(null);remoteTeamPending=false;}remoteRevealGate.update(s,null,renderRemote,200+verdictMotionDuration(s));renderRemote();remoteSnapshotAfterReconnect=false;}if(!room||s.code!==room||!playerId)return;const previous=state,live=!playerSnapshotAfterReconnect&&!!previous&&previous.code===s.code;playerSnapshotAfterReconnect=false;state=s;renderPlayerTeam();if(Number.isFinite(s.serverNow))clockOffset=s.serverNow-Date.now();if(s.phase!=='reveal'){mobileRevealGate.reset();revealPoints=null;resetTenPersonalNote();resetOtherPersonalReveal();}document.body.dataset.game=s.game;$('teamName').textContent=s.teamName||'La team du soir !';$('teamName').classList.toggle('hidden',s.phase==='lobby');
  if(s.phase==='lobby'){choiceId=null;questionIndex=-1;lastStampedVote=null;
   renderWaitingPass(s);show('waiting',live||!previous);
  }else if(s.phase==='voting'){
@@ -566,7 +606,7 @@ socket.on('room:state',s=>{
  }else if(s.phase==='reveal'){
   const liveReveal=live&&previous.phase==='voting'&&previous.roundId===s.roundId;
   mobileRevealGate.update(s,()=>{
-   revealPoints=null;resetTenPersonalNote(s.game==='ten'&&liveReveal);$('mobileRevealPending').hidden=false;$('mobileRevealOutcome').hidden=true;
+   revealPoints=null;resetTenPersonalNote(s.game==='ten'&&liveReveal);resetOtherPersonalReveal(s.game!=='ten'&&liveReveal);$('mobileRevealPending').hidden=false;$('mobileRevealOutcome').hidden=true;
   },()=>{
    if(!state||state.phase!=='reveal')return;
    renderMobileVerdict(state);$('mobileRevealPending').hidden=true;$('mobileRevealOutcome').hidden=false;window.scheduleGameFit();
@@ -581,7 +621,7 @@ socket.on('room:state',s=>{
 
 socket.on('room:closed',data=>{mobileRevealGate.reset();revealPoints=null;room=null;playerId=null;clearRemote();resetPlayerSession();rejoining=false;syncConnection();error(data?.message||'Cette soirée est terminée. Rejoins une nouvelle salle.');});
 
-socket.on('player:private',p=>{if(!state||p.roundId!==state.roundId||p.index!==state.index||p.stage!==state.stage)return;if(state.phase==='voting'){eligibleForRound=p.eligible!==false;choiceId=p.choice;updateChoicePrompt(state);if(state.game==='ten'){if(!tenEdited&&Number.isInteger(p.draft??p.choice))tenDraft=p.draft??p.choice;refreshTen();}else if(state.game==='guess'&&state.stage==='estimate'){if(!guessEdited&&Number.isInteger(p.draft??p.choice))guessDraft=p.draft??p.choice;refreshGuess({animateFlip:guessPending});}else if(state.game==='guess'&&state.stage==='answer'){refreshConfessionCards({animate:confessionPending});}else refreshChoiceSelection();refreshVoteMessage();}if(state.game==='ten'&&state.phase==='reveal'){tenPersonalNote=Number.isInteger(p.choice)&&p.choice>=0&&p.choice<=10?p.choice:null;if(mobileRevealGate.ready){renderTenPersonalNote(state);window.scheduleGameFit();}}if(state.game==='guess'&&state.phase==='reveal'){revealPoints=Number.isInteger(p.roundPoints)?p.roundPoints:null;if(mobileRevealGate.ready){renderMobileVerdict(state);window.scheduleGameFit();}}});
+socket.on('player:private',p=>{if(!state||p.roundId!==state.roundId||p.index!==state.index||p.stage!==state.stage)return;if(state.phase==='voting'){eligibleForRound=p.eligible!==false;choiceId=p.choice;updateChoicePrompt(state);if(state.game==='ten'){if(!tenEdited&&Number.isInteger(p.draft??p.choice))tenDraft=p.draft??p.choice;refreshTen();}else if(state.game==='guess'&&state.stage==='estimate'){if(!guessEdited&&Number.isInteger(p.draft??p.choice))guessDraft=p.draft??p.choice;refreshGuess({animateFlip:guessPending});}else if(state.game==='guess'&&state.stage==='answer'){refreshConfessionCards({animate:confessionPending});}else refreshChoiceSelection();refreshVoteMessage();}if(state.game==='ten'&&state.phase==='reveal'){tenPersonalNote=Number.isInteger(p.choice)&&p.choice>=0&&p.choice<=10?p.choice:null;if(mobileRevealGate.ready){renderTenPersonalNote(state);window.scheduleGameFit();}}if(state.phase==='reveal'&&['most','guess'].includes(state.game)){personalRevealChoice=p.choice??null;if(state.game==='guess')revealPoints=Number.isInteger(p.roundPoints)?p.roundPoints:null;if(mobileRevealGate.ready){renderMobileVerdict(state);window.scheduleGameFit();}}});
 
 window.alexPlayerReady=true;
 if(pairKey){$('join').classList.add('hidden');pairStatus('Connexion de la télécommande…');}else pairStatus('');
