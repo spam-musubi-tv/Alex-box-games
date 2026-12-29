@@ -17,7 +17,7 @@
   const value=Number.isFinite(average)?Math.max(0,Math.min(10,Math.round(average*10)/10)):0;
   return Array.from({length:20},(_,i)=>Math.max(0,Math.min(1,value*2-i)));
  }
- function renderPoster(canvas,data,atlas,logoEye){
+ function renderPoster(canvas,data,atlas,logoEye,gameIcon){
   canvas.width=W;canvas.height=H;
   const g=canvas.getContext('2d');if(!g)throw Error('Canvas indisponible');
   const p=plan(data),{ink,cream,lime,red,line}=C;
@@ -71,7 +71,14 @@
   let date='';try{date=new Intl.DateTimeFormat('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'Europe/Paris'}).format(new Date(data.finishedAt)).replace(/\//g,'.')}catch{}
   function header(accent,dark=false){
    logo();type(date,1021,76,23,cream,'dm','right');if(!dark)rule(58,111,1022,111);
-   type(G[data.game]||'THE ALEX BOX GAMES',54,221,115,accent,'poster','left',970);
+   // Use the same emblem as the live game. Keep the existing headline baseline
+   // and reserve only the space needed for the emblem, not a new header row.
+   if(gameIcon){
+    const tile=data.game==='most'?red:data.game==='guess'?lime:cream;
+    rect(900,130,122,102,tile);
+    g.drawImage(gameIcon,904,134,114,95);
+   }
+   type(G[data.game]||'THE ALEX BOX GAMES',54,221,115,accent,'poster','left',gameIcon?825:970);
    type(upper(data.teamName||'La team du soir !'),60,270,27,dark?ink:cream,'dm','left',960);
   }
   function footer(c=cream){
@@ -190,12 +197,34 @@
  doc.body.append(dialog);
  const img=dialog.querySelector('#souvenirPoster'),share=dialog.querySelector('#sharePoster'),downloadBtn=dialog.querySelector('#downloadPoster'),status=dialog.querySelector('#souvenirStatus');
  let current=null,currentKey='',cached=null,active=null,objectURL=null,generation=0,assetsPromise=null;
+ // Canvas cannot reliably draw an SVG <symbol> by fragment URL. Extract each
+ // standalone vector from the ONE canonical game-icons.svg used by <use>.
+ // This way future icon updates also reach all three souvenir PNGs.
+ async function loadGameIcons(){
+  const response=await fetch('/art/game-icons.svg?v=1.2.27');
+  if(!response.ok)throw Error('Pictogrammes indisponibles');
+  const parsed=new DOMParser().parseFromString(await response.text(),'image/svg+xml');
+  const icons=await Promise.all(Object.keys(G).map(async game=>{
+   const symbol=parsed.getElementById('game-icon-'+game);
+   if(!symbol)throw Error('Pictogramme indisponible : '+game);
+   const svg=parsed.createElementNS('http://www.w3.org/2000/svg','svg');
+   svg.setAttribute('viewBox',symbol.getAttribute('viewBox')||'0 0 120 100');
+   svg.setAttribute('width','600');svg.setAttribute('height','500');
+   for(const node of symbol.childNodes)svg.appendChild(node.cloneNode(true));
+   const src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(svg));
+   return new Promise((resolve,reject)=>{
+    const image=new Image();image.onload=()=>resolve([game,image]);image.onerror=()=>reject(Error('Pictogramme illisible : '+game));image.src=src;
+   });
+  }));
+  return Object.fromEntries(icons);
+ }
  function assets(){
   if(!assetsPromise)assetsPromise=Promise.all([
    new Promise((resolve,reject)=>{const atlas=new Image();atlas.onload=()=>resolve(atlas);atlas.onerror=()=>reject(Error('Avatars indisponibles'));atlas.src='/art/player-avatars.webp';}),
    new Promise(resolve=>{const eye=new Image();eye.onload=()=>resolve(eye);eye.onerror=()=>resolve(null);eye.src='/favicon-after-hours.png';}),
+   loadGameIcons(),
    doc.fonts?Promise.all([doc.fonts.load('119px "Bebas Club"'),doc.fonts.load('italic 700 48px "Barlow Club"'),doc.fonts.load('700 23px "DM Sans"')]):Promise.resolve()
-  ]).then(([atlas,eye])=>({atlas,eye})).catch(e=>{assetsPromise=null;throw e;});
+  ]).then(([atlas,eye,icons])=>({atlas,eye,icons})).catch(e=>{assetsPromise=null;throw e;});
   return assetsPromise;
  }
  function blobOf(canvas){return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error('Export PNG impossible')),'image/png'));}
@@ -217,8 +246,8 @@
   try{
    let file=cached?.key===key?cached:null;
    if(!file){
-    const {atlas,eye}=await assets();
-    const canvas=doc.createElement('canvas');renderPoster(canvas,data,atlas,eye);
+    const {atlas,eye,icons}=await assets();
+    const canvas=doc.createElement('canvas');renderPoster(canvas,data,atlas,eye,icons[data.game]);
     const blob=await blobOf(canvas);
     const safe=String(data.teamName||'soiree').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,70)||'soiree';
     file={key,blob,name:'The-Alex-Box-Games-'+({most:'Coupable-Ideal',guess:'Les-Aveux',ten:'Le-Detail-Qui-Tue'}[data.game]||'Souvenir')+'-'+safe+'.png'};

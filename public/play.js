@@ -54,7 +54,7 @@ const remoteIcons={
  back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6 3 12l6 6M3 12h13a5 5 0 0 1 5 5"/></svg>'
 };
 function setRemoteText(element,text){if(element&&element.textContent!==text)element.textContent=text;}
-function remoteGameIcon(game){return '<svg viewBox="0 0 120 100" aria-hidden="true" focusable="false"><use href="/art/game-icons.svg#game-icon-'+(Object.prototype.hasOwnProperty.call(RemoteController.games,game)?game:'most')+'"></use></svg>';}
+function remoteGameIcon(game){return '<svg viewBox="0 0 120 100" aria-hidden="true" focusable="false"><use href="/art/game-icons.svg?v=1.2.27#game-icon-'+(Object.prototype.hasOwnProperty.call(RemoteController.games,game)?game:'most')+'"></use></svg>';}
 function remoteMode(){return remoteOnly?'solo':playerId?'dual':'choosing';}
 function measureRemoteDock(){
  const dock=$('remoteDock'),h=dock.hidden?0:Math.ceil(dock.getBoundingClientRect().height);

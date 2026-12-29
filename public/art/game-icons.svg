@@ -1,34 +1,43 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
   <symbol id="game-icon-most" viewBox="0 0 120 100">
-    <g transform="rotate(-12 60 50)" stroke="#1D1B19" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
-      <path d="M13 30H33L85 15V75L33 60H13Z" fill="#F2E6D2"/>
-      <path d="M30 61L40 89H57L48 65" fill="#1D1B19"/>
-      <path d="M33 30V60" fill="none"/>
-      <path d="M96 27L111 19M98 46H114M95 66L110 74" fill="none"/>
-      <path d="M42 34L75 24M42 40L68 32" stroke="#1D1B19" stroke-width="1.5" opacity=".65"/>
+    <!-- Anonymous portrait, screenprinted and crossed out like a protest poster. -->
+    <g transform="rotate(-5 60 50)">
+      <!-- Black outline and broad shoulders: no enclosing card. -->
+      <path d="M8 92L13 81L37 70L42 61L34 50L29 37L29 20L40 9L62 5L81 11L93 24L94 40L88 53L79 64L83 72L106 82L112 96L11 96Z" fill="#1D1B19"/>
+      <path d="M16 90L21 81L45 72L48 62L72 61L76 74L100 82L105 91Z" fill="#F2E6D2"/>
+      <path d="M39 74L60 84L80 74L100 82L105 92L15 92L20 82Z" fill="#1D1B19"/>
+      <!-- Blank angular face, cropped like a torn stencil. -->
+      <path d="M31 28L37 16L49 10L68 9L83 16L91 29L89 47L80 62L68 72L54 72L42 64L33 47Z" fill="#F2E6D2" stroke="#1D1B19" stroke-width="3.5"/>
+      <path d="M31 28L33 16L49 6L68 5L85 13L92 28L83 24L73 19L56 17L45 20L37 31Z" fill="#1D1B19"/>
+      <path d="M32 43L25 39L25 48L33 54M90 42L97 39L96 48L88 54" fill="#F2E6D2" stroke="#1D1B19" stroke-width="3"/>
+      <!-- Enormous rough-edged ink X, deliberately hiding the identity. -->
+      <path d="M34 24L45 20L66 42L86 65L74 72L54 51Z" fill="#1D1B19"/>
+      <path d="M81 22L91 31L70 48L45 71L35 62L57 43Z" fill="#1D1B19"/>
+      <path d="M52 86H70V91H52Z" fill="#F2E6D2"/>
     </g>
   </symbol>
   <symbol id="game-icon-ten" viewBox="0 0 120 100">
-    <g transform="rotate(10 60 50)" stroke="#1D1B19" stroke-width="4" stroke-linejoin="round">
-      <rect x="25" y="12" width="74" height="77" rx="1" fill="#FC4C31"/>
-      <rect x="16" y="6" width="74" height="77" rx="1" fill="#F2E6D2"/>
-      <path d="M30 26L39 20H45V62H35V32L30 35Z" fill="#1D1B19" stroke="none"/>
-      <rect x="54" y="20" width="21" height="43" rx="9" fill="none" stroke="#1D1B19" stroke-width="10"/>
-      <path d="M12 73L96 16" stroke="#FC4C31" stroke-width="8" stroke-linecap="square"/>
-      <path d="M25 14H35M22 18H27" stroke-width="1.5" opacity=".65"/>
+    <!-- Compact industrial type, deliberately brutal slab/stencil construction. -->
+    <g transform="matrix(1 0 -.065 1 4 0)" fill="#1D1B19">
+      <path d="M12 19L27 7H49V93H24V31H10Z"/>
+      <path fill-rule="evenodd" d="M65 7H99L109 17V83L99 93H65L55 83V17ZM78 26V74H87V26Z"/>
     </g>
+    <!-- Irregular ink cancellation, no extra outline or panel. -->
+    <path d="M4 78L29 65L53 47L76 34L110 8L117 20L88 40L68 55L42 68L10 93Z" fill="#FC4C31"/>
+    <path d="M15 81L44 65L72 45" fill="none" stroke="#F2E6D2" stroke-width="1.5" opacity=".8"/>
   </symbol>
   <symbol id="game-icon-guess" viewBox="0 0 120 100">
-    <g transform="rotate(-7 60 50)" stroke="#1D1B19" stroke-width="4" stroke-linejoin="round">
-      <rect x="9" y="17" width="102" height="69" rx="1" fill="#F2E6D2"/>
-      <circle cx="30" cy="40" r="10" fill="#1D1B19"/>
-      <path d="M13 76V65A17 17 0 0 1 47 65V76Z" fill="#1D1B19"/>
-      <circle cx="90" cy="40" r="10" fill="#1D1B19"/>
-      <path d="M73 76V65A17 17 0 0 1 107 65V76Z" fill="#1D1B19"/>
-      <circle cx="60" cy="35" r="13" fill="#FC4C31"/>
-      <path d="M40 77V63A20 20 0 0 1 80 63V77Z" fill="#FC4C31"/>
-      <path d="M55 58C55 52 66 52 66 58C66 62 60 62 60 66" fill="none" stroke-width="4.5" stroke-linecap="round"/>
-      <circle cx="60" cy="72" r="2.5" fill="#1D1B19" stroke="none"/>
+    <!-- Anonymous black card. The exact Alex Box eye silhouette is the stamp. -->
+    <g transform="rotate(-11 60 50)">
+      <path d="M23 7H102V90H23Z" fill="#FC4C31" transform="translate(6 5)"/>
+      <path d="M17 5H96V88H17Z" fill="#1D1B19"/>
+      <path d="M21 5H34L21 18Z" fill="#F2E6D2"/>
+      <g transform="translate(20 10) scale(1.13)">
+        <path d="M7 32Q32 5 57 32Q32 55 7 32Z" fill="#FC4C31" transform="translate(2.5 2)"/>
+        <path d="M7 32Q32 5 57 32Q32 55 7 32Z" fill="#F2E6D2"/>
+        <ellipse cx="39" cy="31" rx="9" ry="11" fill="#1D1B19"/>
+      </g>
+      <path d="M26 79L45 79" fill="none" stroke="#F2E6D2" stroke-width="3"/>
     </g>
   </symbol>
 </svg>

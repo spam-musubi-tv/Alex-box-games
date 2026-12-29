@@ -265,7 +265,7 @@ $('startBtn').onclick=()=>{
  saveSettings(()=>{
   startPending=false;
   if(!introAvailable()||$('gameIntro').open){publishRemote();return;}
-  $('introIcon').setAttribute('href', '/art/game-icons.svg#game-icon-' + game);
+  $('introIcon').setAttribute('href', '/art/game-icons.svg?v=1.2.27#game-icon-' + game);
   const r=rules[game];$('introTitle').textContent=names[game];$('introRules').textContent=r.text;$('introExample').textContent='Exemple : '+r.example;
   if(teamDialog.open)closeTeamDialog();hostTeamModerator.close();
   $('gameIntro').dataset.game=game;renderIntroPacks();syncIntro();$('gameIntro').showModal();publishRemote();

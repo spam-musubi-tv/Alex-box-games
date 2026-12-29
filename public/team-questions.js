@@ -10,7 +10,7 @@
   accept:'<path d="m5 12 4 4L19 6"/>'
  };
  const icon=(name)=>'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">'+icons[name]+'</svg>';
- const gameMark=game=>'<svg viewBox="0 0 120 100" aria-hidden="true" focusable="false"><use href="/art/game-icons.svg#game-icon-'+game+'"></use></svg>';
+ const gameMark=game=>'<svg viewBox="0 0 120 100" aria-hidden="true" focusable="false"><use href="/art/game-icons.svg?v=1.2.27#game-icon-'+game+'"></use></svg>';
  const accepted=s=>s?.entries?.filter(q=>q.status==='accepted')||[];
  const pending=s=>s?.entries?.filter(q=>q.status==='pending')||[];
  const counts=s=>({total:s?.entries?.length||0,accepted:accepted(s).length,pending:pending(s).length});

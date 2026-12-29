@@ -227,7 +227,7 @@
       const token=generation;
       strip=doc.createElement('div');strip.className='game-entry-strip';strip.dataset.game=game;
       strip.setAttribute('aria-hidden','true');
-      strip.innerHTML='<div class="entry-paper"></div><div class="entry-print"></div><div class="entry-content"><span class="entry-icon"><svg viewBox="0 0 120 100" aria-hidden="true" focusable="false"><use href="/art/game-icons.svg#game-icon-'+game+'"></use></svg></span><span class="entry-title"></span></div>';
+      strip.innerHTML='<div class="entry-paper"></div><div class="entry-print"></div><div class="entry-content"><span class="entry-icon"><svg viewBox="0 0 120 100" aria-hidden="true" focusable="false"><use href="/art/game-icons.svg?v=1.2.27#game-icon-'+game+'"></use></svg></span><span class="entry-title"></span></div>';
       strip.querySelector('.entry-title').textContent=entryNames[game];
       doc.body.append(strip);
       // A stale stylesheet must never hide the real game.

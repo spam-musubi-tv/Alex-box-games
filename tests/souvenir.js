@@ -1,14 +1,16 @@
 const assert=require('node:assert/strict');
 const {plan,gaugeFill,renderPoster}=require('../public/souvenir');
 const atlas={width:720,height:864},eye={width:32,height:32};
+const icons=Object.fromEntries(['most','ten','guess'].map(game=>[game,{game,width:600,height:500}]));
 function render(data){
  const drawn=[],images=[];
  const ctx={font:'',measureText(s){return {width:String(s).length*(Number(this.font.match(/(\d+)px/)?.[1])||20)*.52}},fillText(s,...args){drawn.push({s:String(s),args})},drawImage(...a){images.push(a)}};
  for(const fn of ['fillRect','strokeRect','beginPath','moveTo','lineTo','closePath','stroke','fill','save','restore','translate','rotate','scale','quadraticCurveTo','ellipse','rect','clip'])ctx[fn]=()=>{};
  const canvas={getContext:()=>ctx};
- assert.equal(renderPoster(canvas,data,atlas,eye),canvas);
+ assert.equal(renderPoster(canvas,data,atlas,eye,icons[data.game]),canvas);
  assert.equal(canvas.width,1080);assert.equal(canvas.height,1350);
  assert(images.some(a=>a[0]===eye));
+ assert.deepEqual(images.filter(a=>Object.values(icons).includes(a[0])),[[icons[data.game],904,134,114,95]]);
  return drawn.map(r=>r.s);
 }
 for(let n=0;n<=30;n++){
@@ -42,4 +44,4 @@ text=render({...base,recap:{average:5,best:{index:1,average:5,question:'Unique'}
 assert(text.includes('QUESTION NOTÉE'));assert(!text.includes('PIRE NOTE'));
 text=render({...base,recap:{average:null,best:null,worst:null,rounds:0}});
 assert(text.includes('AUCUNE NOTE'));assert(!text.includes('0,0'));
-console.log('PASS: souvenir posters, three distinct layouts, all 0–30 player counts and equalities, top five, omitted ties, numerical gauge, no fabricated notes');
+console.log('PASS: souvenir posters, three distinct layouts, all 0–30 player counts and equalities, top five, omitted ties, numerical gauge, exact game emblem in every PNG, no fabricated notes');
