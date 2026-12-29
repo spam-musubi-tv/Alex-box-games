@@ -141,7 +141,7 @@
         const done=()=>{if(key!==next)return;timer=null;ready=true;onReady?.();};
         // A phone reconnecting during the card animation still waits for
         // the authoritative finish time. Host reconnects remain static.
-        const remaining=extra>0&&['guess','most'].includes(s.game)&&Number.isFinite(s.revealMotionRemaining)
+        const remaining=extra>0&&['guess','most','ten'].includes(s.game)&&Number.isFinite(s.revealMotionRemaining)
           ?Math.max(0,s.revealMotionRemaining)+(s.revealMotionRemaining>0?200:0)
           :delay>0?delay+Math.max(0,extra):0;
         if(!remaining)done();

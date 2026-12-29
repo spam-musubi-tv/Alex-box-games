@@ -251,7 +251,7 @@ function createSouvenir(room) {
   const lastRank=top.at(-1)?.rank, omittedTies=rows.slice(5).filter(p=>p.rank===lastRank).length;
   return {...base,top,firstCount,omittedTies};
 }
-const {guessRevealPlan,mostRevealPlan,initialTenRating}=require('./public/reveal-sequence');
+const {initialTenRating,verdictMotionDuration}=require('./public/reveal-sequence');
 function publicState(room, host = false) {
   const q = room.questions[room.index] || null;
   const results=room.phase==='reveal'&&room.game==='most'?tally(room):[];
@@ -259,7 +259,7 @@ function publicState(room, host = false) {
     teamName: room.teamName, game: room.game, stage: room.stage, eligible: room.eligible.length, code: room.code, phase: room.phase, players: room.players.map(p => ({id:p.id, name:p.name, avatar:safeAvatar(p.avatar), connected:p.sockets.size>0})),
     question: q, questionFromTeam:room.phase!=='lobby'&&room.teamQuestionIndexes.has(room.index), teamQuestionsEnabled:teamAvailable(room), index: room.index, roundId:room.roundId, total: room.questions.length, duration:room.duration,
     deadline: room.deadline, serverNow:Date.now(), revealDelay: room.phase==='reveal' ? Math.max(0,(room.revealAt||0)-Date.now()) : 0, voted: room.stage === 'estimate' ? room.guesses.size : room.votes.size, results, summary: room.phase === 'reveal' ? room.summary : null,
-    ...(room.phase==='reveal'&&['guess','most'].includes(room.game)?{revealMotionRemaining:Math.max(0,(room.revealAt||0)+(room.game==='most'?mostRevealPlan(results):guessRevealPlan((room.summary?.yes||0)+(room.summary?.no||0))).duration-Date.now())}:{}),
+    ...(room.phase==='reveal'?{revealMotionRemaining:Math.max(0,(room.revealAt||0)+verdictMotionDuration({game:room.game,question:q,summary:room.summary,results})-Date.now())}:{}),
     ...(room.phase==='finished'&&room.souvenir?{souvenir:room.souvenir}:{}),
     ...(host ? {
       questions:room.questions, allTime:room.allTime, ...(room.game==='ten'&&room.phase==='finished'?{tenRecap:tenRecap(room)}:{}), remoteConnected:!!room.remoteSocket, remotePaired:!!room.remoteToken,

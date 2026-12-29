@@ -199,3 +199,15 @@ assert.equal(VOTE_CARD_SOUND_GAP_MS,145);
 assert.deepEqual(voteCardCueTiming(0),{offset:0,delay:.1});
 assert.deepEqual(voteCardCueTiming(120),{offset:.02,delay:0});
 console.log('PASS: participation cards, 30 slots, distinct phases, reconnect and duplicate suppression, midpoint sound timing');
+
+// The phone must not reveal either Ten score before the TV gauge lands,
+// even when reconnecting after the initial reveal delay elapsed.
+const tenGate=createRevealGate();
+const tenSnapshot={game:'ten',phase:'reveal',code:'test',roundId:'t',stage:'vote',revealDelay:0,revealMotionRemaining:600};
+tenGate.update(tenSnapshot,null,()=>{},1400);
+assert(!tenGate.ready,'reconnecting Ten participant must wait for the gauge');
+tenGate.reset();
+tenGate.update({...tenSnapshot,revealMotionRemaining:0},null,()=>{},1400);
+assert(tenGate.ready,'after the gauge, reconnect shows the verdict immediately');
+tenGate.reset();
+console.log('PASS: reconnect waits for Ten gauge landing');
